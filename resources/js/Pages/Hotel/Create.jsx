@@ -286,28 +286,30 @@ export default function Create({ daftarVendor = [], daftarHotel = [] }) {
         <AdminLayout title="Tambah Penawaran Hotel">
             <Head title="Tambah Penawaran Hotel" />
 
-            <div className="min-h-screen bg-slate-50/70 px-4 py-5 sm:px-6 lg:px-8">
-                <div className="mx-auto max-w-6xl space-y-5">
+            <div>
+                <div className="mx-auto max-w-7xl space-y-3 pb-8">
 
                     {/* HEADER */}
-                    <div className="space-y-3">
-                        <Link
-                            href="/penawaran-hotel"
-                            className="inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-[#061B49] focus:outline-none focus:ring-2 focus:ring-[#D9A441]/40"
-                        >
-                            <ArrowLeft size={17} />
-                            Kembali ke Penawaran Hotel
-                        </Link>
+                    <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white">
+                    <Link
+                        href="/penawaran-hotel"
+                        className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                    >
+                        <ArrowLeft size={14} />
+                        Daftar penawaran
+                    </Link>
 
-                        <div>
-                            <h1 className="text-xl font-bold tracking-tight text-[#061B49] sm:text-2xl">
+                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-bold sm:text-xl">
                                 Tambah Penawaran Hotel
                             </h1>
-                            <p className="mt-1 text-sm text-slate-500">
+                            <p className="mt-1 text-xs text-slate-300">
                                 Lengkapi informasi vendor, hotel, dan harga penawaran.
                             </p>
                         </div>
                     </div>
+                </header>
 
                     <form onSubmit={submit} className="space-y-5">
 

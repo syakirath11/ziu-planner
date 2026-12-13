@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
@@ -23,33 +22,43 @@ import {
    MENU NAVIGASI
 ===================================================== */
 
+
+/* =====================================================
+   MENU NAVIGASI ZIU PLANNER
+===================================================== */
+
+// DASHBOARD
 const DASHBOARD = {
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
 };
 
+// DATA PENAWARAN
 const PENAWARAN = [
-    {
-        label: "Penawaran Penerbangan",
-        href: "/penawaran-penerbangan",
-        icon: Plane,
-    },
     {
         label: "Penawaran Hotel",
         href: "/penawaran-hotel",
         icon: Building2,
     },
+    {
+        label: "Penawaran Penerbangan",
+        href: "/penawaran-penerbangan",
+        icon: Plane,
+    },
 ];
 
-const PERENCANAAN_ADMIN = [
+// PERENCANAAN PAKET
+const PERENCANAAN_PAKET = {
+    label: "Perencanaan Paket",
+    href: "/paket",
+    icon: Package,
+};
+
+// SIMULASI PAKET
+const SIMULASI_PAKET = [
     {
-        label: "Penyusunan Paket",
-        href: "/paket",
-        icon: Package,
-    },
-    {
-        label: "Simulasi What-If",
+        label: "Simulasi Paket",
         href: "/paket/simulasi",
         icon: Calculator,
     },
@@ -60,9 +69,10 @@ const PERENCANAAN_ADMIN = [
     },
 ];
 
+// EVALUASI DAN KEPUTUSAN
 const EVALUASI_OWNER = [
     {
-        label: "Evaluasi & Persetujuan",
+        label: "Evaluasi dan Keputusan",
         href: "/persetujuan-alternatif",
         icon: ClipboardCheck,
     },
@@ -73,52 +83,71 @@ const EVALUASI_OWNER = [
     },
 ];
 
+// PUBLIKASI
 const KATALOG = {
     label: "Katalog Paket Umroh",
     href: "/katalog-paket",
     icon: PackageCheck,
 };
 
+/* =====================================================
+   MENU ADMIN DAN OWNER
+===================================================== */
+
 const MENU = {
     admin: [
         DASHBOARD,
+
         {
-            section: "PENGELOLAAN DATA",
+            section: "DATA PENAWARAN",
             items: [...PENAWARAN],
         },
+
         {
             section: "PERENCANAAN PAKET",
-            items: [...PERENCANAAN_ADMIN],
+            items: [
+                PERENCANAAN_PAKET,
+                ...SIMULASI_PAKET,
+            ],
         },
+
         {
             section: "PUBLIKASI",
             items: [
                 KATALOG,
-                {
-                    label: "Beranda Publik",
-                    href: "/",
-                    icon: Globe,
-                },
             ],
         },
     ],
 
     owner: [
         DASHBOARD,
-        {
-            section: "PENGELOLAAN DATA",
-            items: [...PENAWARAN],
-        },
+
         {
             section: "EVALUASI DAN KEPUTUSAN",
             items: [...EVALUASI_OWNER],
         },
+
+        {
+            section: "PERENCANAAN PAKET",
+            items: [
+                PERENCANAAN_PAKET,
+            ],
+        },
+
+        {
+            section: "DATA PENAWARAN",
+            items: [...PENAWARAN],
+        },
+
         {
             section: "PUBLIKASI",
-            items: [KATALOG],
+            items: [
+                KATALOG,
+            ],
         },
     ],
 };
+
 
 /* =====================================================
    HELPER
@@ -549,7 +578,10 @@ export default function AdminLayout({ children }) {
 
                 {/* HALAMAN */}
 
-                <main className="min-h-[calc(100vh-72px)] px-5 py-6 sm:px-7 lg:px-8">
+                <main
+                    className="min-h-[calc(100vh-72px)] px-5 py-6 sm:px-7 lg:px-8"
+                    style={{ "--banner": isOwner ? "#123B39" : "#10243A" }}
+                >
                     {children}
                 </main>
             </div>

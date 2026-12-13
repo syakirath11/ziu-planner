@@ -274,7 +274,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/simulasi', [
                 SimulasiController::class,
                 'indexSimulasi'
-            ])->name('simulasi.index');
+            ])->middleware('role:admin')->name('simulasi.index');
 
 
             // =========================================
@@ -371,6 +371,7 @@ Route::middleware('auth')->group(function () {
             ])
                 ->whereNumber('id')
                 ->whereNumber('alternatif')
+                ->middleware('role:admin')
                 ->name('alternatif.simulasi');
 
             Route::post('/{id}/alternatif/{alternatif}/simulasi', [
@@ -379,9 +380,11 @@ Route::middleware('auth')->group(function () {
             ])
                 ->whereNumber('id')
                 ->whereNumber('alternatif')
+                ->middleware('role:admin')
                 ->name('alternatif.simulasi.hitung');
 
 Route::delete('/riwayat-simulasi/{id}', [SimulasiController::class, 'hapusRiwayatSimulasi'])
+    ->middleware('role:admin')
     ->name('riwayat-simulasi.destroy');
 
            
@@ -392,7 +395,7 @@ Route::delete('/riwayat-simulasi/{id}', [SimulasiController::class, 'hapusRiwaya
             Route::get(
                 '/riwayat-simulasi',
                 [SimulasiController::class, 'indexRiwayatSimulasi']
-            )->name('riwayat-simulasi.index');
+            )->middleware('role:admin')->name('riwayat-simulasi.index');
 
 
             // =========================================
@@ -404,6 +407,7 @@ Route::delete('/riwayat-simulasi/{id}', [SimulasiController::class, 'hapusRiwaya
                 [SimulasiController::class, 'brosurRiwayat']
             )
                 ->whereNumber('id')
+                ->middleware('role:admin')
                 ->name('riwayat-simulasi.brosur');
 
             // =========================================

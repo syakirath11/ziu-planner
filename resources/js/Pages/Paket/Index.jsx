@@ -1,3 +1,4 @@
+
 import React, { useMemo, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
@@ -18,6 +19,28 @@ import {
 export default function Index({ perencanaan = [] }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === "admin";
+    const isOwner = auth?.user?.role === "owner";
+
+    // Tema berdasarkan role
+    const tema = isOwner
+        ? {
+              header: "bg-[#064E3B]",
+              headerText: "text-emerald-100",
+              tombol: "bg-[#047857] hover:bg-[#065F46]",
+              fokus: "focus:border-emerald-600 focus:ring-emerald-100",
+              hoverCard: "hover:border-emerald-200",
+              ikon: "text-emerald-600",
+              reset: "text-emerald-700 hover:text-emerald-800",
+          }
+        : {
+              header: "bg-[#10243A]",
+              headerText: "text-slate-300",
+              tombol: "bg-[#10243A] hover:bg-[#193954]",
+              fokus: "focus:border-[#10243A] focus:ring-slate-200",
+              hoverCard: "hover:border-slate-300",
+              ikon: "text-slate-400",
+              reset: "text-amber-700 hover:text-amber-800",
+          };
 
     const [search, setSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("semua");
@@ -134,21 +157,25 @@ export default function Index({ perencanaan = [] }) {
         },
     ];
 
-    return (
+    const konten = (
         <>
             <Head title="Perencanaan Paket" />
 
             <div className="space-y-3 pb-8">
+
                 {/* HEADER */}
-                <header className="flex flex-col gap-3 rounded-xl bg-[#10243A] p-4 text-white sm:flex-row sm:items-center sm:justify-between">
+                <header
+                    className={`flex flex-col gap-3 rounded-xl p-4 text-white sm:flex-row sm:items-center sm:justify-between ${tema.header}`}
+                >
                     <div className="min-w-0">
                         <h1 className="text-lg font-bold sm:text-xl">
                             Perencanaan Paket
                         </h1>
-                        <p className="mt-1 text-xs text-slate-300">
+                        <p className={`mt-1 text-xs ${tema.headerText}`}>
                             Kelola perencanaan dan alternatif paket umroh.
                         </p>
                     </div>
+
                     {isAdmin && (
                         <Link
                             href="/paket/tambah"
@@ -160,7 +187,6 @@ export default function Index({ perencanaan = [] }) {
                     )}
                 </header>
 
-                
                 {/* KPI */}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                     {kartuStatistik.map((item, index) => {
@@ -203,6 +229,7 @@ export default function Index({ perencanaan = [] }) {
                         </div>
 
                         <div className="flex flex-col gap-2 sm:flex-row">
+
                             {/* SEARCH */}
                             <div className="relative">
                                 <Search
@@ -214,7 +241,7 @@ export default function Index({ perencanaan = [] }) {
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Cari nama atau kode..."
-                                    className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#10243A] focus:ring-2 focus:ring-slate-200 sm:w-56"
+                                    className={`w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:ring-2 sm:w-56 ${tema.fokus}`}
                                 />
                             </div>
 
@@ -222,7 +249,7 @@ export default function Index({ perencanaan = [] }) {
                             <select
                                 value={filterStatus}
                                 onChange={(e) => setFilterStatus(e.target.value)}
-                                className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 outline-none focus:border-[#10243A]"
+                                className={`rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 outline-none focus:ring-2 ${tema.fokus}`}
                             >
                                 <option value="semua">Semua Status</option>
                                 <option value="proses">Dalam Proses</option>
@@ -233,9 +260,10 @@ export default function Index({ perencanaan = [] }) {
 
                     {/* GRID CARD */}
                     {daftarPerencanaan.length > 0 ? (
-                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {daftarPerencanaan.map((item) => {
                                 const status = getStatus(item);
+
                                 const tanggal =
                                     item.tanggal_keberangkatan ||
                                     item.penerbangan?.tanggal_keberangkatan;
@@ -243,7 +271,7 @@ export default function Index({ perencanaan = [] }) {
                                 return (
                                     <div
                                         key={item.id}
-                                        className="group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:border-slate-300 hover:shadow-md"
+                                        className={`group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:shadow-md ${tema.hoverCard}`}
                                     >
                                         {/* NAMA DAN STATUS */}
                                         <div className="flex items-start justify-between gap-2">
@@ -269,7 +297,7 @@ export default function Index({ perencanaan = [] }) {
                                             <div className="flex items-center gap-2 text-xs text-slate-600">
                                                 <CalendarDays
                                                     size={14}
-                                                    className="shrink-0 text-slate-400"
+                                                    className={`shrink-0 ${tema.ikon}`}
                                                 />
                                                 <span>
                                                     Keberangkatan:{" "}
@@ -282,7 +310,7 @@ export default function Index({ perencanaan = [] }) {
                                             <div className="flex items-center gap-2 text-xs text-slate-600">
                                                 <Users
                                                     size={14}
-                                                    className="shrink-0 text-slate-400"
+                                                    className={`shrink-0 ${tema.ikon}`}
                                                 />
                                                 <span>
                                                     <span className="font-medium text-slate-700">
@@ -297,22 +325,24 @@ export default function Index({ perencanaan = [] }) {
                                         <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
                                             <Link
                                                 href={`/paket/${item.id}`}
-                                                className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#10243A] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#193954]"
+                                                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition ${tema.tombol}`}
                                             >
                                                 Lihat Detail
                                                 <ArrowUpRight size={14} />
                                             </Link>
 
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    hapusPerencanaan(item.id)
-                                                }
-                                                title="Hapus perencanaan"
-                                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                                            >
-                                                <Trash2 size={15} />
-                                            </button>
+                                            {isAdmin && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        hapusPerencanaan(item.id)
+                                                    }
+                                                    title="Hapus perencanaan"
+                                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                                >
+                                                    <Trash2 size={15} />
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 );
@@ -347,15 +377,15 @@ export default function Index({ perencanaan = [] }) {
                                         setSearch("");
                                         setFilterStatus("semua");
                                     }}
-                                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800"
+                                    className={`mt-3 inline-flex items-center gap-1 text-xs font-semibold ${tema.reset}`}
                                 >
                                     <X size={14} />
                                     Reset pencarian
                                 </button>
                             ) : isAdmin ? (
-<Link
+                                <Link
                                     href="/paket/tambah"
-                                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#10243A] px-3 py-2 text-xs font-semibold text-white hover:bg-[#193954]"
+                                    className={`mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition ${tema.tombol}`}
                                 >
                                     <Plus size={14} />
                                     Buat Perencanaan
@@ -367,8 +397,12 @@ export default function Index({ perencanaan = [] }) {
             </div>
         </>
     );
+
+    return konten;
 }
 
+// Layout otomatis berdasarkan role
 Index.layout = (page) => (
     <AdminLayout title="Perencanaan Paket">{page}</AdminLayout>
 );
+

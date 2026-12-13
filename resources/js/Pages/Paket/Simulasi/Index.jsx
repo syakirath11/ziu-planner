@@ -1,8 +1,8 @@
+
 import React from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AdminLayout from "../../../Layouts/AdminLayout";
 import {
-    Activity,
     ArrowRight,
     CalendarDays,
     CheckCircle2,
@@ -10,22 +10,27 @@ import {
     Hotel,
     Plane,
     Search,
-    SlidersHorizontal,
     Users,
     Wallet,
-    Sparkles,
+    SlidersHorizontal,
 } from "lucide-react";
 
 const formatTanggal = (tanggal) => {
     if (!tanggal) return "-";
 
-    const date = new Date(tanggal);
+    const dateOnly = String(tanggal).split("T")[0];
+    const [year, month, day] = dateOnly.split("-").map(Number);
+
+    const date =
+        year && month && day
+            ? new Date(year, month - 1, day)
+            : new Date(tanggal);
 
     if (Number.isNaN(date.getTime())) return "-";
 
     return date.toLocaleDateString("id-ID", {
         day: "2-digit",
-        month: "long",
+        month: "short",
         year: "numeric",
     });
 };
@@ -44,9 +49,35 @@ const tipeHarga = [
 ];
 
 export default function Index({ perencanaan = [] }) {
-    const [search, setSearch] = React.useState("");
+    const { auth } = usePage().props;
 
+    const [search, setSearch] = React.useState("");
     const keyword = search.trim().toLowerCase();
+
+    // Tema Owner mengikuti Dashboard Owner
+    const tema = {
+        header:
+            "bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-800",
+
+        primary: "text-emerald-800",
+        primaryBg: "bg-emerald-800",
+        primaryHover: "hover:bg-emerald-900",
+
+        iconBg: "bg-emerald-50",
+        iconText: "text-emerald-700",
+
+        badgeBg: "bg-emerald-50",
+        badgeText: "text-emerald-800",
+
+        borderHover: "hover:border-emerald-200",
+
+        accent: "bg-[#D5A447]",
+        gold: "bg-[#D5A447]",
+        goldHover: "hover:bg-[#E3B85E]",
+
+        focus:
+            "focus:border-emerald-700 focus:ring-emerald-700/10",
+    };
 
     const daftarPerencanaan = perencanaan.filter((item) => {
         if (!keyword) return true;
@@ -74,284 +105,327 @@ export default function Index({ perencanaan = [] }) {
 
     return (
         <AdminLayout>
-            <Head title="What-If Analysis" />
+            <Head title="Simulasi Paket" />
 
-            <div>
-                <div className="mx-auto max-w-7xl space-y-3 pb-8">
-                    {/* HEADER */}
-                    <header className="flex flex-col gap-3 rounded-xl bg-[#10243A] p-4 text-white sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                        <h1 className="text-lg font-bold sm:text-xl">
-                            What-If Analysis
-                        </h1>
-                        <p className="mt-1 text-xs text-slate-300">
-                            Uji perubahan biaya pada alternatif yang telah disetujui Owner dan lihat dampaknya pada biaya dan harga jual.
-                        </p>
+            <div className="mx-auto max-w-7xl space-y-3 pb-5">
+
+                {/* HEADER */}
+                <header
+                    className={`rounded-xl ${tema.header} px-5 py-3.5 text-white shadow-sm`}
+                >
+                    <div className="flex items-center gap-3">
+                        <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 sm:flex">
+                            <ClipboardList size={21} />
+                        </div>
+
+                        <div>
+                            <h1 className="text-lg font-bold sm:text-xl">
+                                Simulasi Paket Umroh
+                            </h1>
+                            <p className="mt-0.5 text-xs text-white/75">
+                                Perhitungan biaya dari alternatif paket yang telah disetujui Owner.
+                            </p>
+                        </div>
                     </div>
                 </header>
 
-                
-                    {/* RINGKASAN */}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm font-medium text-slate-500">
-                                        Perencanaan Siap Simulasi
-                                    </p>
-                                    <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-                                        {perencanaan.length}
-                                    </p>
-                                </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                                    <ClipboardList size={22} />
-                                </div>
-                            </div>
-                            <p className="mt-3 text-xs text-slate-400">
-                                Perencanaan yang memiliki alternatif disetujui
+                {/* RINGKASAN */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                        <div>
+                            <p className="text-xs font-medium text-slate-500">
+                                Perencanaan Tersedia
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-slate-900">
+                                {perencanaan.length}
                             </p>
                         </div>
 
-                        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-sm font-medium text-slate-500">
-                                        Alternatif Siap Simulasi
-                                    </p>
-                                    <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-700">
-                                        {totalAlternatif}
-                                    </p>
-                                </div>
-                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                                    <CheckCircle2 size={22} />
-                                </div>
-                            </div>
-                            <p className="mt-3 text-xs text-slate-400">
-                                Alternatif yang telah disetujui Owner
-                            </p>
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${tema.iconBg} ${tema.iconText}`}>
+                            <ClipboardList size={20} />
                         </div>
                     </div>
 
-                    {/* DAFTAR DAN PENCARIAN */}
-                    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <div className="flex flex-col gap-4 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between">
-                            <div>
-                                <h2 className="font-bold text-slate-900">
-                                    Daftar Perencanaan Paket
-                                </h2>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Pilih alternatif yang ingin diuji melalui
-                                    simulasi biaya.
-                                </p>
-                            </div>
-
-                            <div className="relative w-full md:max-w-sm">
-                                <Search
-                                    size={17}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari paket, maskapai, atau alternatif..."
-                                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-amber-400 focus:bg-white focus:ring-2 focus:ring-slate-200"
-                                />
-                            </div>
+                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                        <div>
+                            <p className="text-xs font-medium text-slate-500">
+                                Alternatif Tersedia
+                            </p>
+                            <p className={`mt-1 text-2xl font-bold ${tema.primary}`}>
+                                {totalAlternatif}
+                            </p>
                         </div>
 
-                        <div className="divide-y divide-slate-100">
-                            {daftarPerencanaan.length > 0 ? (
-                                daftarPerencanaan.map((item) => {
-                                    const alternatif = item.alternatif || [];
+                        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${tema.iconBg} ${tema.iconText}`}>
+                            <CheckCircle2 size={20} />
+                        </div>
+                    </div>
+                </div>
 
-                                    return (
-                                        <div key={item.id} className="p-5">
-                                            {/* INFORMASI PAKET */}
-                                            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                                                <div className="min-w-0">
-                                                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                                                        <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                                                            {item.kode_perencanaan ||
-                                                                `Paket #${item.id}`}
-                                                        </span>
-                                                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                                                            <CheckCircle2 size={12} />
-                                                            Siap disimulasikan
-                                                        </span>
-                                                    </div>
+                {/* DAFTAR PERENCANAAN */}
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 
-                                                    <h3 className="text-lg font-bold text-slate-900">
-                                                        {item.nama_perencanaan ||
-                                                            `Perencanaan #${item.id}`}
-                                                    </h3>
+                    {/* JUDUL DAN PENCARIAN */}
+                    <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-900">
+                                Daftar Perencanaan Paket
+                            </h2>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                Pilih alternatif untuk melihat hasil simulasi biaya.
+                            </p>
+                        </div>
 
-                                                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-500">
-                                                        <span className="inline-flex items-center gap-2">
-                                                            <Plane size={15} className="text-slate-400" />
-                                                            {item.maskapai || "Maskapai belum tersedia"}
-                                                        </span>
+                        <div className="relative w-full sm:max-w-xs">
+                            <Search
+                                size={16}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Cari paket atau alternatif..."
+                                className={`w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:bg-white focus:ring-2 ${tema.focus}`}
+                            />
+                        </div>
+                    </div>
 
-                                                        <span className="inline-flex items-center gap-2">
-                                                            <CalendarDays size={15} className="text-slate-400" />
-                                                            {formatTanggal(item.tanggal_keberangkatan)}
-                                                        </span>
+                    <div className="divide-y divide-slate-100">
+                        {daftarPerencanaan.length > 0 ? (
+                            daftarPerencanaan.map((item) => {
+                                const alternatif = item.alternatif || [];
 
-                                                        <span className="inline-flex items-center gap-2">
-                                                            <Users size={15} className="text-slate-400" />
-                                                            {item.jumlah_jamaah || "-"} Jamaah
-                                                        </span>
-                                                    </div>
+                                return (
+                                    <div key={item.id} className="p-4">
+
+                                        {/* INFORMASI PERENCANAAN */}
+                                        <div className="grid gap-3 lg:grid-cols-[1fr_270px]">
+
+                                            {/* KOLOM KIRI */}
+                                            <div className="flex min-w-0 flex-col justify-center rounded-lg border border-slate-200 px-4 py-3">
+                                                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                                                    <span className={`rounded px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${tema.badgeBg} ${tema.badgeText}`}>
+                                                        {item.kode_perencanaan || `Paket #${item.id}`}
+                                                    </span>
+
+                                                    <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                                                        <CheckCircle2 size={11} />
+                                                        Disetujui Owner
+                                                    </span>
                                                 </div>
 
-                                                <div className="flex w-fit items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-                                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-amber-600 shadow-sm">
-                                                        <SlidersHorizontal size={18} />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-slate-500">
-                                                            Alternatif tersedia
-                                                        </p>
-                                                        <p className="text-sm font-bold text-slate-800">
-                                                            {alternatif.length} alternatif
-                                                        </p>
-                                                    </div>
+                                                <h3 className="text-base font-bold text-slate-900">
+                                                    {item.nama_perencanaan || `Perencanaan #${item.id}`}
+                                                </h3>
+
+                                                <p className="mt-1 text-xs leading-5 text-slate-500">
+                                                    Perencanaan paket umroh dengan alternatif yang telah melalui proses persetujuan Owner.
+                                                </p>
+
+                                                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Plane size={14} className={tema.iconText} />
+                                                        {item.maskapai || "Maskapai belum tersedia"}
+                                                    </span>
+
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <CalendarDays size={14} className={tema.iconText} />
+                                                        {formatTanggal(item.tanggal_keberangkatan)}
+                                                    </span>
+
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Users size={14} className={tema.iconText} />
+                                                        {item.jumlah_jamaah || "-"} Jamaah
+                                                    </span>
                                                 </div>
                                             </div>
 
-                                            {/* ALTERNATIF */}
-                                            <div className="mt-5">
-                                                <div className="mb-3 flex items-center gap-2">
-                                                    <div className="h-4 w-1 rounded-full bg-amber-500" />
-                                                    <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                                                        Pilih alternatif
+                                            {/* KOLOM KANAN */}
+                                            <div className={`flex flex-col justify-between rounded-lg ${tema.iconBg} p-3`}>
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <div className={`flex h-8 w-8 items-center justify-center rounded-lg bg-white ${tema.iconText}`}>
+                                                            <SlidersHorizontal size={16} />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-[10px] text-slate-500">
+                                                                Ringkasan Perencanaan
+                                                            </p>
+                                                            <p className={`text-xs font-bold ${tema.primary}`}>
+                                                                Informasi Paket
+                                                            </p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-3 space-y-2">
+                                                        <div className="flex items-center justify-between border-b border-black/5 pb-2">
+                                                            <span className="text-xs text-slate-500">
+                                                                Maskapai
+                                                            </span>
+                                                            <span className="max-w-[135px] truncate text-right text-xs font-semibold text-slate-800">
+                                                                {item.maskapai || "-"}
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="flex items-center justify-between border-b border-black/5 pb-2">
+                                                            <span className="text-xs text-slate-500">
+                                                                Jumlah Jamaah
+                                                            </span>
+                                                            <span className="text-xs font-semibold text-slate-800">
+                                                                {item.jumlah_jamaah || "-"} Orang
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="text-xs text-slate-500">
+                                                                Alternatif
+                                                            </span>
+                                                            <span className="text-xs font-bold text-slate-800">
+                                                                {alternatif.length} Alternatif
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="mt-3 rounded-md bg-white/70 px-3 py-2">
+                                                    <p className="text-[10px] text-slate-500">
+                                                        Tanggal Keberangkatan
+                                                    </p>
+                                                    <p className={`mt-0.5 text-xs font-bold ${tema.primary}`}>
+                                                        {formatTanggal(item.tanggal_keberangkatan)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* ALTERNATIF PAKET */}
+                                        <div className="mt-4">
+                                            <div className="mb-2 flex items-center justify-between">
+                                                <div className="flex items-center gap-2">
+                                                    <div className={`h-3.5 w-1 rounded-full ${tema.accent}`} />
+                                                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                                                        Alternatif Paket
                                                     </p>
                                                 </div>
 
+                                                <span className="text-[10px] font-medium text-slate-400">
+                                                    {alternatif.length} alternatif tersedia
+                                                </span>
+                                            </div>
+
+                                            {alternatif.length > 0 ? (
                                                 <div className="grid gap-3 lg:grid-cols-2">
                                                     {alternatif.map((alt) => (
                                                         <div
                                                             key={alt.id}
-                                                            className="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-amber-300 hover:shadow-sm"
+                                                            className={`rounded-lg border border-slate-200 p-3 transition ${tema.borderHover} hover:shadow-sm`}
                                                         >
-                                                            <div className="flex flex-col gap-4">
-                                                                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                                                                    <div className="min-w-0">
-                                                                        <div className="flex flex-wrap items-center gap-2">
-                                                                            <h4 className="font-bold text-slate-800">
-                                                                                {alt.nama_alternatif ||
-                                                                                    `Alternatif #${alt.id}`}
-                                                                            </h4>
-                                                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
-                                                                                <CheckCircle2 size={11} />
-                                                                                Disetujui
-                                                                            </span>
-                                                                        </div>
+                                                            <div className="flex items-start justify-between gap-3">
+                                                                <div className="min-w-0">
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        <h4 className="text-sm font-bold text-slate-800">
+                                                                            {alt.nama_alternatif || `Alternatif #${alt.id}`}
+                                                                        </h4>
 
-                                                                        {alt.deskripsi && (
-                                                                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">
-                                                                                {alt.deskripsi}
-                                                                            </p>
-                                                                        )}
-
-                                                                        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500">
-                                                                            <span className="inline-flex items-center gap-1.5">
-                                                                                <Hotel size={13} />
-                                                                                {alt.jumlah_hotel || 0} Hotel
-                                                                            </span>
-                                                                            <span className="inline-flex items-center gap-1.5">
-                                                                                <Wallet size={13} />
-                                                                                {alt.jumlah_komponen || 0} Komponen
-                                                                            </span>
-                                                                        </div>
+                                                                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
+                                                                            Disetujui
+                                                                        </span>
                                                                     </div>
 
-                                                                    <Link
-                                                                        href={`/paket/${item.id}/alternatif/${alt.id}/simulasi`}
-                                                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#10243A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600"
-                                                                    >
-                                                                        Mulai Simulasi
-                                                                        <ArrowRight
-                                                                            size={16}
-                                                                            className="transition group-hover:translate-x-0.5"
-                                                                        />
-                                                                    </Link>
+                                                                    {alt.deskripsi && (
+                                                                        <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-500">
+                                                                            {alt.deskripsi}
+                                                                        </p>
+                                                                    )}
                                                                 </div>
 
-                                                                {/* HARGA JUAL AWAL */}
-                                                                {alt.harga_jual && (
-                                                                    <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
-                                                                        {tipeHarga.map((t) => (
-                                                                            <div
-                                                                                key={t.key}
-                                                                                className="rounded-lg bg-slate-50 px-3 py-2"
-                                                                            >
-                                                                                <p className="text-[11px] font-medium text-slate-500">
-                                                                                    {t.label}
-                                                                                </p>
-                                                                                <p className="mt-0.5 text-sm font-bold text-slate-800">
-                                                                                    {formatRupiah(alt.harga_jual[t.key])}
-                                                                                </p>
-                                                                            </div>
-                                                                        ))}
-                                                                    </div>
-                                                                )}
+                                                                <Link
+                                                                    href={`/paket/${item.id}/alternatif/${alt.id}/simulasi`}
+                                                                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg ${tema.gold} px-3 py-2 text-[11px] font-bold text-emerald-950 transition ${tema.goldHover}`}
+                                                                >
+                                                                    Lihat Simulasi
+                                                                    <ArrowRight size={13} />
+                                                                </Link>
                                                             </div>
+
+                                                            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Hotel size={12} />
+                                                                    {alt.jumlah_hotel || 0} Hotel
+                                                                </span>
+
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Wallet size={12} />
+                                                                    {alt.jumlah_komponen || 0} Komponen
+                                                                </span>
+                                                            </div>
+
+                                                            {alt.harga_jual && (
+                                                                <div className="mt-2 grid grid-cols-3 gap-2">
+                                                                    {tipeHarga.map((t) => (
+                                                                        <div
+                                                                            key={t.key}
+                                                                            className="rounded-md bg-slate-50 px-2 py-1.5"
+                                                                        >
+                                                                            <p className="text-[10px] font-medium text-slate-500">
+                                                                                {t.label}
+                                                                            </p>
+                                                                            <p className="mt-0.5 break-words text-xs font-bold text-slate-800">
+                                                                                {formatRupiah(alt.harga_jual[t.key])}
+                                                                            </p>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     ))}
                                                 </div>
-                                            </div>
+                                            ) : (
+                                                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-5 text-center">
+                                                    <p className="text-xs font-medium text-slate-600">
+                                                        Belum ada alternatif tersedia
+                                                    </p>
+                                                    <p className="mt-1 text-[11px] text-slate-400">
+                                                        Alternatif yang disetujui Owner akan ditampilkan di sini.
+                                                    </p>
+                                                </div>
+                                            )}
                                         </div>
-                                    );
-                                })
-                            ) : (
-                                <div className="px-5 py-16 text-center">
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                                        {search ? <Search size={25} /> : <ClipboardList size={25} />}
                                     </div>
-
-                                    <h3 className="mt-4 font-bold text-slate-800">
-                                        {search
-                                            ? "Data tidak ditemukan"
-                                            : "Belum Ada Alternatif Siap Simulasi"}
-                                    </h3>
-
-                                    <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                        {search
-                                            ? "Coba gunakan kata kunci lain untuk mencari perencanaan atau alternatif."
-                                            : "Alternatif paket akan ditampilkan di sini setelah mendapatkan persetujuan Owner."}
-                                    </p>
-
-                                    {search && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setSearch("")}
-                                            className="mt-4 text-sm font-semibold text-amber-700 hover:text-amber-800"
-                                        >
-                                            Hapus pencarian
-                                        </button>
-                                    )}
+                                );
+                            })
+                        ) : (
+                            <div className="px-4 py-10 text-center">
+                                <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl ${tema.iconBg} ${tema.iconText}`}>
+                                    {search ? <Search size={21} /> : <ClipboardList size={21} />}
                                 </div>
-                            )}
-                        </div>
-                    </section>
 
-                    {/* INFORMASI */}
-                    <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                        <Sparkles size={18} className="mt-0.5 shrink-0 text-amber-600" />
-                        <div>
-                            <p className="text-sm font-semibold text-amber-900">
-                                Tentang What-If Analysis
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-amber-800">
-                                Simulasi digunakan untuk menguji perubahan
-                                harga tiket, kurs SAR, harga hotel, dan
-                                komponen biaya. Hasilnya tidak mengubah data
-                                alternatif yang telah disetujui.
-                            </p>
-                        </div>
+                                <h3 className="mt-3 text-sm font-bold text-slate-800">
+                                    {search
+                                        ? "Data tidak ditemukan"
+                                        : "Belum Ada Perencanaan Tersedia"}
+                                </h3>
+
+                                <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-slate-500">
+                                    {search
+                                        ? "Coba gunakan kata kunci lain untuk mencari perencanaan atau alternatif."
+                                        : "Perencanaan paket akan ditampilkan di sini setelah alternatif mendapatkan persetujuan Owner."}
+                                </p>
+
+                                {search && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearch("")}
+                                        className={`mt-3 text-xs font-semibold ${tema.primary} hover:underline`}
+                                    >
+                                        Hapus pencarian
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </div>
-                </div>
+                </section>
             </div>
         </AdminLayout>
     );

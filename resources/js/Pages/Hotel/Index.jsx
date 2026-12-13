@@ -1,3 +1,4 @@
+
 import AdminLayout from "@/Layouts/AdminLayout";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import {
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
-// Pilihan filter lokasi (value = huruf kecil, dicocokkan dengan lokasi hotel)
+// Pilihan filter lokasi
 const PILIHAN_LOKASI = [
     { value: "semua", label: "Semua" },
     { value: "makkah", label: "Makkah" },
@@ -30,6 +31,42 @@ export default function Index({ penawaranHotel }) {
 
     const [search, setSearch] = useState("");
     const [filterLokasi, setFilterLokasi] = useState("semua");
+
+    // ==========================================
+    // TEMA ADMIN DAN OWNER
+    // ==========================================
+
+    const tema = isAdmin
+        ? {
+              primary: "bg-[#17365D]",
+              primaryHover: "hover:bg-[#244B78]",
+              text: "text-[#17365D]",
+              icon: "text-[#42658D]",
+              light: "bg-[#EAF1F8]",
+              filterActive: "bg-[#17365D] text-white",
+              detailHover:
+                  "hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700",
+              paginationHover: "hover:bg-blue-50",
+              focus:
+                  "focus:border-blue-400 focus:ring-2 focus:ring-blue-100",
+              addButton:
+                  "bg-slate-900 hover:bg-slate-700",
+          }
+        : {
+              primary: "bg-[#123B39]",
+              primaryHover: "hover:bg-[#1B514D]",
+              text: "text-[#123B39]",
+              icon: "text-[#28736B]",
+              light: "bg-[#E8F2EF]",
+              filterActive: "bg-[#123B39] text-white",
+              detailHover:
+                  "hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800",
+              paginationHover: "hover:bg-emerald-50",
+              focus:
+                  "focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100",
+              addButton:
+                  "bg-[#123B39] hover:bg-[#1B514D]",
+          };
 
     const dataHotel = penawaranHotel?.data ?? [];
 
@@ -49,7 +86,6 @@ export default function Index({ penawaranHotel }) {
     const lokasiHotel = (item) =>
         item.hotel?.lokasi_hotel ?? item.lokasi_hotel ?? "-";
 
-    // Jumlah bintang hotel (0-5). Sesuaikan nama field dengan kolom di database
     const bintangHotel = (item) =>
         Math.min(
             5,
@@ -125,7 +161,7 @@ export default function Index({ penawaranHotel }) {
     );
 
     // ==========================================
-    // BADGE LOKASI DI KARTU (netral)
+    // BADGE LOKASI
     // ==========================================
 
     const LokasiBadge = ({ lokasi }) => (
@@ -139,7 +175,6 @@ export default function Index({ penawaranHotel }) {
     // BINTANG HOTEL
     // ==========================================
 
-    // Bintang terisi emas, sisanya abu-abu. Tersembunyi jika datanya kosong
     const BintangHotel = ({ jumlah }) => {
         if (!jumlah) return null;
 
@@ -160,6 +195,7 @@ export default function Index({ penawaranHotel }) {
                         }
                     />
                 ))}
+
                 <span className="ml-1.5 text-[11px] font-semibold text-slate-500">
                     {jumlah}
                 </span>
@@ -168,7 +204,7 @@ export default function Index({ penawaranHotel }) {
     };
 
     // ==========================================
-    // JUMLAH HOTEL PER LOKASI (untuk angka di badge filter)
+    // JUMLAH HOTEL PER LOKASI
     // ==========================================
 
     const jumlahPerLokasi = useMemo(() => {
@@ -176,6 +212,7 @@ export default function Index({ penawaranHotel }) {
 
         PILIHAN_LOKASI.forEach(({ value }) => {
             if (value === "semua") return;
+
             hitung[value] = dataHotel.filter(
                 (item) =>
                     lokasiHotel(item).toLowerCase().trim() === value
@@ -194,6 +231,7 @@ export default function Index({ penawaranHotel }) {
 
         return dataHotel.filter((item) => {
             const lokasi = lokasiHotel(item).toLowerCase().trim();
+
             const cocokVendor = daftarPenawaran(item).some((penawaran) =>
                 namaVendor(penawaran).toLowerCase().includes(keyword)
             );
@@ -203,7 +241,6 @@ export default function Index({ penawaranHotel }) {
                 cocokVendor ||
                 lokasi.includes(keyword);
 
-            // Klik Madinah -> hanya hotel Madinah yang lolos
             const cocokLokasi =
                 filterLokasi === "semua" ||
                 lokasi === filterLokasi.toLowerCase();
@@ -244,38 +281,41 @@ export default function Index({ penawaranHotel }) {
                 <div className="min-h-screen bg-slate-50/70">
                     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
 
-                        {/* HEADER */}
-                        <div>
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div>
-                                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                                        Penawaran Hotel
-                                    </h1>
+                        
+{/* HEADER */}
+<div
+    className={`rounded-xl px-6 py-5 text-white shadow-sm ${
+        isAdmin ? "bg-[#17365D]" : "bg-[#123B39]"
+    }`}
+>
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+                Penawaran Hotel
+            </h1>
 
-                                    <p className="mt-1 text-sm text-slate-500">
-                                        Harga dan masa berlaku penawaran per hotel.
-                                    </p>
-                                </div>
+            <p className="mt-1 text-sm text-white/75">
+                Harga dan masa berlaku penawaran per hotel.
+            </p>
+        </div>
 
-                                {/* TAMBAH - ADMIN SAJA */}
-                                {isAdmin && (
-                                    <div className="flex flex-col gap-2 self-start sm:flex-row sm:items-center sm:self-center">
-                                        <Link
-                                            href="/penawaran-hotel/tambah"
-                                            className="inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700"
-                                        >
-                                            <Plus size={17} />
-                                            Tambah Penawaran
-                                        </Link>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+        {isAdmin && (
+            <Link
+                href="/penawaran-hotel/tambah"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#17365D] transition hover:bg-slate-100"
+            >
+                <Plus size={17} />
+                Tambah Penawaran
+            </Link>
+        )}
+    </div>
+</div>
+
 
                         {/* DAFTAR HOTEL */}
                         <section className="space-y-4">
 
-                            {/* HEADER DAFTAR: badge filter + pencarian */}
+                            {/* HEADER DAFTAR */}
                             <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4">
                                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                     <h2 className="text-sm font-semibold text-slate-900">
@@ -283,6 +323,7 @@ export default function Index({ penawaranHotel }) {
                                     </h2>
 
                                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+
                                         {/* PENCARIAN */}
                                         <div className="relative">
                                             <Search
@@ -297,7 +338,7 @@ export default function Index({ penawaranHotel }) {
                                                     setSearch(e.target.value)
                                                 }
                                                 placeholder="Cari hotel, vendor, lokasi..."
-                                                className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 sm:w-64"
+                                                className={`w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition sm:w-64 ${tema.focus}`}
                                             />
                                         </div>
 
@@ -307,7 +348,7 @@ export default function Index({ penawaranHotel }) {
                                     </div>
                                 </div>
 
-                                {/* BADGE FILTER LOKASI (klik untuk memfilter) */}
+                                {/* FILTER LOKASI */}
                                 <div
                                     className="flex flex-wrap gap-2 border-t border-slate-100 pt-4"
                                     role="tablist"
@@ -327,13 +368,12 @@ export default function Index({ penawaranHotel }) {
                                                 }
                                                 className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
                                                     aktif
-                                                        ? "bg-[#17365D] text-white"
+                                                        ? tema.filterActive
                                                         : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
                                                 }`}
                                             >
                                                 {label}
 
-                                                {/* jumlah hotel di lokasi tsb */}
                                                 <span
                                                     className={`rounded-full px-1.5 py-0.5 text-[10px] ${
                                                         aktif
@@ -360,23 +400,21 @@ export default function Index({ penawaranHotel }) {
                                             {/* IDENTITAS HOTEL */}
                                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                                 <div className="flex min-w-0 items-start gap-3">
-                                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#17365D] text-white">
+                                                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${tema.primary}`}>
                                                         <Hotel size={21} />
                                                     </div>
 
                                                     <div className="min-w-0">
-                                                        <h3 className="break-words text-base font-bold text-[#17365D]">
-                                                            {hotel.nama_hotel}
+                                                        <h3 className={`break-words text-base font-bold ${tema.text}`}>
+                                                            {namaHotel(hotel)}
                                                         </h3>
 
-                                                        {/* BADGE LOKASI */}
                                                         <div>
                                                             <LokasiBadge
                                                                 lokasi={lokasiHotel(hotel)}
                                                             />
                                                         </div>
 
-                                                        {/* BINTANG HOTEL */}
                                                         <BintangHotel
                                                             jumlah={bintangHotel(hotel)}
                                                         />
@@ -384,6 +422,7 @@ export default function Index({ penawaranHotel }) {
                                                 </div>
                                             </div>
 
+                                            {/* DAFTAR VENDOR */}
                                             <div className="mt-4 divide-y divide-slate-100">
                                                 {daftarPenawaran(hotel).map((item) => (
                                                     <div
@@ -391,12 +430,13 @@ export default function Index({ penawaranHotel }) {
                                                         className="py-3 first:pt-0 last:pb-0"
                                                     >
                                                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                                                            {/* VENDOR & STATUS */}
+
+                                                            {/* VENDOR DAN STATUS */}
                                                             <div className="min-w-0 flex-1">
                                                                 <div className="flex flex-wrap items-center gap-2">
                                                                     <Building2
                                                                         size={14}
-                                                                        className="text-[#42658D]"
+                                                                        className={tema.icon}
                                                                     />
 
                                                                     <span className="text-sm font-semibold text-slate-800">
@@ -411,11 +451,12 @@ export default function Index({ penawaranHotel }) {
 
                                                             {/* AKSI */}
                                                             <div className="flex shrink-0 items-center gap-1.5 border-t border-slate-100 pt-3 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
-                                                                {/* DETAIL - ADMIN DAN OWNER */}
+
+                                                                {/* DETAIL */}
                                                                 <Link
                                                                     href={`/penawaran-hotel/${item.id}`}
                                                                     title="Detail Penawaran"
-                                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                                                                    className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition ${tema.detailHover}`}
                                                                 >
                                                                     <Eye size={14} />
                                                                     Detail
@@ -454,12 +495,13 @@ export default function Index({ penawaranHotel }) {
                                         </div>
                                     ))
                                 ) : (
+                                    /* EMPTY STATE */
                                     <div className="rounded-lg border border-slate-200 bg-white px-4 py-14 text-center md:col-span-2">
-                                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EAF1F8] text-[#17365D]">
+                                        <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl ${tema.light} ${tema.text}`}>
                                             <Hotel size={24} />
                                         </div>
 
-                                        <h3 className="mt-3 text-sm font-bold text-[#17365D]">
+                                        <h3 className={`mt-3 text-sm font-bold ${tema.text}`}>
                                             Tidak ada penawaran hotel
                                         </h3>
 
@@ -475,7 +517,7 @@ export default function Index({ penawaranHotel }) {
                                             filterLokasi === "semua" && (
                                                 <Link
                                                     href="/penawaran-hotel/tambah"
-                                                    className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                                                    className={`mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold text-white transition ${tema.primary} ${tema.primaryHover}`}
                                                 >
                                                     <Plus size={14} />
                                                     Tambah Penawaran
@@ -517,12 +559,13 @@ export default function Index({ penawaranHotel }) {
                                                             preserveScroll: true,
                                                         })
                                                     }
-                                                    className={`min-w-8 rounded-lg px-3 py-2 text-xs font-medium transition ${link.active
-                                                        ? "bg-[#17365D] text-white"
-                                                        : link.url
-                                                            ? "border border-slate-200 bg-white text-slate-600 hover:bg-blue-50"
-                                                            : "cursor-not-allowed text-slate-300"
-                                                        }`}
+                                                    className={`min-w-8 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                                                        link.active
+                                                            ? `${tema.primary} text-white`
+                                                            : link.url
+                                                                ? `border border-slate-200 bg-white text-slate-600 ${tema.paginationHover}`
+                                                                : "cursor-not-allowed text-slate-300"
+                                                    }`}
                                                     dangerouslySetInnerHTML={{
                                                         __html: link.label,
                                                     }}
@@ -531,7 +574,6 @@ export default function Index({ penawaranHotel }) {
                                         </div>
                                     </div>
                                 )}
-
                         </section>
                     </div>
                 </div>

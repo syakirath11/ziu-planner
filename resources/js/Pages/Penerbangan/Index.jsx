@@ -1,4 +1,3 @@
-
 import React, { useMemo, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
@@ -212,29 +211,32 @@ export default function Index({ penawaran = [] }) {
         <AdminLayout title="Penawaran Penerbangan">
             <Head title="Penawaran Penerbangan" />
 
-            <div className="space-y-5">
+            <div className="space-y-3 pb-8">
 
                 {/* HEADER */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-xl font-bold text-slate-800">
-                            Penawaran Penerbangan
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            Kelola dan pantau penawaran penerbangan maskapai.
-                        </p>
-                    </div>
-
-                    {isAdmin && (
+                <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white">
+                    <div className=" flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-bold sm:text-xl">
+                                Penawaran Penerbangan
+                            </h1>
+                            <p className="mt-1 text-xs text-slate-300">
+                                Kelola dan pantau penawaran penerbangan maskapai.
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+{isAdmin && (
                         <Link
                             href="/penawaran-penerbangan/tambah"
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#1E3A5F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#162D49]"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D5A447] px-3.5 py-2 text-xs font-bold text-[#10243A] transition hover:bg-[#e3b85e]"
                         >
                             <Plus size={18} />
                             Tambah Penawaran
                         </Link>
                     )}
-                </div>
+                        </div>
+                    </div>
+                </header>
 
                 {/* KPI */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

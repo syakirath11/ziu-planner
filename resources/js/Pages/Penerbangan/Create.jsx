@@ -1,12 +1,10 @@
 
 import React, { useEffect, useMemo } from "react";
-import { Head, Link, useForm } from "@inertiajs/react";
+import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
 import {
     ArrowLeft,
     Plane,
-    CalendarDays,
-    Users,
     Clock,
     Ticket,
     Wallet,
@@ -19,6 +17,7 @@ import {
     Info,
     ArrowRight,
     RotateCcw,
+    Users,
 } from "lucide-react";
 
 const createLocalId = () =>
@@ -58,6 +57,47 @@ const hitungDurasi = (mulai, selesai) => {
 };
 
 export default function Create() {
+    const { auth } = usePage().props;
+    const isAdmin = auth?.user?.role === "admin";
+
+    const tema = isAdmin
+        ? {
+              header: "bg-[#17365D]",
+              primary: "text-[#17365D]",
+              primaryBg: "bg-[#17365D]",
+              primaryHover: "hover:bg-[#244B78]",
+              border: "border-[#17365D]",
+              soft: "bg-[#EAF1F8]",
+              softText: "text-[#42658D]",
+              focus: "focus:border-[#17365D] focus:ring-[#EAF1F8]",
+              segmentIcon: "bg-[#EAF1F8] text-[#42658D]",
+              segmentNumber: "bg-[#17365D]",
+              segmentButton:
+                  "border-[#C8D8E9] bg-[#EAF1F8] text-[#17365D] hover:bg-[#DCE8F4]",
+              routeBadge: "bg-[#EAF1F8] text-[#17365D]",
+              routeAirport: "bg-[#EAF1F8] text-[#17365D]",
+              routeLine: "border-[#9CB4D0]",
+              routeText: "text-[#42658D]",
+          }
+        : {
+              header: "bg-[#123B39]",
+              primary: "text-[#123B39]",
+              primaryBg: "bg-[#123B39]",
+              primaryHover: "hover:bg-[#1B514D]",
+              border: "border-[#123B39]",
+              soft: "bg-[#E8F2EF]",
+              softText: "text-[#28736B]",
+              focus: "focus:border-[#123B39] focus:ring-[#E8F2EF]",
+              segmentIcon: "bg-[#E8F2EF] text-[#28736B]",
+              segmentNumber: "bg-[#123B39]",
+              segmentButton:
+                  "border-[#BBD7CF] bg-[#E8F2EF] text-[#123B39] hover:bg-[#D9EBE5]",
+              routeBadge: "bg-[#E8F2EF] text-[#123B39]",
+              routeAirport: "bg-[#E8F2EF] text-[#123B39]",
+              routeLine: "border-[#9BC2B7]",
+              routeText: "text-[#28736B]",
+          };
+
     const { data, setData, post, processing, errors } = useForm({
         nama_maskapai: "",
         kode_penawaran: "",
@@ -74,7 +114,6 @@ export default function Create() {
         ],
     });
 
-    // Durasi otomatis berdasarkan tanggal utama.
     useEffect(() => {
         const durasi = hitungDurasi(
             data.tanggal_keberangkatan,
@@ -89,7 +128,6 @@ export default function Create() {
         data.tanggal_kepulangan,
     ]);
 
-    // Daftar segmen pergi.
     const segmenPergi = useMemo(
         () =>
             data.segmen
@@ -98,7 +136,6 @@ export default function Create() {
         [data.segmen]
     );
 
-    // Daftar segmen pulang.
     const segmenPulang = useMemo(
         () =>
             data.segmen
@@ -107,7 +144,6 @@ export default function Create() {
         [data.segmen]
     );
 
-    // Mengubah data segmen.
     const ubahSegmen = (localId, field, value) => {
         setData(
             "segmen",
@@ -119,7 +155,6 @@ export default function Create() {
         );
     };
 
-    // Menambahkan segmen baru.
     const tambahSegmen = (jenis) => {
         const daftar = data.segmen
             .filter((item) => item.jenis_perjalanan === jenis)
@@ -136,7 +171,6 @@ export default function Create() {
         setData("segmen", [...data.segmen, segmenBaru]);
     };
 
-    // Menghapus segmen dan menyusun ulang urutannya.
     const hapusSegmen = (localId) => {
         const target = data.segmen.find(
             (item) => item.local_id === localId
@@ -148,7 +182,6 @@ export default function Create() {
             (item) => item.jenis_perjalanan === target.jenis_perjalanan
         ).length;
 
-        // Setiap perjalanan harus memiliki minimal satu segmen.
         if (jumlahJenis <= 1) return;
 
         const updated = data.segmen.filter(
@@ -170,7 +203,6 @@ export default function Create() {
         setData("segmen", hasil);
     };
 
-    // Menyusun rute untuk ringkasan.
     const getRoute = (daftar) => {
         if (!daftar.length) return [];
 
@@ -186,7 +218,6 @@ export default function Create() {
     const routePergi = getRoute(segmenPergi);
     const routePulang = getRoute(segmenPulang);
 
-    // Mengirim data tanpa local_id.
     const submit = (e) => {
         e.preventDefault();
 
@@ -204,44 +235,36 @@ export default function Create() {
         <AdminLayout>
             <Head title="Tambah Penawaran Penerbangan" />
 
-            <div className="mx-auto max-w-6xl space-y-6 pb-10">
-
+            <div className="mx-auto max-w-7xl space-y-3 pb-8">
                 {/* HEADER */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-start gap-3">
-                        <Link
-                            href="/penawaran-penerbangan"
-                            className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
-                        >
-                            <ArrowLeft size={19} />
-                        </Link>
+                <header className={`rounded-xl ${tema.header} p-4 text-white`}>
+                    <Link
+                        href="/penawaran-penerbangan"
+                        className="inline-flex items-center gap-1.5 text-xs text-white/70 transition hover:text-white"
+                    >
+                        <ArrowLeft size={14} />
+                        Daftar penawaran
+                    </Link>
 
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="rounded-lg bg-amber-50 p-2 text-amber-600">
-                                    <Plane size={19} />
-                                </span>
+                    <div className="mt-2">
+                        <h1 className="text-lg font-bold sm:text-xl">
+                            Tambah Penawaran Penerbangan
+                        </h1>
 
-                                <h1 className="text-xl font-bold text-slate-800">
-                                    Tambah Penawaran Penerbangan
-                                </h1>
-                            </div>
-
-                            <p className="mt-1 text-sm text-slate-500">
-                                Masukkan informasi penawaran maskapai dan rute perjalanan.
-                            </p>
-                        </div>
+                        <p className="mt-1 text-xs text-white/75">
+                            Masukkan informasi penawaran maskapai dan rute perjalanan.
+                        </p>
                     </div>
-                </div>
+                </header>
 
-                <form onSubmit={submit} className="space-y-6">
-
+                <form onSubmit={submit} className="space-y-3">
                     {/* INFORMASI PENAWARAN */}
                     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <SectionHeader
                             icon={<Ticket size={19} />}
                             title="Informasi Penawaran"
                             subtitle="Identitas maskapai, periode perjalanan, dan harga tiket."
+                            tema={tema}
                         />
 
                         <div className="grid gap-5 p-5 md:grid-cols-2">
@@ -254,6 +277,7 @@ export default function Create() {
                                 }
                                 placeholder="Contoh: Garuda Indonesia"
                                 error={errors.nama_maskapai}
+                                tema={tema}
                             />
 
                             <InputField
@@ -264,6 +288,7 @@ export default function Create() {
                                 }
                                 placeholder="Contoh: GRD-2026-001"
                                 error={errors.kode_penawaran}
+                                tema={tema}
                             />
 
                             <InputField
@@ -278,6 +303,7 @@ export default function Create() {
                                 placeholder="Masukkan jumlah seat"
                                 icon={<Users size={16} />}
                                 error={errors.jumlah_seat}
+                                tema={tema}
                             />
 
                             <InputField
@@ -292,6 +318,7 @@ export default function Create() {
                                 placeholder="Contoh: 12500000"
                                 icon={<Wallet size={16} />}
                                 error={errors.harga_tiket}
+                                tema={tema}
                             />
 
                             <InputField
@@ -303,6 +330,7 @@ export default function Create() {
                                     setData("tanggal_keberangkatan", value)
                                 }
                                 error={errors.tanggal_keberangkatan}
+                                tema={tema}
                             />
 
                             <InputField
@@ -315,6 +343,7 @@ export default function Create() {
                                     setData("tanggal_kepulangan", value)
                                 }
                                 error={errors.tanggal_kepulangan}
+                                tema={tema}
                             />
 
                             {/* DURASI OTOMATIS */}
@@ -323,8 +352,8 @@ export default function Create() {
                                     Durasi Perjalanan
                                 </label>
 
-                                <div className="flex h-11 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3">
-                                    <div className="flex items-center gap-2 text-slate-500">
+                                <div className={`flex h-11 items-center justify-between rounded-xl border border-slate-200 ${tema.soft} px-3`}>
+                                    <div className={`flex items-center gap-2 ${tema.softText}`}>
                                         <Clock size={16} />
                                         <span className="text-sm">
                                             {data.durasi_hari
@@ -333,7 +362,7 @@ export default function Create() {
                                         </span>
                                     </div>
 
-                                    <span className="text-xs font-medium text-emerald-600">
+                                    <span className={`text-xs font-semibold ${tema.primary}`}>
                                         Otomatis
                                     </span>
                                 </div>
@@ -351,6 +380,7 @@ export default function Create() {
                                     setData("berlaku_sampai", value)
                                 }
                                 error={errors.berlaku_sampai}
+                                tema={tema}
                             />
                         </div>
                     </section>
@@ -362,10 +392,12 @@ export default function Create() {
                         icon={<PlaneTakeoff size={19} />}
                         type="pergi"
                         segments={segmenPergi}
+                        allSegments={data.segmen}
                         errors={errors}
                         onAdd={() => tambahSegmen("pergi")}
                         onRemove={hapusSegmen}
                         onChange={ubahSegmen}
+                        tema={tema}
                     />
 
                     {/* PERJALANAN PULANG */}
@@ -375,10 +407,12 @@ export default function Create() {
                         icon={<PlaneLanding size={19} />}
                         type="pulang"
                         segments={segmenPulang}
+                        allSegments={data.segmen}
                         errors={errors}
                         onAdd={() => tambahSegmen("pulang")}
                         onRemove={hapusSegmen}
                         onChange={ubahSegmen}
+                        tema={tema}
                     />
 
                     {/* RINGKASAN RUTE */}
@@ -387,6 +421,7 @@ export default function Create() {
                             icon={<Route size={19} />}
                             title="Ringkasan Rute Penerbangan"
                             subtitle="Gambaran jalur penerbangan berdasarkan segmen yang dimasukkan."
+                            tema={tema}
                         />
 
                         <div className="grid gap-4 p-5 md:grid-cols-2">
@@ -394,14 +429,14 @@ export default function Create() {
                                 title="Rute Pergi"
                                 route={routePergi}
                                 transit={Math.max(segmenPergi.length - 1, 0)}
-                                color="amber"
+                                tema={tema}
                             />
 
                             <RouteSummary
                                 title="Rute Pulang"
                                 route={routePulang}
                                 transit={Math.max(segmenPulang.length - 1, 0)}
-                                color="slate"
+                                tema={tema}
                             />
                         </div>
                     </section>
@@ -412,6 +447,7 @@ export default function Create() {
                             icon={<Info size={19} />}
                             title="Catatan Penawaran"
                             subtitle="Informasi tambahan atau ketentuan dari maskapai."
+                            tema={tema}
                         />
 
                         <div className="p-5">
@@ -422,7 +458,7 @@ export default function Create() {
                                     setData("catatan", e.target.value)
                                 }
                                 placeholder="Contoh: Harga dapat berubah sewaktu-waktu, ketentuan bagasi, atau informasi lainnya..."
-                                className={`w-full rounded-xl border px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-100 ${
+                                className={`w-full rounded-xl border px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:ring-2 ${tema.focus} ${
                                     errors.catatan
                                         ? "border-red-300"
                                         : "border-slate-200"
@@ -438,13 +474,13 @@ export default function Create() {
                     </section>
 
                     {/* INFORMASI PENGISIAN */}
-                    <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+                    <div className={`flex items-start gap-3 rounded-xl border ${tema.border} ${tema.soft} p-4`}>
                         <Info
                             size={18}
-                            className="mt-0.5 shrink-0 text-blue-600"
+                            className={`mt-0.5 shrink-0 ${tema.primary}`}
                         />
 
-                        <div className="text-xs leading-relaxed text-blue-800">
+                        <div className={`text-xs leading-relaxed ${tema.primary}`}>
                             <p className="font-semibold">
                                 Informasi pengisian
                             </p>
@@ -471,7 +507,7 @@ export default function Create() {
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#10243A] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#193957] disabled:cursor-not-allowed disabled:opacity-60"
+                            className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl ${tema.primaryBg} px-6 text-sm font-semibold text-white shadow-sm transition ${tema.primaryHover} disabled:cursor-not-allowed disabled:opacity-60`}
                         >
                             <Save size={17} />
                             {processing
@@ -489,10 +525,10 @@ export default function Create() {
    HEADER SECTION
 ========================================================= */
 
-function SectionHeader({ icon, title, subtitle }) {
+function SectionHeader({ icon, title, subtitle, tema }) {
     return (
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-            <div className="rounded-xl bg-slate-100 p-2 text-slate-700">
+            <div className={`rounded-xl p-2 ${tema.segmentIcon}`}>
                 {icon}
             </div>
 
@@ -523,6 +559,7 @@ function InputField({
     error,
     icon,
     min,
+    tema,
 }) {
     return (
         <div>
@@ -548,9 +585,9 @@ function InputField({
                     required={required}
                     placeholder={placeholder}
                     onChange={(e) => onChange(e.target.value)}
-                    className={`h-11 w-full rounded-xl border bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-amber-500 focus:ring-2 focus:ring-amber-100 ${
+                    className={`h-11 w-full rounded-xl border bg-white px-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:ring-2 ${
                         icon ? "pl-10" : ""
-                    } ${
+                    } ${tema.focus} ${
                         error ? "border-red-300" : "border-slate-200"
                     }`}
                 />
@@ -575,10 +612,12 @@ function SegmentSection({
     icon,
     type,
     segments,
+    allSegments,
     errors,
     onAdd,
     onRemove,
     onChange,
+    tema,
 }) {
     const isPergi = type === "pergi";
 
@@ -586,13 +625,7 @@ function SegmentSection({
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                    <div
-                        className={`rounded-xl p-2 ${
-                            isPergi
-                                ? "bg-amber-50 text-amber-600"
-                                : "bg-slate-100 text-slate-700"
-                        }`}
-                    >
+                    <div className={`rounded-xl p-2 ${tema.segmentIcon}`}>
                         {icon}
                     </div>
 
@@ -610,7 +643,7 @@ function SegmentSection({
                 <button
                     type="button"
                     onClick={onAdd}
-                    className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 transition hover:bg-amber-100"
+                    className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-semibold transition ${tema.segmentButton}`}
                 >
                     <Plus size={15} />
                     Tambah Segmen
@@ -618,146 +651,157 @@ function SegmentSection({
             </div>
 
             <div className="space-y-4 p-5">
-                {segments.map((item, index) => (
-                    <div key={item.local_id}>
-                        <div className="overflow-hidden rounded-xl border border-slate-200">
-                            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                                <div className="flex items-center gap-2">
-                                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#10243A] text-xs font-bold text-white">
-                                        {index + 1}
-                                    </span>
+                {segments.map((item, index) => {
+                    const globalIndex = allSegments.findIndex(
+                        (segment) => segment.local_id === item.local_id
+                    );
 
-                                    <div>
-                                        <p className="text-sm font-semibold text-slate-700">
-                                            {index === 0
-                                                ? "Penerbangan Awal"
-                                                : `Segmen ${index + 1}`}
-                                        </p>
+                    return (
+                        <div key={item.local_id}>
+                            <div className="overflow-hidden rounded-xl border border-slate-200">
+                                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+                                    <div className="flex items-center gap-2">
+                                        <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${tema.segmentNumber} text-xs font-bold text-white`}>
+                                            {index + 1}
+                                        </span>
 
-                                        <p className="text-[11px] text-slate-400">
-                                            {index === 0
-                                                ? "Rute awal perjalanan"
-                                                : "Penerbangan lanjutan / transit"}
-                                        </p>
+                                        <div>
+                                            <p className="text-sm font-semibold text-slate-700">
+                                                {index === 0
+                                                    ? "Penerbangan Awal"
+                                                    : `Segmen ${index + 1}`}
+                                            </p>
+
+                                            <p className="text-[11px] text-slate-400">
+                                                {index === 0
+                                                    ? "Rute awal perjalanan"
+                                                    : "Penerbangan lanjutan / transit"}
+                                            </p>
+                                        </div>
                                     </div>
+
+                                    {segments.length > 1 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                onRemove(item.local_id)
+                                            }
+                                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-500 transition hover:bg-red-50"
+                                        >
+                                            <Trash2 size={14} />
+                                            Hapus
+                                        </button>
+                                    )}
                                 </div>
 
-                                {segments.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            onRemove(item.local_id)
+                                <div className="grid gap-4 p-4 md:grid-cols-2">
+                                    <InputField
+                                        label="Bandara Asal"
+                                        required
+                                        value={item.bandara_asal}
+                                        onChange={(value) =>
+                                            onChange(
+                                                item.local_id,
+                                                "bandara_asal",
+                                                value.toUpperCase()
+                                            )
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-500 transition hover:bg-red-50"
-                                    >
-                                        <Trash2 size={14} />
-                                        Hapus
-                                    </button>
-                                )}
+                                        placeholder="Contoh: PLM"
+                                        error={
+                                            errors[
+                                                `segmen.${globalIndex}.bandara_asal`
+                                            ]
+                                        }
+                                        tema={tema}
+                                    />
+
+                                    <InputField
+                                        label="Bandara Tujuan"
+                                        required
+                                        value={item.bandara_tujuan}
+                                        onChange={(value) =>
+                                            onChange(
+                                                item.local_id,
+                                                "bandara_tujuan",
+                                                value.toUpperCase()
+                                            )
+                                        }
+                                        placeholder="Contoh: JED"
+                                        error={
+                                            errors[
+                                                `segmen.${globalIndex}.bandara_tujuan`
+                                            ]
+                                        }
+                                        tema={tema}
+                                    />
+
+                                    <InputField
+                                        label="Nomor Penerbangan (Opsional)"
+                                        value={item.nomor_penerbangan}
+                                        onChange={(value) =>
+                                            onChange(
+                                                item.local_id,
+                                                "nomor_penerbangan",
+                                                value
+                                            )
+                                        }
+                                        placeholder="Contoh: GA-123"
+                                        tema={tema}
+                                    />
+
+                                    <div className="hidden md:block" />
+
+                                    <InputField
+                                        label="Tanggal dan Waktu Berangkat (Opsional)"
+                                        type="datetime-local"
+                                        value={item.tanggal_berangkat}
+                                        onChange={(value) =>
+                                            onChange(
+                                                item.local_id,
+                                                "tanggal_berangkat",
+                                                value
+                                            )
+                                        }
+                                        error={
+                                            errors[
+                                                `segmen.${globalIndex}.tanggal_berangkat`
+                                            ]
+                                        }
+                                        tema={tema}
+                                    />
+
+                                    <InputField
+                                        label="Tanggal dan Waktu Tiba (Opsional)"
+                                        type="datetime-local"
+                                        value={item.tanggal_tiba}
+                                        onChange={(value) =>
+                                            onChange(
+                                                item.local_id,
+                                                "tanggal_tiba",
+                                                value
+                                            )
+                                        }
+                                        error={
+                                            errors[
+                                                `segmen.${globalIndex}.tanggal_tiba`
+                                            ]
+                                        }
+                                        tema={tema}
+                                    />
+                                </div>
                             </div>
 
-                            <div className="grid gap-4 p-4 md:grid-cols-2">
-                                <InputField
-                                    label="Bandara Asal"
-                                    required
-                                    value={item.bandara_asal}
-                                    onChange={(value) =>
-                                        onChange(
-                                            item.local_id,
-                                            "bandara_asal",
-                                            value.toUpperCase()
-                                        )
-                                    }
-                                    placeholder="Contoh: PLM"
-                                    error={
-                                        errors[
-                                            `segmen.${dataIndex(segments, item)}.bandara_asal`
-                                        ]
-                                    }
-                                />
-
-                                <InputField
-                                    label="Bandara Tujuan"
-                                    required
-                                    value={item.bandara_tujuan}
-                                    onChange={(value) =>
-                                        onChange(
-                                            item.local_id,
-                                            "bandara_tujuan",
-                                            value.toUpperCase()
-                                        )
-                                    }
-                                    placeholder="Contoh: JED"
-                                    error={
-                                        errors[
-                                            `segmen.${dataIndex(segments, item)}.bandara_tujuan`
-                                        ]
-                                    }
-                                />
-
-                                <InputField
-                                    label="Nomor Penerbangan (Opsional)"
-                                    value={item.nomor_penerbangan}
-                                    onChange={(value) =>
-                                        onChange(
-                                            item.local_id,
-                                            "nomor_penerbangan",
-                                            value
-                                        )
-                                    }
-                                    placeholder="Contoh: GA-123"
-                                />
-
-                                <div className="hidden md:block" />
-
-                                <InputField
-                                    label="Tanggal dan Waktu Berangkat (Opsional)"
-                                    type="datetime-local"
-                                    value={item.tanggal_berangkat}
-                                    onChange={(value) =>
-                                        onChange(
-                                            item.local_id,
-                                            "tanggal_berangkat",
-                                            value
-                                        )
-                                    }
-                                    error={
-                                        errors[
-                                            `segmen.${dataIndex(segments, item)}.tanggal_berangkat`
-                                        ]
-                                    }
-                                />
-
-                                <InputField
-                                    label="Tanggal dan Waktu Tiba (Opsional)"
-                                    type="datetime-local"
-                                    value={item.tanggal_tiba}
-                                    onChange={(value) =>
-                                        onChange(
-                                            item.local_id,
-                                            "tanggal_tiba",
-                                            value
-                                        )
-                                    }
-                                    error={
-                                        errors[
-                                            `segmen.${dataIndex(segments, item)}.tanggal_tiba`
-                                        ]
-                                    }
-                                />
-                            </div>
+                            {index < segments.length - 1 && (
+                                <div className="flex items-center gap-2 py-3 pl-5">
+                                    <div className={`h-5 border-l-2 border-dashed ${tema.routeLine}`} />
+                                    <span className={`text-xs font-medium ${tema.routeText}`}>
+                                        Transit / penerbangan lanjutan
+                                    </span>
+                                </div>
+                            )}
                         </div>
-
-                        {index < segments.length - 1 && (
-                            <div className="flex items-center gap-2 py-3 pl-5">
-                                <div className="h-5 border-l-2 border-dashed border-amber-300" />
-                                <span className="text-xs font-medium text-amber-700">
-                                    Transit / penerbangan lanjutan
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                ))}
+                    );
+                })}
 
                 {errors.segmen && (
                     <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
@@ -781,21 +825,11 @@ function SegmentSection({
     );
 }
 
-// Menghitung posisi item di antara seluruh segmen yang dikirim.
-function dataIndex(segments, item) {
-    // Segmen sudah dikelompokkan berdasarkan jenis perjalanan.
-    // Posisi global ditentukan dari urutan dan jenisnya di form.
-    // Nilai index error akan ditangani juga oleh validasi server.
-    return item._formIndex ?? segments.indexOf(item);
-}
-
 /* =========================================================
    RINGKASAN RUTE
 ========================================================= */
 
-function RouteSummary({ title, route, transit, color }) {
-    const isAmber = color === "amber";
-
+function RouteSummary({ title, route, transit, tema }) {
     return (
         <div className="rounded-xl border border-slate-200 p-4">
             <div className="mb-4 flex items-center justify-between">
@@ -803,13 +837,7 @@ function RouteSummary({ title, route, transit, color }) {
                     {title}
                 </p>
 
-                <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                        isAmber
-                            ? "bg-amber-50 text-amber-700"
-                            : "bg-slate-100 text-slate-600"
-                    }`}
-                >
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${tema.routeBadge}`}>
                     {transit} Transit
                 </span>
             </div>
@@ -818,13 +846,7 @@ function RouteSummary({ title, route, transit, color }) {
                 <div className="flex flex-wrap items-center gap-2">
                     {route.map((airport, index) => (
                         <React.Fragment key={`${airport}-${index}`}>
-                            <span
-                                className={`rounded-lg px-3 py-2 text-sm font-bold ${
-                                    isAmber
-                                        ? "bg-amber-50 text-amber-800"
-                                        : "bg-slate-100 text-slate-700"
-                                }`}
-                            >
+                            <span className={`rounded-lg px-3 py-2 text-sm font-bold ${tema.routeAirport}`}>
                                 {airport || "?"}
                             </span>
 

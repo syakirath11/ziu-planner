@@ -1,6 +1,10 @@
 
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
+
+// ==========================================
+// DATA BULAN
+// ==========================================
 
 const namaBulan = [
     "Januari", "Februari", "Maret", "April",
@@ -13,23 +17,50 @@ const bulanSingkat = [
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 ];
 
-// Offset zona waktu dalam menit dari UTC
+// ==========================================
+// ZONA WAKTU BANDARA
+// ==========================================
+
 const zonaBandara = {
-    PLM: ["WIB", 420], CGK: ["WIB", 420],
-    HLP: ["WIB", 420], SUB: ["WIB", 420],
-    KNO: ["WIB", 420], PDG: ["WIB", 420],
-    PKU: ["WIB", 420], BTH: ["WIB", 420],
-    BDJ: ["WITA", 480], DPS: ["WITA", 480],
-    UPG: ["WITA", 480], BPN: ["WITA", 480],
-    AMQ: ["WIT", 540], DJJ: ["WIT", 540],
-    JED: ["AST", 180], MED: ["AST", 180],
-    RUH: ["AST", 180], DMM: ["AST", 180],
-    IST: ["TRT", 180], SAW: ["TRT", 180],
-    ESB: ["TRT", 180], AYT: ["TRT", 180],
-    KUL: ["MYT", 480], PEN: ["MYT", 480],
-    JHB: ["MYT", 480], SIN: ["SGT", 480],
-    DXB: ["GST", 240], DWC: ["GST", 240],
+    PLM: ["WIB", 420],
+    CGK: ["WIB", 420],
+    HLP: ["WIB", 420],
+    SUB: ["WIB", 420],
+    KNO: ["WIB", 420],
+    PDG: ["WIB", 420],
+    PKU: ["WIB", 420],
+    BTH: ["WIB", 420],
+
+    BDJ: ["WITA", 480],
+    DPS: ["WITA", 480],
+    UPG: ["WITA", 480],
+    BPN: ["WITA", 480],
+
+    AMQ: ["WIT", 540],
+    DJJ: ["WIT", 540],
+
+    JED: ["AST", 180],
+    MED: ["AST", 180],
+    RUH: ["AST", 180],
+    DMM: ["AST", 180],
+
+    IST: ["TRT", 180],
+    SAW: ["TRT", 180],
+    ESB: ["TRT", 180],
+    AYT: ["TRT", 180],
+
+    KUL: ["MYT", 480],
+    PEN: ["MYT", 480],
+    JHB: ["MYT", 480],
+    SIN: ["SGT", 480],
+
+    DXB: ["GST", 240],
+    DWC: ["GST", 240],
 };
+
+// ==========================================
+// FORMAT TANGGAL DAN WAKTU
+// ==========================================
 
 const ambilTanggalLokal = (value) => {
     if (!value) return null;
@@ -51,6 +82,7 @@ const ambilTanggalLokal = (value) => {
 
 const formatTanggal = (value) => {
     const t = ambilTanggalLokal(value);
+
     if (!t || !t.bulan || t.bulan > 12) return "-";
 
     return `${t.hari} ${namaBulan[t.bulan - 1]} ${t.tahun}`;
@@ -58,6 +90,7 @@ const formatTanggal = (value) => {
 
 const formatTanggalWaktu = (value) => {
     const t = ambilTanggalLokal(value);
+
     if (!t || !t.bulan || t.bulan > 12) return "-";
 
     return `${t.hari} ${bulanSingkat[t.bulan - 1]} ${t.tahun}`;
@@ -65,10 +98,17 @@ const formatTanggalWaktu = (value) => {
 
 const formatWaktu = (value) => {
     const t = ambilTanggalLokal(value);
+
     if (!t) return "-";
 
-    return `${String(t.jam).padStart(2, "0")}.${String(t.menit).padStart(2, "0")}`;
+    return `${String(t.jam).padStart(2, "0")}.${String(
+        t.menit
+    ).padStart(2, "0")}`;
 };
+
+// ==========================================
+// FORMAT RUPIAH
+// ==========================================
 
 const formatRupiah = (angka) =>
     new Intl.NumberFormat("id-ID", {
@@ -77,17 +117,29 @@ const formatRupiah = (angka) =>
         maximumFractionDigits: 0,
     }).format(Number(angka) || 0);
 
+// ==========================================
+// ZONA WAKTU
+// ==========================================
+
 const getZonaWaktu = (kode) => {
     const zona = zonaBandara[String(kode || "").toUpperCase()];
-    return zona ? `${zona[0]} (UTC${zona[1] / 60 >= 0 ? "+" : ""}${zona[1] / 60})` : "Waktu lokal";
+
+    return zona
+        ? `${zona[0]} (UTC${zona[1] / 60 >= 0 ? "+" : ""}${zona[1] / 60})`
+        : "Waktu lokal";
 };
 
-// Mengubah waktu lokal bandara menjadi acuan UTC
+// ==========================================
+// KONVERSI WAKTU KE UTC
+// ==========================================
+
 const keMenitUTC = (value, kodeBandara) => {
     const t = ambilTanggalLokal(value);
+
     if (!t) return null;
 
-    const offset = zonaBandara[String(kodeBandara || "").toUpperCase()]?.[1];
+    const offset =
+        zonaBandara[String(kodeBandara || "").toUpperCase()]?.[1];
 
     if (offset === undefined) return null;
 
@@ -96,6 +148,10 @@ const keMenitUTC = (value, kodeBandara) => {
         offset * 60000
     ) / 60000;
 };
+
+// ==========================================
+// FORMAT DURASI
+// ==========================================
 
 const formatDurasi = (menit) => {
     if (menit === null || menit < 0) return "-";
@@ -109,6 +165,10 @@ const formatDurasi = (menit) => {
     return `${jam} jam ${sisaMenit} menit`;
 };
 
+// ==========================================
+// HITUNG WAKTU TERBANG
+// ==========================================
+
 const hitungWaktuTerbang = (berangkat, tiba, asal, tujuan) => {
     const awal = keMenitUTC(berangkat, asal);
     const akhir = keMenitUTC(tiba, tujuan);
@@ -118,11 +178,17 @@ const hitungWaktuTerbang = (berangkat, tiba, asal, tujuan) => {
     return formatDurasi(akhir - awal);
 };
 
+// ==========================================
+// HITUNG WAKTU TRANSIT
+// ==========================================
+
 const hitungTransit = (tiba, berangkat, kodeBandara) => {
     const awal = keMenitUTC(tiba, kodeBandara);
     const akhir = keMenitUTC(berangkat, kodeBandara);
 
-    if (awal === null || akhir === null || akhir < awal) return null;
+    if (awal === null || akhir === null || akhir < awal) {
+        return null;
+    }
 
     const tAwal = ambilTanggalLokal(tiba);
     const tAkhir = ambilTanggalLokal(berangkat);
@@ -136,6 +202,10 @@ const hitungTransit = (tiba, berangkat, kodeBandara) => {
     };
 };
 
+// ==========================================
+// STATUS DP
+// ==========================================
+
 const statusConfig = {
     belum_dp: "bg-amber-50 text-amber-700 border-amber-200",
     dp: "bg-blue-50 text-blue-700 border-blue-200",
@@ -148,17 +218,64 @@ const statusLabel = (status) => ({
     lunas: "Lunas",
 }[status] || "Tidak diketahui");
 
-export default function Show({ penawaran }) {
-    const semuaSegmen = [...(penawaran.segmen_penerbangan || [])].sort(
-        (a, b) => {
-            const urutan = { pergi: 1, pulang: 2 };
-            const beda =
-                (urutan[a.jenis_perjalanan] || 3) -
-                (urutan[b.jenis_perjalanan] || 3);
+// ==========================================
+// HALAMAN DETAIL
+// ==========================================
 
-            return beda || Number(a.urutan || 0) - Number(b.urutan || 0);
-        }
-    );
+export default function Show({ penawaran }) {
+    const { auth } = usePage().props;
+
+    const isAdmin = auth?.user?.role === "admin";
+
+    // ==========================================
+    // TEMA ADMIN DAN OWNER
+    // ==========================================
+
+    const tema = isAdmin
+        ? {
+              header: "bg-[#17365D]",
+              primary: "text-[#17365D]",
+              primaryBg: "bg-[#17365D]",
+              primaryHover: "hover:bg-[#244B78]",
+              accent: "text-[#7892B5]",
+              soft: "bg-[#EAF1F8]",
+              softText: "text-[#42658D]",
+              line: "bg-[#17365D]",
+              editText: "text-[#17365D]",
+          }
+        : {
+              header: "bg-[#123B39]",
+              primary: "text-[#123B39]",
+              primaryBg: "bg-[#123B39]",
+              primaryHover: "hover:bg-[#1B514D]",
+              accent: "text-[#65918A]",
+              soft: "bg-[#E8F2EF]",
+              softText: "text-[#28736B]",
+              line: "bg-[#123B39]",
+              editText: "text-[#123B39]",
+          };
+
+    // ==========================================
+    // PENGELOMPOKAN SEGMEN
+    // ==========================================
+
+    const semuaSegmen = [
+        ...(penawaran.segmen_penerbangan || []),
+    ].sort((a, b) => {
+        const urutan = {
+            pergi: 1,
+            pulang: 2,
+        };
+
+        const beda =
+            (urutan[a.jenis_perjalanan] || 3) -
+            (urutan[b.jenis_perjalanan] || 3);
+
+        return (
+            beda ||
+            Number(a.urutan || 0) - Number(b.urutan || 0)
+        );
+    });
 
     const segmenPergi = semuaSegmen.filter(
         (s) => s.jenis_perjalanan === "pergi"
@@ -172,38 +289,52 @@ export default function Show({ penawaran }) {
         (s) => !["pergi", "pulang"].includes(s.jenis_perjalanan)
     );
 
+    // ==========================================
+    // TAMPILAN
+    // ==========================================
+
     return (
         <>
             <Head title="Detail Penawaran Penerbangan" />
 
             <div className="space-y-4">
-                {/* HEADER */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#7892B5]">
-                            Manajemen Penerbangan
-                        </div>
-                        <h1 className="text-xl font-bold text-[#17365D]">
-                            Detail Penawaran
-                        </h1>
-                        <p className="mt-1 text-xs text-slate-500">
-                            Informasi penawaran dan jadwal penerbangan maskapai.
-                        </p>
-                    </div>
 
-                    <div className="flex gap-2">
-                        <Link
-                            href="/penawaran-penerbangan"
-                            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                        >
-                            ← Kembali
-                        </Link>
-                        <Link
-                            href={`/penawaran-penerbangan/${penawaran.id}/edit`}
-                            className="rounded-lg bg-[#1E3A5F] px-3 py-2 text-xs font-semibold text-white hover:bg-[#172D49]"
-                        >
-                            Edit Penawaran
-                        </Link>
+                {/* HEADER */}
+                <div
+                    className={`rounded-xl px-5 py-5 text-white shadow-sm sm:px-6 ${tema.header}`}
+                >
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-white/60">
+                                Manajemen Penerbangan
+                            </div>
+
+                            <h1 className="text-2xl font-bold tracking-tight">
+                                Detail Penawaran
+                            </h1>
+
+                            <p className="mt-1 text-sm text-white/75">
+                                Informasi penawaran dan jadwal penerbangan maskapai.
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                            <Link
+                                href="/penawaran-penerbangan"
+                                className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+                            >
+                                ← Kembali
+                            </Link>
+
+                            {isAdmin && (
+                                <Link
+                                    href={`/penawaran-penerbangan/${penawaran.id}/edit`}
+                                    className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#17365D] transition hover:bg-slate-100"
+                                >
+                                    Edit Penawaran
+                                </Link>
+                            )}
+                        </div>
                     </div>
                 </div>
 
@@ -211,34 +342,70 @@ export default function Show({ penawaran }) {
                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                         <div>
-                            <h2 className="text-sm font-bold text-[#17365D]">
+                            <h2 className={`text-sm font-bold ${tema.primary}`}>
                                 Informasi Penawaran
                             </h2>
+
                             <p className="mt-0.5 text-[11px] text-slate-400">
                                 Data utama penawaran maskapai
                             </p>
                         </div>
 
-                        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
-                            statusConfig[penawaran.status_dp] ||
-                            "bg-slate-50 text-slate-600 border-slate-200"
-                        }`}>
+                        <span
+                            className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                                statusConfig[penawaran.status_dp] ||
+                                "border-slate-200 bg-slate-50 text-slate-600"
+                            }`}
+                        >
                             {statusLabel(penawaran.status_dp)}
                         </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-x-5 gap-y-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
-                        <DetailItem label="Nama Maskapai" value={penawaran.nama_maskapai} />
-                        <DetailItem label="Kode Penawaran" value={penawaran.kode_penawaran} />
-                        <DetailItem label="Jumlah Seat" value={`${penawaran.jumlah_seat || 0} Seat`} />
-                        <DetailItem label="Durasi Perjalanan" value={`${penawaran.durasi_hari || 0} Hari`} />
-                        <DetailItem label="Harga Tiket" value={formatRupiah(penawaran.harga_tiket)} highlight />
-                        <DetailItem label="Berlaku Sampai" value={formatTanggal(penawaran.berlaku_sampai)} />
+                        <DetailItem
+                            label="Nama Maskapai"
+                            value={penawaran.nama_maskapai}
+                            tema={tema}
+                        />
+
+                        <DetailItem
+                            label="Kode Penawaran"
+                            value={penawaran.kode_penawaran}
+                            tema={tema}
+                        />
+
+                        <DetailItem
+                            label="Jumlah Seat"
+                            value={`${penawaran.jumlah_seat || 0} Seat`}
+                            tema={tema}
+                        />
+
+                        <DetailItem
+                            label="Durasi Perjalanan"
+                            value={`${penawaran.durasi_hari || 0} Hari`}
+                            tema={tema}
+                        />
+
+                        <DetailItem
+                            label="Harga Tiket"
+                            value={formatRupiah(penawaran.harga_tiket)}
+                            highlight
+                            tema={tema}
+                        />
+
+                        <DetailItem
+                            label="Berlaku Sampai"
+                            value={formatTanggal(penawaran.berlaku_sampai)}
+                            tema={tema}
+                        />
                     </div>
 
                     {penawaran.catatan && (
                         <div className="border-t border-slate-100 px-4 py-3">
-                            <p className="text-[10px] font-medium text-slate-400">Catatan</p>
+                            <p className="text-[10px] font-medium text-slate-400">
+                                Catatan
+                            </p>
+
                             <p className="mt-1 text-xs leading-relaxed text-slate-700">
                                 {penawaran.catatan}
                             </p>
@@ -249,9 +416,10 @@ export default function Show({ penawaran }) {
                 {/* RUTE PENERBANGAN */}
                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                     <div className="border-b border-slate-100 px-4 py-3">
-                        <h2 className="text-sm font-bold text-[#17365D]">
+                        <h2 className={`text-sm font-bold ${tema.primary}`}>
                             Rute Penerbangan
                         </h2>
+
                         <p className="mt-0.5 text-[11px] text-slate-400">
                             Jadwal, waktu terbang, dan informasi transit
                         </p>
@@ -263,6 +431,7 @@ export default function Show({ penawaran }) {
                                 judul="Penerbangan Pergi"
                                 keterangan="Menuju Arab Saudi"
                                 segmen={segmenPergi}
+                                tema={tema}
                             />
                         )}
 
@@ -271,6 +440,7 @@ export default function Show({ penawaran }) {
                                 judul="Penerbangan Pulang"
                                 keterangan="Kembali ke Indonesia"
                                 segmen={segmenPulang}
+                                tema={tema}
                             />
                         )}
 
@@ -279,6 +449,7 @@ export default function Show({ penawaran }) {
                                 <BagianPerjalanan
                                     judul="Segmen Lainnya"
                                     segmen={segmenLainnya}
+                                    tema={tema}
                                 />
                             </div>
                         )}
@@ -288,6 +459,7 @@ export default function Show({ penawaran }) {
                                 <p className="text-xs font-semibold text-slate-600">
                                     Belum ada segmen penerbangan
                                 </p>
+
                                 <p className="mt-1 text-[11px] text-slate-400">
                                     Informasi rute belum tersedia.
                                 </p>
@@ -296,8 +468,12 @@ export default function Show({ penawaran }) {
                     </div>
                 </section>
 
+                {/* FOOTER */}
                 <div className="flex justify-between border-t border-slate-200 pt-3 text-[10px] text-slate-400">
-                    <span>ZIU Travel · Sistem Perencanaan Paket Umroh</span>
+                    <span>
+                        ZIU Travel · Sistem Perencanaan Paket Umroh
+                    </span>
+
                     <span>Detail Penawaran Penerbangan</span>
                 </div>
             </div>
@@ -305,46 +481,60 @@ export default function Show({ penawaran }) {
     );
 }
 
-Show.layout = (page) => (
-    <AdminLayout title="Detail Penawaran Penerbangan">
-        {page}
-    </AdminLayout>
-);
+// ==========================================
+// KOMPONEN DETAIL ITEM
+// ==========================================
 
-function DetailItem({ label, value, highlight = false }) {
+function DetailItem({ label, value, highlight = false, tema }) {
     return (
         <div className="min-w-0">
-            <p className="text-[10px] font-medium text-slate-400">{label}</p>
-            <p className={`mt-1 break-words text-xs font-bold ${
-                highlight ? "text-[#1E3A5F]" : "text-slate-700"
-            }`}>
+            <p className="text-[10px] font-medium text-slate-400">
+                {label}
+            </p>
+
+            <p
+                className={`mt-1 break-words text-xs font-bold ${
+                    highlight ? tema.primary : "text-slate-700"
+                }`}
+            >
                 {value || "-"}
             </p>
         </div>
     );
 }
 
-function BagianPerjalanan({ judul, keterangan, segmen }) {
+// ==========================================
+// KOMPONEN BAGIAN PERJALANAN
+// ==========================================
+
+function BagianPerjalanan({ judul, keterangan, segmen, tema }) {
     return (
         <div className="overflow-hidden rounded-lg border border-slate-200">
+
             {/* HEADER CARD */}
-            <div className="flex items-center justify-between gap-2 bg-[#EAF1F8] px-3 py-2">
+            <div
+                className={`flex items-center justify-between gap-2 px-3 py-2 ${tema.soft}`}
+            >
                 <div>
-                    <h3 className="text-xs font-bold text-[#17365D]">
+                    <h3 className={`text-xs font-bold ${tema.primary}`}>
                         {judul}
                     </h3>
+
                     {keterangan && (
-                        <p className="text-[10px] text-[#7892B5]">
+                        <p className={`text-[10px] ${tema.accent}`}>
                             {keterangan}
                         </p>
                     )}
                 </div>
 
-                <span className="rounded-md bg-white px-2 py-1 text-[10px] font-semibold text-[#1E3A5F]">
+                <span
+                    className={`rounded-md bg-white px-2 py-1 text-[10px] font-semibold ${tema.primary}`}
+                >
                     {segmen.length} Segmen
                 </span>
             </div>
 
+            {/* DAFTAR SEGMEN */}
             <div className="divide-y divide-slate-100">
                 {segmen.map((item, index) => {
                     const next = segmen[index + 1];
@@ -358,37 +548,53 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
 
                     const transit = next
                         ? hitungTransit(
-                            item.tanggal_tiba,
-                            next.tanggal_berangkat,
-                            item.bandara_tujuan
-                        )
+                              item.tanggal_tiba,
+                              next.tanggal_berangkat,
+                              item.bandara_tujuan
+                          )
                         : null;
 
                     return (
                         <div key={item.id || index}>
                             <div className="px-3 py-3">
                                 <div className="mb-2 flex items-center justify-between">
-                                    <span className="text-[10px] font-bold uppercase tracking-wide text-[#7892B5]">
+                                    <span
+                                        className={`text-[10px] font-bold uppercase tracking-wide ${tema.accent}`}
+                                    >
                                         Segmen {item.urutan || index + 1}
                                     </span>
+
                                     <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-500">
-                                        {item.nomor_penerbangan || "Nomor penerbangan -"}
+                                        {item.nomor_penerbangan ||
+                                            "Nomor penerbangan -"}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+
                                     {/* ASAL */}
                                     <div className="min-w-0">
-                                        <p className="text-xl font-bold leading-none text-[#17365D]">
+                                        <p
+                                            className={`text-xl font-bold leading-none ${tema.primary}`}
+                                        >
                                             {item.bandara_asal || "-"}
                                         </p>
+
                                         <p className="mt-1.5 text-sm font-bold text-slate-700">
-                                            {formatWaktu(item.tanggal_berangkat)}
+                                            {formatWaktu(
+                                                item.tanggal_berangkat
+                                            )}
                                         </p>
+
                                         <p className="mt-0.5 text-[10px] text-slate-500">
-                                            {formatTanggalWaktu(item.tanggal_berangkat)}
+                                            {formatTanggalWaktu(
+                                                item.tanggal_berangkat
+                                            )}
                                         </p>
-                                        <p className="mt-0.5 text-[10px] text-[#7892B5]">
+
+                                        <p
+                                            className={`mt-0.5 text-[10px] ${tema.accent}`}
+                                        >
                                             {getZonaWaktu(item.bandara_asal)}
                                         </p>
                                     </div>
@@ -397,12 +603,22 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
                                     <div className="flex w-20 flex-col items-center sm:w-24">
                                         <div className="flex w-full items-center">
                                             <div className="h-px flex-1 bg-slate-300" />
-                                            <span className="px-1 text-base text-[#1E3A5F]">✈</span>
+
+                                            <span
+                                                className={`px-1 text-base ${tema.primary}`}
+                                            >
+                                                ✈
+                                            </span>
+
                                             <div className="h-px flex-1 bg-slate-300" />
                                         </div>
-                                        <span className="mt-1 text-[10px] font-bold text-[#1E3A5F]">
+
+                                        <span
+                                            className={`mt-1 text-[10px] font-bold ${tema.primary}`}
+                                        >
                                             {waktuTerbang}
                                         </span>
+
                                         <span className="text-[9px] text-slate-400">
                                             Waktu terbang
                                         </span>
@@ -410,16 +626,25 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
 
                                     {/* TUJUAN */}
                                     <div className="min-w-0 text-right">
-                                        <p className="text-xl font-bold leading-none text-[#17365D]">
+                                        <p
+                                            className={`text-xl font-bold leading-none ${tema.primary}`}
+                                        >
                                             {item.bandara_tujuan || "-"}
                                         </p>
+
                                         <p className="mt-1.5 text-sm font-bold text-slate-700">
                                             {formatWaktu(item.tanggal_tiba)}
                                         </p>
+
                                         <p className="mt-0.5 text-[10px] text-slate-500">
-                                            {formatTanggalWaktu(item.tanggal_tiba)}
+                                            {formatTanggalWaktu(
+                                                item.tanggal_tiba
+                                            )}
                                         </p>
-                                        <p className="mt-0.5 text-[10px] text-[#7892B5]">
+
+                                        <p
+                                            className={`mt-0.5 text-[10px] ${tema.accent}`}
+                                        >
                                             {getZonaWaktu(item.bandara_tujuan)}
                                         </p>
                                     </div>
@@ -429,12 +654,15 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
                             {/* TRANSIT */}
                             {next && (
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-slate-200 bg-slate-50 px-3 py-2">
-                                    <span className="text-[10px] font-bold text-[#17365D]">
+                                    <span
+                                        className={`text-[10px] font-bold ${tema.primary}`}
+                                    >
                                         TRANSIT
                                     </span>
 
                                     <span className="text-[10px] text-slate-600">
-                                        {transit?.durasi || "Durasi tidak tersedia"}
+                                        {transit?.durasi ||
+                                            "Durasi tidak tersedia"}
                                     </span>
 
                                     {transit?.lintasTanggal && (
@@ -444,7 +672,8 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
                                     )}
 
                                     <span className="ml-auto text-[10px] text-slate-400">
-                                        {item.bandara_tujuan} → {next.bandara_asal}
+                                        {item.bandara_tujuan} →{" "}
+                                        {next.bandara_asal}
                                     </span>
                                 </div>
                             )}
@@ -455,3 +684,13 @@ function BagianPerjalanan({ judul, keterangan, segmen }) {
         </div>
     );
 }
+
+// ==========================================
+// LAYOUT
+// ==========================================
+
+Show.layout = (page) => (
+    <AdminLayout title="Detail Penawaran Penerbangan">
+        {page}
+    </AdminLayout>
+);

@@ -19,6 +19,7 @@ import {
     RotateCcw,
     Send,
     XCircle,
+    ClipboardCheck,
 } from "lucide-react";
 
 const formatAngka = (value) =>
@@ -148,6 +149,11 @@ export default function Dashboard({
 
     const quickActions = isOwner
         ? [
+            {
+                label: "Evaluasi paket",
+                href: "/persetujuan-alternatif",
+                icon: ClipboardCheck,
+            },
             {
                 label: "Riwayat keputusan",
                 href: "/riwayat-persetujuan",

@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
@@ -11,10 +12,7 @@ import {
     Pencil,
     ChevronDown,
     ChevronUp,
-    CheckCircle2,
     Clock,
-    AlertCircle,
-    X,
     Send,
     Calculator,
 } from "lucide-react";
@@ -70,7 +68,6 @@ const button = {
     primary: `${btn} bg-[#10243A] text-white hover:bg-[#1b3856]`,
     secondary: `${btn} border border-slate-200 bg-white text-slate-600 hover:bg-slate-50`,
     blue: `${btn} bg-blue-600 text-white hover:bg-blue-700`,
-    green: `${btn} bg-emerald-600 text-white hover:bg-emerald-700`,
     red: `${btn} bg-rose-600 text-white hover:bg-rose-700`,
 };
 
@@ -80,35 +77,30 @@ const STATUS = {
         color: "bg-slate-100 text-slate-600",
         icon: FileText,
         card: "border-l-4 border-l-transparent",
-        number: "bg-[#10243A] text-white",
     },
     diajukan: {
         label: "Menunggu Persetujuan",
         color: "bg-blue-100 text-blue-700",
         icon: Clock,
         card: "border-l-4 border-l-blue-500 bg-blue-50/40",
-        number: "bg-blue-600 text-white",
     },
     disetujui: {
         label: "Disetujui",
         color: "bg-emerald-100 text-emerald-700",
-        icon: CheckCircle2,
+        icon: FileText,
         card: "border-l-4 border-l-emerald-500 bg-emerald-50/40",
-        number: "bg-emerald-600 text-white",
     },
     ditolak: {
         label: "Perlu Revisi",
         color: "bg-rose-100 text-rose-700",
-        icon: AlertCircle,
+        icon: FileText,
         card: "border-l-4 border-l-rose-500 bg-rose-50/40",
-        number: "bg-rose-600 text-white",
     },
     perlu_revisi: {
         label: "Perlu Revisi",
         color: "bg-orange-100 text-orange-700",
-        icon: AlertCircle,
+        icon: FileText,
         card: "border-l-4 border-l-orange-500 bg-orange-50/40",
-        number: "bg-orange-600 text-white",
     },
 };
 
@@ -132,9 +124,11 @@ function Panel({ children, className = "" }) {
     );
 }
 
-function SectionTitle({ title, icon: Icon }) {
+function SectionTitle({ title, icon: Icon, colorClass }) {
     return (
-        <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#10243A]">
+        <h4
+            className={`mb-2 flex items-center gap-1.5 text-xs font-bold ${colorClass}`}
+        >
             {Icon && <Icon size={14} />}
             {title}
         </h4>
@@ -155,7 +149,7 @@ function StatusBadge({ status }) {
     );
 }
 
-function HargaRingkas({ item }) {
+function HargaRingkas({ item, tema }) {
     return (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full text-xs" style={{ minWidth: 420 }}>
@@ -164,6 +158,7 @@ function HargaRingkas({ item }) {
                         <th className="px-3 py-2 text-left font-semibold">
                             Per jamaah
                         </th>
+
                         {TIPE_KAMAR.map(({ key, label }) => (
                             <th
                                 key={key}
@@ -180,6 +175,7 @@ function HargaRingkas({ item }) {
                         <td className="px-3 py-2 text-slate-500">
                             Total biaya
                         </td>
+
                         {TIPE_KAMAR.map(({ key }) => (
                             <td
                                 key={key}
@@ -191,13 +187,16 @@ function HargaRingkas({ item }) {
                     </tr>
 
                     <tr className="border-t border-slate-100">
-                        <td className="px-3 py-2 font-semibold text-[#10243A]">
+                        <td
+                            className={`px-3 py-2 font-semibold ${tema.teks}`}
+                        >
                             Harga jual
                         </td>
+
                         {TIPE_KAMAR.map(({ key }) => (
                             <td
                                 key={key}
-                                className="px-3 py-2 text-right font-bold text-[#10243A]"
+                                className={`px-3 py-2 text-right font-bold ${tema.teks}`}
                             >
                                 {formatRupiah(item[`harga_jual_${key}`])}
                             </td>
@@ -270,113 +269,15 @@ function DataTable({
 }
 
 /* =====================================================
-   MODAL REVISI
+   MODAL KONFIRMASI PENGAJUAN ADMIN
 ===================================================== */
-
-function RevisiModal({
-    catatan,
-    setCatatan,
-    onClose,
-    onSubmit,
-    loading,
-}) {
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-            <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <h3 className="text-base font-bold text-[#10243A]">
-                            Minta Revisi Alternatif
-                        </h3>
-
-                        <p className="mt-1 text-xs text-slate-500">
-                            Berikan catatan bagian yang perlu diperbaiki.
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 disabled:opacity-50"
-                    >
-                        <X size={18} />
-                    </button>
-                </div>
-
-                <textarea
-                    value={catatan}
-                    onChange={(e) => setCatatan(e.target.value)}
-                    rows={4}
-                    maxLength={2000}
-                    placeholder="Tuliskan catatan revisi..."
-                    className="mt-4 w-full rounded-lg border border-slate-200 p-3 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
-                />
-
-                <p className="mt-1 text-right text-[10px] text-slate-400">
-                    {catatan.length}/2000 karakter
-                </p>
-
-                <div className="mt-4 flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        className={button.secondary}
-                    >
-                        Batal
-                    </button>
-
-                    <button
-                        type="button"
-                        disabled={!catatan.trim() || loading}
-                        onClick={onSubmit}
-                        className={button.red}
-                    >
-                        <Send size={13} />
-                        {loading ? "Mengirim..." : "Kirim Revisi"}
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-}
-
-/* =====================================================
-   MODAL KONFIRMASI
-===================================================== */
-
-const KONFIRMASI = {
-    ajukan: {
-        icon: Send,
-        iconClass: "bg-blue-100 text-blue-600",
-        title: "Ajukan ke Owner?",
-        description: (nama) =>
-            `Alternatif "${nama}" akan dikirim kepada Owner untuk ditinjau.`,
-        confirmLabel: "Ya, Ajukan",
-        confirmClass: button.blue,
-    },
-    setujui: {
-        icon: CheckCircle2,
-        iconClass: "bg-emerald-100 text-emerald-600",
-        title: "Setujui alternatif ini?",
-        description: (nama) =>
-            `Alternatif "${nama}" akan ditandai sebagai disetujui.`,
-        confirmLabel: "Ya, Setujui",
-        confirmClass: button.green,
-    },
-};
 
 function ConfirmModal({
-    jenis,
     nama,
     loading,
     onClose,
     onConfirm,
 }) {
-    const cfg = KONFIRMASI[jenis];
-    const Icon = cfg.icon;
-
     return (
         <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
@@ -388,18 +289,17 @@ function ConfirmModal({
                 onClick={(e) => e.stopPropagation()}
                 className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl"
             >
-                <div
-                    className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${cfg.iconClass}`}
-                >
-                    <Icon size={22} />
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                    <Send size={22} />
                 </div>
 
                 <h3 className="mt-4 text-base font-bold text-[#10243A]">
-                    {cfg.title}
+                    Ajukan ke Owner?
                 </h3>
 
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                    {cfg.description(nama)}
+                    Alternatif "{nama}" akan dikirim kepada Owner untuk
+                    ditinjau.
                 </p>
 
                 <div className="mt-6 grid grid-cols-2 gap-2">
@@ -416,9 +316,9 @@ function ConfirmModal({
                         type="button"
                         onClick={onConfirm}
                         disabled={loading}
-                        className={cfg.confirmClass}
+                        className={button.blue}
                     >
-                        {loading ? "Memproses..." : cfg.confirmLabel}
+                        {loading ? "Memproses..." : "Ya, Ajukan"}
                     </button>
                 </div>
             </div>
@@ -437,16 +337,40 @@ export default function Show({ perencanaan = {} }) {
 
     const isAdmin = role === "admin";
     const isOwner = role === "owner";
-    // Hanya Admin yang menyusun alternatif; Owner hanya mengevaluasi.
+
+    // Admin mengelola alternatif, Owner hanya melihat detail.
     const bisaKelolaAlternatif = isAdmin;
 
+    /* TEMA BERDASARKAN ROLE */
+
+    const tema = isOwner
+        ? {
+              header: "bg-[#064E3B]",
+              headerText: "text-emerald-100",
+              teks: "text-emerald-800",
+              tombol: "bg-[#047857] hover:bg-[#065F46]",
+              tombolRingan:
+                  "border-emerald-200 text-emerald-800 hover:bg-emerald-50",
+              ikon: "text-emerald-700",
+              judul: "text-emerald-900",
+          }
+        : {
+              header: "bg-[#10243A]",
+              headerText: "text-slate-300",
+              teks: "text-[#10243A]",
+              tombol: "bg-[#10243A] hover:bg-[#1b3856]",
+              tombolRingan:
+                  "border-slate-200 text-slate-600 hover:bg-slate-50",
+              ikon: "text-slate-500",
+              judul: "text-[#10243A]",
+          };
+
     const [alternatifTerbuka, setAlternatifTerbuka] = useState(null);
-    const [alternatifRevisi, setAlternatifRevisi] = useState(null);
-    const [catatanRevisi, setCatatanRevisi] = useState("");
     const [konfirmasi, setKonfirmasi] = useState(null);
     const [memproses, setMemproses] = useState(false);
 
     const penerbangan = perencanaan?.penerbangan;
+
     const daftarAlternatif = Array.isArray(perencanaan?.alternatif)
         ? perencanaan.alternatif
         : [];
@@ -455,22 +379,18 @@ export default function Show({ perencanaan = {} }) {
     const urlBuatAlternatif = `${baseUrl}/alternatif/create`;
 
     /* =================================================
-       AKSI KONFIRMASI
+       AKSI PENGAJUAN ADMIN
     ================================================= */
 
     const ajukan = (item) => {
-        setKonfirmasi({ jenis: "ajukan", item });
+        setKonfirmasi(item);
     };
 
-    const setujui = (item) => {
-        setKonfirmasi({ jenis: "setujui", item });
-    };
-
-    const jalankanKonfirmasi = () => {
+    const jalankanPengajuan = () => {
         if (!konfirmasi || memproses) return;
 
         router.post(
-            `${baseUrl}/alternatif/${konfirmasi.item.id}/${konfirmasi.jenis}`,
+            `${baseUrl}/alternatif/${konfirmasi.id}/ajukan`,
             {},
             {
                 preserveScroll: true,
@@ -485,65 +405,24 @@ export default function Show({ perencanaan = {} }) {
     };
 
     /* =================================================
-       AKSI REVISI
-       Catatan dikirim dengan nama catatan_revisi.
-    ================================================= */
-
-    const tutupRevisi = () => {
-        if (memproses) return;
-
-        setAlternatifRevisi(null);
-        setCatatanRevisi("");
-    };
-
-    const kirimRevisi = () => {
-        if (
-            !catatanRevisi.trim() ||
-            !alternatifRevisi ||
-            memproses
-        ) {
-            return;
-        }
-
-        router.post(
-            `${baseUrl}/alternatif/${alternatifRevisi}/tolak`,
-            {
-                catatan_revisi: catatanRevisi.trim(),
-            },
-            {
-                preserveScroll: true,
-
-                onStart: () => setMemproses(true),
-
-                onSuccess: () => {
-                    setAlternatifRevisi(null);
-                    setCatatanRevisi("");
-                },
-
-                onFinish: () => setMemproses(false),
-            }
-        );
-    };
-
-    /* =================================================
        AKSI ALTERNATIF
     ================================================= */
 
     const renderAksi = (item, terbuka) => {
         const status = item.status_persetujuan;
 
-        const statusBisaDiedit = ["draft", "ditolak", "perlu_revisi"];
+        const statusBisaDiedit = [
+            "draft",
+            "ditolak",
+            "perlu_revisi",
+        ];
 
         const bolehEdit =
             bisaKelolaAlternatif &&
             statusBisaDiedit.includes(status);
 
         const bolehAjukan =
-            isAdmin &&
-            statusBisaDiedit.includes(status);
-
-        const bolehEvaluasi =
-            isOwner && status === "diajukan";
+            isAdmin && statusBisaDiedit.includes(status);
 
         return (
             <div className="flex flex-wrap gap-2">
@@ -568,31 +447,6 @@ export default function Show({ perencanaan = {} }) {
                     </button>
                 )}
 
-                {bolehEvaluasi && (
-                    <>
-                        <button
-                            type="button"
-                            onClick={() => setujui(item)}
-                            className={button.green}
-                        >
-                            <CheckCircle2 size={13} />
-                            Setujui
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setAlternatifRevisi(item.id);
-                                setCatatanRevisi("");
-                            }}
-                            className={button.red}
-                        >
-                            <AlertCircle size={13} />
-                            Minta Revisi
-                        </button>
-                    </>
-                )}
-
                 <button
                     type="button"
                     onClick={() =>
@@ -600,7 +454,11 @@ export default function Show({ perencanaan = {} }) {
                             terbuka ? null : item.id
                         )
                     }
-                    className={button.primary}
+                    className={`${btn} ${
+                        isOwner
+                            ? "bg-[#047857] text-white hover:bg-[#065F46]"
+                            : "bg-[#10243A] text-white hover:bg-[#1b3856]"
+                    }`}
                 >
                     {terbuka ? "Tutup" : "Rincian"}
 
@@ -645,7 +503,7 @@ export default function Show({ perencanaan = {} }) {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-bold text-[#10243A]">
+                            <h3 className={`text-sm font-bold ${tema.judul}`}>
                                 {item.nama_alternatif}
                             </h3>
 
@@ -666,7 +524,7 @@ export default function Show({ perencanaan = {} }) {
 
                 {item.status_persetujuan === "disetujui" && (
                     <p className="text-xs text-emerald-700">
-                        Perubahan selanjutnya perlu persetujuan ulang.
+                        Alternatif ini telah disetujui Owner.
                     </p>
                 )}
 
@@ -681,12 +539,18 @@ export default function Show({ perencanaan = {} }) {
                     </div>
                 )}
 
-                <HargaRingkas item={item} />
+                <HargaRingkas item={item} tema={tema} />
 
                 {terbuka && (
                     <div className="space-y-4 border-t border-slate-100 pt-3">
+                        {/* HOTEL */}
+
                         <div>
-                            <SectionTitle title="Hotel" icon={Hotel} />
+                            <SectionTitle
+                                title="Hotel"
+                                icon={Hotel}
+                                colorClass={tema.teks}
+                            />
 
                             <DataTable
                                 rows={detailHotel}
@@ -700,8 +564,10 @@ export default function Show({ perencanaan = {} }) {
                                                 <p className="font-semibold text-slate-800">
                                                     {nilai(h.nama_hotel)}
                                                 </p>
+
                                                 <p className="mt-0.5 text-[10px] text-slate-400">
-                                                    {nilai(h.jenis_lokasi)} · {nilai(h.nama_vendor)}
+                                                    {nilai(h.jenis_lokasi)} ·{" "}
+                                                    {nilai(h.nama_vendor)}
                                                 </p>
                                             </>
                                         ),
@@ -715,29 +581,38 @@ export default function Show({ perencanaan = {} }) {
                                                         ? `${tanggal(h.periode_mulai)} - ${tanggal(h.periode_akhir)}`
                                                         : nilai(h.periode_harga)}
                                                 </p>
+
                                                 <p className="mt-0.5 text-[10px] text-slate-400">
-                                                    {formatAngka(h.jumlah_malam)} malam
+                                                    {formatAngka(
+                                                        h.jumlah_malam
+                                                    )}{" "}
+                                                    malam
                                                 </p>
                                             </>
                                         ),
                                     },
-                                    ...TIPE_KAMAR.map(({ key, label }) => ({
-                                        header: `${label} / malam`,
-                                        align: "right",
-                                        render: (h) =>
-                                            tampilkanHarga(
-                                                h[`harga_${key}`],
-                                                h.mata_uang
-                                            ),
-                                    })),
+                                    ...TIPE_KAMAR.map(
+                                        ({ key, label }) => ({
+                                            header: `${label} / malam`,
+                                            align: "right",
+                                            render: (h) =>
+                                                tampilkanHarga(
+                                                    h[`harga_${key}`],
+                                                    h.mata_uang
+                                                ),
+                                        })
+                                    ),
                                 ]}
                             />
                         </div>
+
+                        {/* KOMPONEN BIAYA */}
 
                         <div>
                             <SectionTitle
                                 title="Komponen Biaya"
                                 icon={Wallet}
+                                colorClass={tema.teks}
                             />
 
                             <DataTable
@@ -747,22 +622,34 @@ export default function Show({ perencanaan = {} }) {
                                 columns={[
                                     {
                                         header: "Komponen",
-                                        className: "font-semibold text-slate-800",
-                                        render: (k) => nilai(k.nama_komponen),
+                                        className:
+                                            "font-semibold text-slate-800",
+                                        render: (k) =>
+                                            nilai(k.nama_komponen),
                                     },
                                     {
                                         header: "Nominal (Rp)",
                                         align: "right",
-                                        className: "font-semibold text-slate-700",
+                                        className:
+                                            "font-semibold text-slate-700",
                                         render: (k) => {
-                                            const nominal = Number(k.nominal || 0);
+                                            const nominal = Number(
+                                                k.nominal || 0
+                                            );
 
                                             const nominalRupiah =
-                                                String(k.mata_uang || "IDR").toUpperCase() === "SAR"
-                                                    ? nominal * Number(item.kurs_sar || 0)
+                                                String(
+                                                    k.mata_uang || "IDR"
+                                                ).toUpperCase() === "SAR"
+                                                    ? nominal *
+                                                      Number(
+                                                          item.kurs_sar || 0
+                                                      )
                                                     : nominal;
 
-                                            return formatRupiah(nominalRupiah);
+                                            return formatRupiah(
+                                                nominalRupiah
+                                            );
                                         },
                                     },
                                 ]}
@@ -788,10 +675,14 @@ export default function Show({ perencanaan = {} }) {
             <Head title="Detail Paket Umroh" />
 
             <main className="mx-auto max-w-7xl space-y-3 pb-8">
-                <header className="rounded-xl bg-[#10243A] p-4 text-white">
+                {/* HEADER */}
+
+                <header
+                    className={`rounded-xl ${tema.header} p-4 text-white`}
+                >
                     <Link
                         href="/paket"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                        className={`inline-flex items-center gap-1.5 text-xs ${tema.headerText} hover:text-white`}
                     >
                         <ArrowLeft size={14} />
                         Daftar paket
@@ -813,14 +704,24 @@ export default function Show({ perencanaan = {} }) {
                             <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
                                 <span>
                                     Berangkat{" "}
-                                    {tanggal(perencanaan.tanggal_keberangkatan)}
+                                    {tanggal(
+                                        perencanaan.tanggal_keberangkatan
+                                    )}
                                 </span>
+
                                 <span>
-                                    {formatAngka(perencanaan.jumlah_jamaah)} jamaah
+                                    {formatAngka(
+                                        perencanaan.jumlah_jamaah
+                                    )}{" "}
+                                    jamaah
                                 </span>
+
                                 <span>
-                                    {nilai(penerbangan?.nama_maskapai)} · tiket{" "}
-                                    {formatRupiah(penerbangan?.harga_tiket)}
+                                    {nilai(penerbangan?.nama_maskapai)} ·
+                                    tiket{" "}
+                                    {formatRupiah(
+                                        penerbangan?.harga_tiket
+                                    )}
                                 </span>
                             </p>
                         </div>
@@ -847,11 +748,19 @@ export default function Show({ perencanaan = {} }) {
                     </div>
                 </header>
 
+                {/* DAFTAR ALTERNATIF */}
+
                 <Panel className="overflow-hidden !p-0">
                     <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                        <h2 className="text-sm font-bold text-[#10243A]">
-                            Alternatif Paket
-                        </h2>
+                        <div>
+                            <h2 className={`text-sm font-bold ${tema.judul}`}>
+                                Alternatif Paket
+                            </h2>
+
+                            <p className="mt-0.5 text-[10px] text-slate-400">
+                                Rincian alternatif perencanaan paket umroh
+                            </p>
+                        </div>
 
                         <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
                             {daftarAlternatif.length}
@@ -869,8 +778,14 @@ export default function Show({ perencanaan = {} }) {
                                 className="mx-auto text-slate-300"
                             />
 
-                            <p className="mt-2 text-sm font-bold text-[#10243A]">
+                            <p className={`mt-2 text-sm font-bold ${tema.judul}`}>
                                 Belum ada alternatif paket
+                            </p>
+
+                            <p className="mt-1 text-xs text-slate-400">
+                                {isAdmin
+                                    ? "Silakan buat alternatif paket untuk perencanaan ini."
+                                    : "Admin belum menambahkan alternatif paket."}
                             </p>
 
                             {bisaKelolaAlternatif && (
@@ -887,25 +802,16 @@ export default function Show({ perencanaan = {} }) {
                 </Panel>
             </main>
 
+            {/* MODAL PENGAJUAN ADMIN */}
+
             {konfirmasi && (
                 <ConfirmModal
-                    jenis={konfirmasi.jenis}
-                    nama={konfirmasi.item.nama_alternatif}
+                    nama={konfirmasi.nama_alternatif}
                     loading={memproses}
                     onClose={() => {
                         if (!memproses) setKonfirmasi(null);
                     }}
-                    onConfirm={jalankanKonfirmasi}
-                />
-            )}
-
-            {alternatifRevisi && (
-                <RevisiModal
-                    catatan={catatanRevisi}
-                    setCatatan={setCatatanRevisi}
-                    onClose={tutupRevisi}
-                    onSubmit={kirimRevisi}
-                    loading={memproses}
+                    onConfirm={jalankanPengajuan}
                 />
             )}
         </AdminLayout>

@@ -19,18 +19,6 @@ import {
     ClipboardList,
 } from "lucide-react";
 
-const formatTanggal = (tanggal) => {
-    if (!tanggal) return "-";
-
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    }).format(new Date(tanggal));
-};
-
 const formatTanggalSingkat = (tanggal) => {
     if (!tanggal) return "-";
 
@@ -64,7 +52,7 @@ const statusConfig = {
 
 function StatistikCard({ label, jumlah, icon: Icon, warna }) {
     const warnaStyle = {
-        navy: "bg-[#10243A] text-white",
+        navy: "bg-emerald-950 text-white",
         green: "bg-emerald-50 text-emerald-700",
         amber: "bg-amber-50 text-amber-700",
         red: "bg-rose-50 text-rose-700",
@@ -80,7 +68,11 @@ function StatistikCard({ label, jumlah, icon: Icon, warna }) {
                     </p>
                 </div>
 
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${warnaStyle[warna]}`}>
+                <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center ${
+                        warnaStyle[warna]
+                    }`}
+                >
                     <Icon size={21} />
                 </div>
             </div>
@@ -98,7 +90,9 @@ function StatusBadge({ status }) {
     const Icon = config.icon;
 
     return (
-        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${config.badge}`}>
+        <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${config.badge}`}
+        >
             <Icon size={13} />
             {config.label}
         </span>
@@ -157,36 +151,38 @@ export default function Riwayat({
             <Head title="Riwayat Keputusan" />
 
             <div className="space-y-6 pb-8">
+                
+{/* HEADER */}
+<div className="bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-800 rounded-2xl p-6 sm:p-7 shadow-md">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <div className="flex items-center gap-2 text-sm text-emerald-100/80 mb-2">
+                <span>Evaluasi</span>
+                <span>/</span>
+                <span className="text-amber-200 font-medium">
+                    Riwayat Keputusan
+                </span>
+            </div>
 
-                {/* HEADER */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-2 text-sm text-slate-500 mb-2">
-                            <span>Evaluasi</span>
-                            <span>/</span>
-                            <span className="text-[#10243A] font-medium">
-                                Riwayat Keputusan
-                            </span>
-                        </div>
+            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+                <History size={25} className="text-amber-300" />
+                Riwayat Keputusan
+            </h1>
 
-                        <h1 className="text-2xl font-bold text-[#10243A] flex items-center gap-2">
-                            <History size={25} />
-                            Riwayat Keputusan
-                        </h1>
+            <p className="text-sm text-emerald-100/80 mt-2">
+                Rekaman keputusan Owner terhadap alternatif paket umroh.
+            </p>
+        </div>
 
-                        <p className="text-sm text-slate-500 mt-1">
-                            Rekaman keputusan Owner terhadap alternatif paket umroh.
-                        </p>
-                    </div>
-
-                    <Link
-                        href="/persetujuan-alternatif"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#10243A] text-white text-sm font-semibold hover:bg-[#193954] transition"
-                    >
-                        <ClipboardList size={17} />
-                        Evaluasi Alternatif
-                    </Link>
-                </div>
+        <Link
+            href="/persetujuan-alternatif"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#D5A447] text-emerald-950 text-sm font-semibold hover:bg-[#E3B85E] transition"
+        >
+            <ClipboardList size={17} />
+            Evaluasi Alternatif
+        </Link>
+    </div>
+</div>
 
                 {/* STATISTIK */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -236,7 +232,7 @@ export default function Riwayat({
                                 value={cari}
                                 onChange={(e) => setCari(e.target.value)}
                                 placeholder="Cari nama perencanaan atau alternatif..."
-                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none"
+                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-200 focus:border-emerald-700 outline-none transition"
                             />
                         </div>
 
@@ -249,7 +245,7 @@ export default function Riwayat({
                             <select
                                 value={keputusan}
                                 onChange={(e) => setKeputusan(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none"
+                                className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-emerald-200 focus:border-emerald-700 outline-none transition"
                             >
                                 <option value="">Semua Keputusan</option>
                                 <option value="disetujui">Disetujui</option>
@@ -260,7 +256,7 @@ export default function Riwayat({
 
                         <button
                             type="submit"
-                            className="px-5 py-2.5 rounded-lg bg-[#10243A] text-white text-sm font-semibold hover:bg-[#193954] transition"
+                            className="px-5 py-2.5 rounded-lg bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition"
                         >
                             Terapkan
                         </button>
@@ -278,10 +274,9 @@ export default function Riwayat({
 
                 {/* TABEL RIWAYAT */}
                 <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-
                     <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
-                            <h2 className="font-bold text-[#10243A]">
+                            <h2 className="font-bold text-emerald-800">
                                 Daftar Riwayat Keputusan
                             </h2>
                             <p className="text-xs text-slate-500 mt-1">
@@ -350,7 +345,7 @@ export default function Riwayat({
 
                                                     <td className="px-5 py-4 whitespace-nowrap">
                                                         <div className="flex items-center gap-2">
-                                                            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                                                            <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-700">
                                                                 <UserRound size={15} />
                                                             </div>
 
@@ -362,7 +357,10 @@ export default function Riwayat({
 
                                                     <td className="px-5 py-4 whitespace-nowrap">
                                                         <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                                                            <CalendarDays size={14} className="text-slate-400" />
+                                                            <CalendarDays
+                                                                size={14}
+                                                                className="text-emerald-700"
+                                                            />
                                                             {formatTanggalSingkat(item.created_at)}
                                                         </div>
 
@@ -378,7 +376,7 @@ export default function Riwayat({
                                                         {perencanaan?.id ? (
                                                             <Link
                                                                 href={`/persetujuan-alternatif/${perencanaan.id}`}
-                                                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-[#10243A] hover:bg-slate-100 transition"
+                                                                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:text-emerald-800 hover:bg-emerald-50 transition"
                                                                 title="Lihat detail"
                                                             >
                                                                 <ArrowRight size={17} />
@@ -420,9 +418,9 @@ export default function Riwayat({
                                                 }}
                                                 className={`min-w-9 h-9 px-2 rounded-lg text-xs font-medium transition ${
                                                     link.active
-                                                        ? "bg-[#10243A] text-white"
+                                                        ? "bg-emerald-800 text-white"
                                                         : link.url
-                                                            ? "text-slate-600 hover:bg-slate-100"
+                                                            ? "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
                                                             : "text-slate-300 cursor-not-allowed"
                                                 }`}
                                             >
@@ -441,7 +439,7 @@ export default function Riwayat({
                         </>
                     ) : (
                         <div className="px-5 py-16 text-center">
-                            <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+                            <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-700">
                                 <History size={30} />
                             </div>
 
@@ -456,7 +454,7 @@ export default function Riwayat({
 
                             <Link
                                 href="/persetujuan-alternatif"
-                                className="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-lg bg-[#10243A] text-white text-sm font-semibold hover:bg-[#193954] transition"
+                                className="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-lg bg-emerald-800 text-white text-sm font-semibold hover:bg-emerald-900 transition"
                             >
                                 Lihat Evaluasi
                                 <ArrowRight size={16} />
@@ -464,7 +462,6 @@ export default function Riwayat({
                         </div>
                     )}
                 </div>
-
             </div>
         </AdminLayout>
     );

@@ -37,7 +37,7 @@ const tanggal = (value) => {
 };
 
 const statusStyle = {
-    draft: "bg-gray-100 text-gray-600",
+    draft: "bg-slate-100 text-slate-600",
     diajukan: "bg-amber-50 text-amber-700",
     disetujui: "bg-emerald-50 text-emerald-700",
     perlu_revisi: "bg-orange-50 text-orange-700",
@@ -61,6 +61,10 @@ function formatNominal(nominal, mataUang) {
 
     return rupiah(angka);
 }
+
+/* =====================================================
+   KARTU KEPUTUSAN ALTERNATIF
+===================================================== */
 
 function KartuKeputusan({ perencanaan, alternatif }) {
     const [mode, setMode] = React.useState("");
@@ -125,21 +129,22 @@ function KartuKeputusan({ perencanaan, alternatif }) {
         : [];
 
     return (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
 
-            {/* Header alternatif */}
-            <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-start sm:justify-between">
+            {/* HEADER ALTERNATIF */}
+
+            <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-600">
                         Alternatif Paket
                     </p>
 
-                    <h3 className="text-lg font-bold text-[#10243A]">
+                    <h3 className="text-lg font-bold text-emerald-900">
                         {alternatif.nama_alternatif || "Alternatif Paket"}
                     </h3>
 
                     {alternatif.deskripsi && (
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className="mt-1 text-sm text-slate-500">
                             {alternatif.deskripsi}
                         </p>
                     )}
@@ -159,11 +164,12 @@ function KartuKeputusan({ perencanaan, alternatif }) {
 
             <div className="space-y-5 p-5">
 
-                {/* Harga alternatif */}
+                {/* HARGA ALTERNATIF */}
+
                 <section>
                     <div className="mb-3 flex items-center gap-2">
                         <Wallet size={17} className="text-amber-600" />
-                        <h4 className="text-sm font-bold text-[#10243A]">
+                        <h4 className="text-sm font-bold text-emerald-900">
                             Rincian Biaya dan Harga Jual
                         </h4>
                     </div>
@@ -172,27 +178,27 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                         {daftarHarga.map((item) => (
                             <div
                                 key={item.label}
-                                className="rounded-lg border border-gray-100 bg-gray-50 p-4"
+                                className="rounded-lg border border-slate-100 bg-slate-50 p-4"
                             >
-                                <p className="text-xs font-semibold text-gray-500">
+                                <p className="text-xs font-semibold text-slate-500">
                                     Kamar {item.label}
                                 </p>
 
-                                <p className="mt-3 text-xs text-gray-400">
+                                <p className="mt-3 text-xs text-slate-400">
                                     Total biaya
                                 </p>
 
-                                <p className="mt-1 text-sm font-semibold text-gray-700">
+                                <p className="mt-1 text-sm font-semibold text-slate-700">
                                     {rupiah(item.biaya)}
                                 </p>
 
-                                <div className="my-3 border-t border-gray-200" />
+                                <div className="my-3 border-t border-slate-200" />
 
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-slate-400">
                                     Harga jual per jamaah
                                 </p>
 
-                                <p className="mt-1 text-base font-bold text-[#10243A]">
+                                <p className="mt-1 text-base font-bold text-emerald-800">
                                     {rupiah(item.harga)}
                                 </p>
                             </div>
@@ -200,11 +206,12 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                     </div>
                 </section>
 
-                {/* Hotel */}
-                <section className="border-t border-gray-100 pt-5">
+                {/* HOTEL */}
+
+                <section className="border-t border-slate-100 pt-5">
                     <div className="mb-3 flex items-center gap-2">
                         <Building2 size={17} className="text-amber-600" />
-                        <h4 className="text-sm font-bold text-[#10243A]">
+                        <h4 className="text-sm font-bold text-emerald-900">
                             Hotel yang Digunakan
                         </h4>
                     </div>
@@ -214,27 +221,27 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                             {hotelList.map((hotel) => (
                                 <div
                                     key={hotel.id}
-                                    className="rounded-lg border border-gray-200 p-4"
+                                    className="rounded-lg border border-slate-200 p-4"
                                 >
                                     <p className="text-xs font-semibold text-amber-600">
                                         {hotel.jenis_lokasi || "Lokasi Hotel"}
                                     </p>
 
-                                    <p className="mt-1 font-bold text-gray-800">
+                                    <p className="mt-1 font-bold text-slate-800">
                                         {hotel.nama_hotel || "-"}
                                     </p>
 
-                                    <p className="mt-1 text-xs text-gray-500">
+                                    <p className="mt-1 text-xs text-slate-500">
                                         {hotel.nama_vendor || "-"} ·{" "}
                                         {hotel.lokasi_hotel || "-"}
                                     </p>
 
-                                    <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-3">
-                                        <span className="text-xs text-gray-500">
+                                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                                        <span className="text-xs text-slate-500">
                                             Lama menginap
                                         </span>
 
-                                        <span className="text-sm font-semibold text-gray-700">
+                                        <span className="text-sm font-semibold text-slate-700">
                                             {hotel.jumlah_malam || 0} malam
                                         </span>
                                     </div>
@@ -246,11 +253,11 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                             ["Double", hotel.harga_double],
                                         ].map(([label, harga]) => (
                                             <div key={label}>
-                                                <p className="text-xs text-gray-400">
+                                                <p className="text-xs text-slate-400">
                                                     {label}
                                                 </p>
 
-                                                <p className="mt-1 text-xs font-semibold text-gray-700">
+                                                <p className="mt-1 text-xs font-semibold text-slate-700">
                                                     {formatNominal(
                                                         harga,
                                                         hotel.mata_uang
@@ -263,25 +270,26 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                             ))}
                         </div>
                     ) : (
-                        <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-400">
+                        <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-400">
                             Belum ada detail hotel.
                         </p>
                     )}
                 </section>
 
-                {/* Komponen biaya */}
-                <section className="border-t border-gray-100 pt-5">
+                {/* KOMPONEN BIAYA */}
+
+                <section className="border-t border-slate-100 pt-5">
                     <div className="mb-3 flex items-center gap-2">
                         <Wallet size={17} className="text-amber-600" />
-                        <h4 className="text-sm font-bold text-[#10243A]">
+                        <h4 className="text-sm font-bold text-emerald-900">
                             Komponen Biaya
                         </h4>
                     </div>
 
                     {komponenList.length > 0 ? (
-                        <div className="overflow-x-auto rounded-lg border border-gray-200">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200">
                             <table className="w-full text-left text-sm">
-                                <thead className="bg-gray-50 text-xs text-gray-500">
+                                <thead className="bg-emerald-50 text-xs text-emerald-800">
                                     <tr>
                                         <th className="px-4 py-3 font-semibold">
                                             Komponen
@@ -295,18 +303,18 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                     </tr>
                                 </thead>
 
-                                <tbody className="divide-y divide-gray-100">
+                                <tbody className="divide-y divide-slate-100">
                                     {komponenList.map((komponen) => (
                                         <tr key={komponen.id}>
-                                            <td className="px-4 py-3 font-medium text-gray-700">
+                                            <td className="px-4 py-3 font-medium text-slate-700">
                                                 {komponen.nama_komponen || "-"}
                                             </td>
 
-                                            <td className="px-4 py-3 text-gray-500">
+                                            <td className="px-4 py-3 text-slate-500">
                                                 {komponen.keterangan || "-"}
                                             </td>
 
-                                            <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-700">
+                                            <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-700">
                                                 {formatNominal(
                                                     komponen.nominal,
                                                     komponen.mata_uang
@@ -318,13 +326,14 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                             </table>
                         </div>
                     ) : (
-                        <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-400">
+                        <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-400">
                             Belum ada komponen biaya.
                         </p>
                     )}
                 </section>
 
-                {/* Catatan revisi */}
+                {/* CATATAN REVISI */}
+
                 {alternatif.catatan_revisi && (
                     <section className="rounded-lg border border-orange-200 bg-orange-50 p-4">
                         <p className="text-xs font-bold text-orange-800">
@@ -337,12 +346,13 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                     </section>
                 )}
 
-                {/* Keputusan */}
+                {/* KEPUTUSAN OWNER */}
+
                 {alternatif.status_persetujuan === "diajukan" && (
-                    <section className="border-t border-gray-100 pt-5">
+                    <section className="border-t border-slate-100 pt-5">
                         {!mode ? (
                             <>
-                                <h4 className="mb-3 text-sm font-bold text-[#10243A]">
+                                <h4 className="mb-3 text-sm font-bold text-emerald-900">
                                     Keputusan Pemilik
                                 </h4>
 
@@ -350,7 +360,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                     <button
                                         type="button"
                                         onClick={() => setMode("setujui")}
-                                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900"
                                     >
                                         <CheckCircle2 size={16} />
                                         Setujui
@@ -359,7 +369,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                     <button
                                         type="button"
                                         onClick={() => setMode("revisi")}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-700 hover:bg-orange-100"
+                                        className="inline-flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm font-semibold text-orange-700 transition hover:bg-orange-100"
                                     >
                                         <RotateCcw size={16} />
                                         Minta Revisi
@@ -368,7 +378,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                     <button
                                         type="button"
                                         onClick={() => setMode("tolak")}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100"
+                                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100"
                                     >
                                         <XCircle size={16} />
                                         Tolak
@@ -376,8 +386,8 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                 </div>
                             </>
                         ) : (
-                            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-                                <h4 className="font-bold text-[#10243A]">
+                            <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
+                                <h4 className="font-bold text-emerald-900">
                                     {mode === "setujui"
                                         ? "Konfirmasi Persetujuan"
                                         : mode === "revisi"
@@ -385,7 +395,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                         : "Konfirmasi Penolakan"}
                                 </h4>
 
-                                <p className="mt-1 text-xs text-gray-500">
+                                <p className="mt-1 text-xs text-slate-500">
                                     {mode === "setujui"
                                         ? "Catatan persetujuan bersifat opsional."
                                         : "Tuliskan alasan atau bagian yang perlu diperbaiki."}
@@ -402,7 +412,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                             ? "Catatan persetujuan (opsional)"
                                             : "Tuliskan catatan keputusan..."
                                     }
-                                    className="mt-3 w-full rounded-lg border-gray-300 text-sm focus:border-[#10243A] focus:ring-[#10243A]"
+                                    className="mt-3 w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700/10"
                                 />
 
                                 {errors.catatan && (
@@ -422,7 +432,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                         onClick={() =>
                                             kirimKeputusan(mode)
                                         }
-                                        className="rounded-lg bg-[#10243A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1b3855] disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         {processing
                                             ? "Menyimpan..."
@@ -436,7 +446,7 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                                             setMode("");
                                             reset();
                                         }}
-                                        className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100"
+                                        className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
                                     >
                                         Batal
                                     </button>
@@ -446,13 +456,14 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                     </section>
                 )}
 
-                {/* Riwayat keputusan */}
-                {riwayatList.length > 0 && (
-                    <section className="border-t border-gray-100 pt-5">
-                        <div className="mb-3 flex items-center gap-2">
-                            <Clock3 size={17} className="text-gray-500" />
+                {/* RIWAYAT KEPUTUSAN */}
 
-                            <h4 className="text-sm font-bold text-[#10243A]">
+                {riwayatList.length > 0 && (
+                    <section className="border-t border-slate-100 pt-5">
+                        <div className="mb-3 flex items-center gap-2">
+                            <Clock3 size={17} className="text-emerald-700" />
+
+                            <h4 className="text-sm font-bold text-emerald-900">
                                 Riwayat Keputusan
                             </h4>
                         </div>
@@ -461,26 +472,26 @@ function KartuKeputusan({ perencanaan, alternatif }) {
                             {riwayatList.map((riwayat) => (
                                 <div
                                     key={riwayat.id}
-                                    className="rounded-lg bg-gray-50 p-3"
+                                    className="rounded-lg bg-slate-50 p-3"
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-sm font-semibold text-gray-700">
+                                        <span className="text-sm font-semibold text-slate-700">
                                             {statusLabel[riwayat.keputusan] ||
                                                 riwayat.keputusan}
                                         </span>
 
-                                        <span className="text-xs text-gray-400">
+                                        <span className="text-xs text-slate-400">
                                             {tanggal(riwayat.created_at)}
                                         </span>
                                     </div>
 
-                                    <p className="mt-1 text-xs text-gray-500">
+                                    <p className="mt-1 text-xs text-slate-500">
                                         Oleh:{" "}
                                         {riwayat.pengguna?.username || "-"}
                                     </p>
 
                                     {riwayat.catatan && (
-                                        <p className="mt-2 whitespace-pre-line text-sm text-gray-600">
+                                        <p className="mt-2 whitespace-pre-line text-sm text-slate-600">
                                             {riwayat.catatan}
                                         </p>
                                     )}
@@ -493,6 +504,10 @@ function KartuKeputusan({ perencanaan, alternatif }) {
         </div>
     );
 }
+
+/* =====================================================
+   HALAMAN DETAIL EVALUASI
+===================================================== */
 
 export default function Show({ perencanaan = {} }) {
     const alternatif = Array.isArray(perencanaan.alternatif)
@@ -507,55 +522,78 @@ export default function Show({ perencanaan = {} }) {
         <AdminLayout>
             <Head title="Detail Evaluasi Paket" />
 
-            <div className="space-y-6 pb-8">
+            <div className="mx-auto max-w-7xl space-y-6 pb-8">
 
-                {/* Header */}
-                <div>
-                    <Link
-                        href="/persetujuan-alternatif"
-                        className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-[#10243A]"
-                    >
-                        <ArrowLeft size={16} />
-                        Kembali ke Evaluasi
-                    </Link>
+                {/* HEADER */}
 
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                            <p className="text-sm font-semibold text-amber-600">
-                                {perencanaan.kode_perencanaan ||
-                                    `PR-${perencanaan.id || ""}`}
-                            </p>
+                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-800 p-5 shadow-md sm:p-7">
+                    <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full border-[25px] border-white/5" />
+                    <div className="absolute -bottom-24 right-32 h-48 w-48 rounded-full bg-white/5" />
 
-                            <h1 className="mt-1 text-2xl font-bold text-[#10243A]">
-                                {perencanaan.nama_perencanaan ||
-                                    "Detail Perencanaan Paket"}
-                            </h1>
+                    <div className="relative">
+                        <Link
+                            href="/persetujuan-alternatif"
+                            className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-emerald-100 transition hover:text-white"
+                        >
+                            <ArrowLeft size={16} />
+                            Kembali ke Evaluasi
+                        </Link>
 
-                            <p className="mt-1 text-sm text-gray-500">
-                                Periksa rincian alternatif sebelum memberikan
-                                keputusan persetujuan.
-                            </p>
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <div className="mb-2 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-100">
+                                    <CheckCircle2 size={14} />
+                                    PANEL OWNER
+                                </div>
+
+                                <p className="text-sm font-semibold text-amber-200">
+                                    {perencanaan.kode_perencanaan ||
+                                        `PR-${perencanaan.id || ""}`}
+                                </p>
+
+                                <h1 className="mt-1 text-2xl font-bold text-white sm:text-3xl">
+                                    {perencanaan.nama_perencanaan ||
+                                        "Detail Perencanaan Paket"}
+                                </h1>
+
+                                <p className="mt-2 text-sm text-emerald-100">
+                                    Periksa rincian alternatif sebelum memberikan
+                                    keputusan persetujuan.
+                                </p>
+                            </div>
+
+                            <div className="flex w-fit items-center gap-3 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D5A447] text-emerald-950">
+                                    <Clock3 size={22} />
+                                </div>
+
+                                <div>
+                                    <p className="text-[11px] text-emerald-100">
+                                        Menunggu Keputusan
+                                    </p>
+                                    <p className="text-2xl font-bold text-white">
+                                        {menunggu}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
-
-                        <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">
-                            {menunggu} Menunggu Keputusan
-                        </span>
                     </div>
                 </div>
 
-                {/* Informasi perencanaan */}
-                <div className="grid gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:grid-cols-3">
+                {/* INFORMASI PERENCANAAN */}
+
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-3">
                     <div className="flex items-center gap-3">
-                        <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
+                        <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
                             <CalendarDays size={20} />
                         </div>
 
                         <div>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-slate-500">
                                 Tanggal Keberangkatan
                             </p>
 
-                            <p className="mt-1 text-sm font-semibold text-gray-800">
+                            <p className="mt-1 text-sm font-semibold text-slate-800">
                                 {tanggal(
                                     perencanaan.tanggal_keberangkatan
                                 )}
@@ -564,16 +602,16 @@ export default function Show({ perencanaan = {} }) {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <div className="rounded-xl bg-amber-50 p-3 text-amber-600">
+                        <div className="rounded-xl bg-emerald-50 p-3 text-emerald-700">
                             <Users size={20} />
                         </div>
 
                         <div>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-slate-500">
                                 Jumlah Jamaah
                             </p>
 
-                            <p className="mt-1 text-sm font-semibold text-gray-800">
+                            <p className="mt-1 text-sm font-semibold text-slate-800">
                                 {perencanaan.jumlah_jamaah || 0} Jamaah
                             </p>
                         </div>
@@ -585,30 +623,31 @@ export default function Show({ perencanaan = {} }) {
                         </div>
 
                         <div>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-slate-500">
                                 Maskapai
                             </p>
 
-                            <p className="mt-1 text-sm font-semibold text-gray-800">
+                            <p className="mt-1 text-sm font-semibold text-slate-800">
                                 {perencanaan.penerbangan?.nama_maskapai ||
-                                    "-" }
+                                    "-"}
                             </p>
 
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-slate-400">
                                 {perencanaan.penerbangan?.kode_penawaran || ""}
                             </p>
                         </div>
                     </div>
                 </div>
 
-                {/* Daftar alternatif */}
+                {/* DAFTAR ALTERNATIF */}
+
                 <section>
                     <div className="mb-4">
-                        <h2 className="font-bold text-[#10243A]">
+                        <h2 className="font-bold text-emerald-900">
                             Rincian Alternatif Paket
                         </h2>
 
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-slate-500">
                             Periksa harga, hotel, dan komponen biaya setiap
                             alternatif. Keputusan diberikan secara terpisah
                             untuk setiap alternatif.
@@ -626,12 +665,16 @@ export default function Show({ perencanaan = {} }) {
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
-                            <p className="text-sm font-semibold text-gray-600">
+                        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                                <Building2 size={23} />
+                            </div>
+
+                            <p className="mt-3 text-sm font-semibold text-slate-600">
                                 Belum ada alternatif paket.
                             </p>
 
-                            <p className="mt-1 text-xs text-gray-400">
+                            <p className="mt-1 text-xs text-slate-400">
                                 Alternatif yang diajukan akan muncul di sini.
                             </p>
                         </div>

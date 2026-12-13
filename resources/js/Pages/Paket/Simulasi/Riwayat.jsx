@@ -1,4 +1,3 @@
-
 import React from "react";
 import { Head, Link, router } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
@@ -70,33 +69,29 @@ export default function Index({ riwayat = [] }) {
         <AdminLayout>
             <Head title="Riwayat Simulasi" />
 
-            <div className="space-y-5 pb-8">
+            <div className="mx-auto max-w-7xl space-y-3 pb-8">
 
                 {/* HEADER */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                            <History size={21} />
-                        </div>
+                <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white">
+                    <Link
+                        href="/paket/simulasi"
+                        className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
+                    >
+                        <ArrowLeft size={14} />
+                        Simulasi What-If
+                    </Link>
 
-                        <div>
-                            <h1 className="text-xl font-bold text-[#10243A]">
+                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-bold sm:text-xl">
                                 Riwayat Simulasi
                             </h1>
-                            <p className="text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-slate-300">
                                 {daftarRiwayat.length} riwayat tersimpan
                             </p>
                         </div>
                     </div>
-
-                    <Link
-                        href="/paket/simulasi"
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-                    >
-                        <ArrowLeft size={16} />
-                        Kembali
-                    </Link>
-                </div>
+                </header>
 
                 {/* DAFTAR RIWAYAT */}
                 {daftarRiwayat.length > 0 ? (
