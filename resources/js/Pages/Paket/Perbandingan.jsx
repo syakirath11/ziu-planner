@@ -1,25 +1,14 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { Head, Link, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
-import {
-    ArrowLeft,
-    CheckCircle2,
-    Clock,
-    AlertCircle,
-    FileText,
-    Hotel,
-    Plane,
-    Plus,
-    Moon,
-} from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 
 const kamar = [
-    { key: "quad", label: "Quad" },
-    { key: "triple", label: "Triple" },
-    { key: "double", label: "Double" },
+    { key: "quad", label: "Quad", kapasitas: 4 },
+    { key: "triple", label: "Triple", kapasitas: 3 },
+    { key: "double", label: "Double", kapasitas: 2 },
 ];
-
 const rupiah = (value) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -48,207 +37,213 @@ const tanggal = (value) => {
 const status = {
     draft: {
         label: "Draft",
-        cls: "bg-slate-100 text-slate-600",
-        Icon: FileText,
+        className: "bg-slate-100 text-slate-600",
     },
     diajukan: {
         label: "Menunggu Persetujuan",
-        cls: "bg-blue-100 text-blue-700",
-        Icon: Clock,
+        className: "bg-amber-100 text-amber-800",
     },
     disetujui: {
         label: "Disetujui",
-        cls: "bg-emerald-100 text-emerald-700",
-        Icon: CheckCircle2,
+        className: "bg-emerald-100 text-emerald-800",
     },
     ditolak: {
         label: "Perlu Revisi",
-        cls: "bg-rose-100 text-rose-700",
-        Icon: AlertCircle,
+        className: "bg-orange-100 text-orange-800",
     },
     perlu_revisi: {
         label: "Perlu Revisi",
-        cls: "bg-rose-100 text-rose-700",
-        Icon: AlertCircle,
-    },
-};
-
-const temaAlternatif = {
-    hemat: {
-        border: "border-emerald-200",
-        header: "bg-emerald-700",
-        label: "text-emerald-100",
-        accent: "bg-emerald-50 text-emerald-700",
-        harga: "text-emerald-700",
-    },
-    nyaman: {
-        border: "border-blue-200",
-        header: "bg-blue-700",
-        label: "text-blue-100",
-        accent: "bg-blue-50 text-blue-700",
-        harga: "text-blue-700",
-    },
-    premium: {
-        border: "border-amber-200",
-        header: "bg-[#10243A]",
-        label: "text-[#E5BD70]",
-        accent: "bg-amber-50 text-amber-700",
-        harga: "text-amber-700",
+        className: "bg-orange-100 text-orange-800",
     },
 };
 
 function Status({ value }) {
     const item = status[value] || status.draft;
-    const Icon = item.Icon;
 
     return (
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${item.cls}`}>
-            <Icon size={11} />
+        <span
+            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[9px] font-bold ${item.className}`}
+        >
             {item.label}
         </span>
     );
 }
 
-function Panel({ children }) {
+function Panel({ children, className = "" }) {
     return (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
             {children}
         </section>
     );
 }
 
-function JudulBagian({ icon: Icon, title, description, tema }) {
+function KartuHarga({
+    item,
+    alternatif,
+    fokusKamar,
+    hanyaPerbedaan,
+}) {
+    const hargaTampil = kamar.filter(({ key }) => {
+        if (!hanyaPerbedaan) return true;
+
+        const nilai = alternatif.map(
+            (alternatifItem) =>
+                `${alternatifItem[`total_biaya_${key}`]}|${alternatifItem[`harga_jual_${key}`]}`
+        );
+
+        return new Set(nilai).size > 1;
+    });
+
     return (
-        <div className="mb-4 flex items-center gap-2.5">
-            <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${tema.icon}`}>
-                <Icon size={17} />
+        <div>
+            <div className="mb-2 flex items-center justify-between">
+                <h4 className="text-[10px] font-bold text-slate-700">
+                    Harga Paket
+                </h4>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-medium text-slate-500">
+                    Per jamaah
+                </span>
             </div>
-
-            <div>
-                <h2 className={`text-sm font-bold ${tema.text}`}>
-                    {title}
-                </h2>
-
-                {description && (
-                    <p className="mt-0.5 text-xs text-slate-400">
-                        {description}
-                    </p>
-                )}
-            </div>
-        </div>
-    );
-}
-
-function KartuHarga({ item, tema }) {
-    return (
-        <div className="grid grid-cols-3 gap-2">
-            {kamar.map(({ key, label }) => (
-                <div
-                    key={key}
-                    className={`min-w-0 overflow-hidden rounded-lg border p-2 ${
-                        key === "quad"
-                            ? "border-[#D5A447]/50 bg-[#FFFBF2]"
-                            : "border-slate-200 bg-white"
-                    }`}
-                >
-                    <p className={`mb-2 text-center text-xs font-bold ${tema.text}`}>
-                        {label}
-                    </p>
-
-                    <div className="min-w-0">
-                        <p className="text-[9px] text-slate-400">
-                            Total Biaya
-                        </p>
-
-                        <p className="mt-1 break-all text-[10px] font-semibold leading-relaxed text-slate-700">
-                            {rupiah(item[`total_biaya_${key}`])}
-                        </p>
-                    </div>
-
-                    <div className="my-2 border-t border-slate-200" />
-
-                    <div className="min-w-0">
-                        <p className="text-[9px] text-slate-400">
-                            Harga Jual
-                        </p>
-
-                        <p className={`mt-1 break-all text-[10px] font-bold leading-relaxed ${tema.harga}`}>
-                            {rupiah(item[`harga_jual_${key}`])}
-                        </p>
-                    </div>
+            {hargaTampil.length > 0 ? (
+                <div className="space-y-1.5 border-t border-slate-100 pt-2">
+                    {hargaTampil.map(({ key, label, kapasitas }) => (
+                        <div
+                            key={key}
+                            className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${
+                                key === fokusKamar
+                                    ? "bg-[#EEF4FA]"
+                                    : "bg-white"
+                            }`}
+                        >
+                            <span
+                                className={`text-[9px] font-bold ${
+                                    key === fokusKamar
+                                        ? "text-[#17365D]"
+                                        : "text-slate-600"
+                                }`}
+                            >
+                                {label}
+                                <span className="ml-1 font-normal text-slate-400">
+                                    ({kapasitas})
+                                </span>
+                            </span>
+                            <span className="text-right">
+                                <span className="block text-[9px] text-slate-500">
+                                    Biaya {rupiah(item[`total_biaya_${key}`])}
+                                </span>
+                                <span className="block text-[10px] font-bold text-[#17365D]">
+                                    Jual {rupiah(item[`harga_jual_${key}`])}
+                                </span>
+                            </span>
+                        </div>
+                    ))}
                 </div>
-            ))}
+            ) : (
+                <p className="border-t border-slate-100 pt-2 text-[9px] text-slate-400">
+                    Harga tipe kamar sama pada semua alternatif.
+                </p>
+            )}
         </div>
     );
 }
 
 export default function Perbandingan({ perencanaan }) {
     const { auth } = usePage().props;
-
-    const role = String(auth?.user?.role || "").toLowerCase();
-    const isAdmin = role === "admin";
-    const isOwner = role === "owner";
-
-    const tema = isOwner
-        ? {
-            header: "bg-[#064E3B]",
-            text: "text-[#064E3B]",
-            icon: "bg-emerald-50 text-emerald-800",
-            tombol: "bg-[#D5A447] text-[#064E3B] hover:bg-[#E3B85E]",
-        }
-        : {
-            header: "bg-[#10243A]",
-            text: "text-[#10243A]",
-            icon: "bg-[#10243A]/5 text-[#10243A]",
-            tombol: "bg-[#D5A447] text-[#10243A] hover:bg-[#E3B85E]",
-        };
-
-    const baseUrl = `/paket/${perencanaan.id}`;
-    const alternatif = perencanaan?.alternatif || [];
+    const isAdmin = String(auth?.user?.role || "").toLowerCase() === "admin";
+    const baseUrl = `/paket/${perencanaan?.id}`;
+    const alternatif = Array.isArray(perencanaan?.alternatif)
+        ? perencanaan.alternatif
+        : [];
     const penerbangan = perencanaan?.penerbangan;
+    const [fokusKamar, setFokusKamar] = useState("quad");
+    const [hanyaPerbedaan, setHanyaPerbedaan] = useState(false);
 
-    const getTemaAlternatif = (nama) => {
-        const value = String(nama || "").toLowerCase();
+    const biayaHotelPerJamaah = (item, hotel) => {
+        const totalKamar =
+            Number(hotel[`harga_${fokusKamar}`] || 0) *
+            Number(hotel.jumlah_malam || 0);
+        const totalRupiah =
+            String(hotel.mata_uang || "IDR").toUpperCase() === "SAR"
+                ? totalKamar * Number(item.kurs_sar || 0)
+                : totalKamar;
+        const kapasitas =
+            kamar.find((tipe) => tipe.key === fokusKamar)?.kapasitas || 1;
 
-        if (value.includes("premium")) return temaAlternatif.premium;
-        if (value.includes("nyaman")) return temaAlternatif.nyaman;
-        if (value.includes("hemat")) return temaAlternatif.hemat;
-
-        return temaAlternatif.hemat;
+        return totalRupiah / kapasitas;
     };
+
+    const hotelBerbeda = (hotel) => {
+        const nilai = alternatif.map((item) => {
+            const pembanding = (item.detail_hotel || []).find(
+                (detail) => detail.jenis_lokasi === hotel.jenis_lokasi
+            );
+
+            return pembanding
+                ? [
+                      pembanding.nama_hotel,
+                      pembanding[`harga_${fokusKamar}`],
+                      pembanding.jumlah_malam,
+                  ].join("|")
+                : "tidak-ada";
+        });
+
+        return new Set(nilai).size > 1;
+    };
+
+    const komponenBerbeda = (komponen) => {
+        const nama = String(komponen.nama_komponen || "").toLowerCase();
+        const nilai = alternatif.map((item) => {
+            const pembanding = (item.detail_komponen || []).find(
+                (detail) =>
+                    String(detail.nama_komponen || "").toLowerCase() === nama
+            );
+
+            return pembanding
+                ? `${pembanding.nominal}|${pembanding.mata_uang}`
+                : "tidak-ada";
+        });
+
+        return new Set(nilai).size > 1;
+    };
+
+    const hargaDasar = Math.min(
+        ...alternatif.map((item) =>
+            Number(item[`harga_jual_${fokusKamar}`] || 0)
+        )
+    );
+    const namaHargaDasar =
+        alternatif.find(
+            (item) =>
+                Number(item[`harga_jual_${fokusKamar}`] || 0) === hargaDasar
+        )?.nama_alternatif || "alternatif termurah";
 
     return (
         <AdminLayout title="Perbandingan Alternatif Paket">
             <Head title="Perbandingan Alternatif Paket" />
-
             <div className="mx-auto w-full max-w-7xl space-y-3 pb-8">
-
-                {/* HEADER */}
-                <header className={`flex flex-col gap-3 rounded-xl p-4 text-white sm:flex-row sm:items-center sm:justify-between ${tema.header}`}>
-                    <div>
+                <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
                         <Link
                             href={baseUrl}
-                            className="mb-2 inline-flex items-center gap-1.5 text-xs text-white/70 hover:text-white"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+                            aria-label="Kembali ke detail paket"
                         >
-                            <ArrowLeft size={14} />
-                            Kembali ke Detail Paket
+                            <ArrowLeft size={16} />
                         </Link>
-
-                        <h1 className="text-lg font-bold sm:text-xl">
-                            Perbandingan Alternatif
-                        </h1>
-
-                        <p className="mt-1 text-xs text-white/70">
-                            {isOwner
-                                ? "Lihat dan tinjau perbedaan setiap alternatif paket umroh."
-                                : "Bandingkan pilihan paket umroh yang telah disusun."}
-                        </p>
+                        <div>
+                            <h1 className="text-lg font-bold text-slate-900">
+                                Perbandingan Alternatif
+                            </h1>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                                Bandingkan harga dan hotel dari setiap alternatif paket.
+                            </p>
+                        </div>
                     </div>
 
                     {isAdmin && (
                         <Link
                             href={`${baseUrl}/alternatif/create`}
-                            className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold ${tema.tombol}`}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#244B78]"
                         >
                             <Plus size={15} />
                             Buat Alternatif
@@ -256,198 +251,254 @@ export default function Perbandingan({ perencanaan }) {
                     )}
                 </header>
 
-                {/* INFORMASI PERENCANAAN */}
-                <Panel>
-                    <JudulBagian
-                        icon={FileText}
-                        title="Informasi Perencanaan"
-                        description="Informasi dasar perencanaan paket umroh."
-                        tema={tema}
-                    />
-
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                        <div>
-                            <p className="text-[11px] text-slate-400">
-                                Kode Perencanaan
+                <section className="rounded-xl border border-slate-200 border-l-4 border-l-[#D5A447] bg-white p-4 shadow-sm sm:p-5">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                                {perencanaan.kode_perencanaan ||
+                                    `PAKET-${perencanaan.id}`}
                             </p>
-                            <p className={`mt-1 text-sm font-bold ${tema.text}`}>
-                                {perencanaan.kode_perencanaan || `PAKET-${perencanaan.id}`}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p className="text-[11px] text-slate-400">
-                                Nama Perencanaan
-                            </p>
-                            <p className={`mt-1 text-sm font-bold ${tema.text}`}>
-                                {perencanaan.nama_perencanaan || "-"}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p className="text-[11px] text-slate-400">
-                                Keberangkatan
-                            </p>
-                            <p className={`mt-1 text-sm font-bold ${tema.text}`}>
-                                {tanggal(perencanaan.tanggal_keberangkatan)}
+                            <h2 className="mt-1 text-lg font-bold text-slate-900 sm:text-xl">
+                                {perencanaan.nama_perencanaan || "Perencanaan Paket"}
+                            </h2>
+                            <p className="mt-1 text-xs text-slate-500">
+                                {tanggal(
+                                    penerbangan?.tanggal_keberangkatan ||
+                                        perencanaan.tanggal_keberangkatan
+                                )}
+                                {penerbangan?.tanggal_kepulangan
+                                    ? ` – ${tanggal(penerbangan.tanggal_kepulangan)}`
+                                    : ""}
+                                {" · "}
+                                {angka(perencanaan.jumlah_jamaah)} Jamaah
+                                {" · "}
+                                {penerbangan?.nama_maskapai || "Belum ada penerbangan"}
+                                {penerbangan?.kode_penawaran
+                                    ? ` (${penerbangan.kode_penawaran})`
+                                    : ""}
                             </p>
                         </div>
-
-                        <div>
-                            <p className="text-[11px] text-slate-400">
-                                Target Jamaah
-                            </p>
-                            <p className={`mt-1 text-sm font-bold ${tema.text}`}>
-                                {angka(perencanaan.jumlah_jamaah)} orang
-                            </p>
-                        </div>
-                    </div>
-                </Panel>
-
-                {/* PENERBANGAN */}
-                <Panel>
-                    <JudulBagian
-                        icon={Plane}
-                        title="Penawaran Penerbangan"
-                        description="Maskapai dan harga tiket yang digunakan."
-                        tema={tema}
-                    />
-
-                    {penerbangan ? (
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <p className="text-[11px] text-slate-400">
-                                    Maskapai
-                                </p>
-                                <p className="mt-1 text-sm font-semibold text-slate-800">
-                                    {penerbangan.nama_maskapai || "-"}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-[11px] text-slate-400">
+                        {penerbangan && (
+                            <div className="shrink-0 rounded-lg bg-slate-50 px-3 py-2 sm:text-right">
+                                <p className="text-[10px] text-slate-400">
                                     Harga Tiket
                                 </p>
-                                <p className={`mt-1 text-sm font-bold ${tema.text}`}>
-                                    {rupiah(penerbangan.harga_tiket)}
+                                <p className="mt-1 text-base font-bold text-[#17365D]">
+                                    {rupiah(penerbangan.harga_tiket)} / jamaah
                                 </p>
                             </div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="mr-1 text-[10px] font-semibold text-slate-600">
+                            Fokus Tipe Kamar:
+                        </span>
+                        {kamar.map(({ key, label }) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setFokusKamar(key)}
+                                className={`rounded-md px-3 py-1.5 text-[10px] font-semibold transition ${
+                                    fokusKamar === key
+                                        ? "bg-[#17365D] text-white shadow-sm"
+                                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-[10px] font-semibold text-slate-600">
+                        <input
+                            type="checkbox"
+                            checked={hanyaPerbedaan}
+                            onChange={(event) =>
+                                setHanyaPerbedaan(event.target.checked)
+                            }
+                            className="h-4 w-4 rounded border-slate-300 text-[#17365D] focus:ring-[#17365D]"
+                        />
+                        Tampilkan Perbedaan Saja
+                    </label>
+                </section>
+
+                <section>
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-sm font-bold text-slate-800">
+                                Perbandingan Alternatif Paket
+                            </h2>
+                            <p className="mt-1 text-[10px] text-slate-400">
+                                Hotel dan harga per jamaah untuk setiap tipe kamar.
+                            </p>
                         </div>
-                    ) : (
-                        <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-                            Belum ada penawaran penerbangan yang dipilih.
-                        </p>
-                    )}
-                </Panel>
-
-                {/* RINCIAN ALTERNATIF */}
-                <div>
-                    <div className="mb-4">
-                        <h2 className={`text-sm font-bold ${tema.text}`}>
-                            Perbandingan Alternatif Paket
-                        </h2>
-
-                        <p className="mt-1 text-xs text-slate-400">
-                            Perbandingan harga dan hotel dari setiap alternatif.
-                        </p>
+                        <span className="rounded-md bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                            {alternatif.length} Alternatif
+                        </span>
                     </div>
 
                     {alternatif.length > 0 ? (
-                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
-                            {alternatif.map((item, index) => {
-                                const warna = getTemaAlternatif(item.nama_alternatif);
-                                const detailHotel = item.detail_hotel || [];
+                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {alternatif.map((item) => {
+                                const semuaHotel = Array.isArray(item.detail_hotel)
+                                    ? item.detail_hotel
+                                    : [];
+                                const detailHotel = hanyaPerbedaan
+                                    ? semuaHotel.filter(hotelBerbeda)
+                                    : semuaHotel;
+                                const semuaKomponen = Array.isArray(
+                                    item.detail_komponen
+                                )
+                                    ? item.detail_komponen
+                                    : [];
+                                const detailKomponen = hanyaPerbedaan
+                                    ? semuaKomponen.filter(komponenBerbeda)
+                                    : semuaKomponen;
+                                const bisaEdit =
+                                    isAdmin &&
+                                    ["draft", "ditolak", "perlu_revisi"].includes(
+                                        item.status_persetujuan
+                                    );
+                                const hargaJual = Number(
+                                    item[`harga_jual_${fokusKamar}`] || 0
+                                );
 
                                 return (
                                     <div
                                         key={item.id}
-                                        className={`min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm ${warna.border}`}
+                                        className="flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md"
                                     >
-                                        {/* HEADER KARTU */}
-                                        <div className={`${warna.header} p-4`}>
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <p className={`text-[10px] font-bold uppercase tracking-wider ${warna.label}`}>
-                                                        Alternatif {String(index + 1).padStart(2, "0")}
-                                                    </p>
-
-                                                    <h3 className="mt-1 text-lg font-bold text-white">
-                                                        {item.nama_alternatif}
-                                                    </h3>
-                                                </div>
-
-                                                <Status value={item.status_persetujuan} />
-                                            </div>
-
-                                            {item.deskripsi && (
-                                                <p className="mt-2 text-xs leading-relaxed text-white/75">
-                                                    {item.deskripsi}
+                                        <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                                            <div className="min-w-0">
+                                                <h3 className="text-sm font-bold text-slate-900">
+                                                    {item.nama_alternatif}
+                                                </h3>
+                                                <p className="mt-0.5 text-[10px] text-slate-500">
+                                                    Kurs SAR:{" "}
+                                                    {rupiah(item.kurs_sar || 0)}
                                                 </p>
-                                            )}
-
-                                            {isAdmin &&
-                                                ["draft", "ditolak", "perlu_revisi"].includes(item.status_persetujuan) && (
-                                                    <Link
-                                                        href={`${baseUrl}/alternatif/${item.id}/edit`}
-                                                        className="mt-3 inline-flex rounded-lg border border-white/30 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/10"
-                                                    >
-                                                        Edit Alternatif
-                                                    </Link>
-                                                )}
+                                            </div>
+                                            <Status value={item.status_persetujuan} />
                                         </div>
 
-                                        <div className="space-y-5 p-4">
+                                        {item.deskripsi && (
+                                            <p className="mt-2 text-[10px] leading-relaxed text-slate-500">
+                                                {item.deskripsi}
+                                            </p>
+                                        )}
 
-                                            {/* HARGA */}
-                                            <div>
-                                                <h4 className={`mb-3 text-xs font-bold ${tema.text}`}>
-                                                    Perhitungan Harga
-                                                </h4>
-
-                                                <KartuHarga item={item} tema={tema} />
+                                        {detailHotel.length > 0 ? (
+                                            <div className="mt-3 space-y-2">
+                                                {detailHotel.map((hotel, hotelIndex) => (
+                                                    <div
+                                                        key={hotel.id ?? hotelIndex}
+                                                        className="flex items-center justify-between gap-2 rounded-lg border border-amber-100 bg-[#FFFBF2] px-2.5 py-2"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <p className="text-[9px] font-semibold text-slate-500">
+                                                                Hotel {hotel.jenis_lokasi} ({angka(hotel.jumlah_malam)} Malam)
+                                                            </p>
+                                                            <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-800">
+                                                                {hotel.nama_hotel ||
+                                                                    hotel.penawaran_hotel?.nama_hotel ||
+                                                                    "-"}
+                                                            </p>
+                                                        </div>
+                                                        <p className="shrink-0 text-[9px] font-bold text-slate-700">
+                                                            {rupiah(
+                                                                biayaHotelPerJamaah(
+                                                                    item,
+                                                                    hotel
+                                                                )
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                ))}
                                             </div>
+                                        ) : (
+                                            <p className="mt-3 rounded-lg bg-slate-50 p-3 text-[10px] text-slate-500">
+                                                {hanyaPerbedaan
+                                                    ? "Tidak ada perbedaan hotel untuk tipe kamar ini."
+                                                    : "Belum ada hotel yang dipilih."}
+                                            </p>
+                                        )}
 
-                                            {/* HOTEL */}
-                                            <div>
-                                                <div className="mb-3 flex items-center gap-2">
-                                                    <div className={`flex h-7 w-7 items-center justify-center rounded-lg ${warna.accent}`}>
-                                                        <Hotel size={14} />
-                                                    </div>
-
-                                                    <h4 className={`text-xs font-bold ${tema.text}`}>
-                                                        Hotel yang Digunakan
-                                                    </h4>
-                                                </div>
-
-                                                {detailHotel.length > 0 ? (
-                                                    <div className="space-y-2">
-                                                        {detailHotel.map((hotel, hotelIndex) => (
+                                        <div className="mt-3">
+                                            <h4 className="mb-1.5 text-[10px] font-bold text-slate-700">
+                                                Komponen Biaya
+                                            </h4>
+                                            {detailKomponen.length > 0 ? (
+                                                <div className="space-y-1">
+                                                    {detailKomponen.map(
+                                                        (komponen, index) => (
                                                             <div
-                                                                key={hotel.id ?? hotelIndex}
-                                                                className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3"
+                                                                key={
+                                                                    komponen.id ??
+                                                                    `${komponen.nama_komponen}-${index}`
+                                                                }
+                                                                className="flex items-start justify-between gap-2 text-[9px]"
                                                             >
-                                                                <div className="min-w-0">
-                                                                    <p className="text-xs font-semibold text-slate-800">
-                                                                        {hotel.nama_hotel || hotel.penawaran_hotel?.nama_hotel || "-"}
-                                                                    </p>
-
-                                                                    <p className="mt-0.5 text-[10px] text-slate-400">
-                                                                        {hotel.jenis_lokasi || "-"}
-                                                                    </p>
-                                                                </div>
-
-                                                                <div className={`flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-bold ${warna.accent}`}>
-                                                                    <Moon size={12} />
-                                                                    {angka(hotel.jumlah_malam)} malam
-                                                                </div>
+                                                                <span className="min-w-0 text-slate-600">
+                                                                    {komponen.nama_komponen}
+                                                                </span>
+                                                                <span className="shrink-0 font-semibold text-slate-700">
+                                                                    {angka(
+                                                                        komponen.nominal
+                                                                    )}{" "}
+                                                                    {komponen.mata_uang ||
+                                                                        "IDR"}
+                                                                </span>
                                                             </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-                                                        Belum ada hotel yang dipilih.
-                                                    </p>
+                                                        )
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p className="text-[9px] text-slate-400">
+                                                    {hanyaPerbedaan
+                                                        ? "Tidak ada perbedaan komponen biaya."
+                                                        : "Belum ada komponen biaya."}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="mt-3">
+                                            <KartuHarga
+                                                item={item}
+                                                alternatif={alternatif}
+                                                fokusKamar={fokusKamar}
+                                                hanyaPerbedaan={hanyaPerbedaan}
+                                            />
+                                        </div>
+
+                                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                                            <span
+                                                className={`rounded-full px-2 py-1 text-[9px] font-semibold ${
+                                                    hargaJual === hargaDasar
+                                                        ? "bg-slate-100 text-slate-600"
+                                                        : "bg-amber-50 text-amber-800"
+                                                }`}
+                                            >
+                                                {hargaJual === hargaDasar
+                                                    ? "Harga Dasar"
+                                                    : `+ ${rupiah(hargaJual - hargaDasar)} vs ${namaHargaDasar}`}
+                                            </span>
+                                            <div className="flex gap-1.5">
+                                                {bisaEdit && (
+                                                    <Link
+                                                        href={`${baseUrl}/alternatif/${item.id}/edit`}
+                                                        className="rounded-md border border-slate-200 px-2.5 py-1.5 text-[9px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                                                    >
+                                                        Edit
+                                                    </Link>
                                                 )}
+                                                <Link
+                                                    href={baseUrl}
+                                                    className="rounded-md border border-[#17365D]/30 px-2.5 py-1.5 text-[9px] font-semibold text-[#17365D] transition hover:bg-blue-50"
+                                                >
+                                                    Lihat Detail
+                                                </Link>
                                             </div>
                                         </div>
                                     </div>
@@ -461,13 +512,7 @@ export default function Perbandingan({ perencanaan }) {
                             </p>
                         </Panel>
                     )}
-
-                    <p className="mt-3 text-[10px] text-slate-400">
-                        Halaman ini digunakan untuk melihat dan membandingkan
-                        alternatif paket. Keputusan persetujuan atau revisi
-                        dilakukan Owner melalui menu Evaluasi & Persetujuan.
-                    </p>
-                </div>
+                </section>
             </div>
         </AdminLayout>
     );

@@ -4,26 +4,28 @@ import { Head, Link } from "@inertiajs/react";
 import {
     Activity,
     ArrowRight,
-    ArrowUpRight,
+    BookOpen,
     Building2,
-    CalendarDays,
     CheckCircle2,
     ChevronDown,
-    Clock3,
+    ClipboardCheck,
+    Hourglass,
     History,
-    Layers3,
     Package,
     PackageCheck,
     Plane,
-    Plus,
-    RotateCcw,
-    Send,
-    XCircle,
-    ClipboardCheck,
+    Zap,
 } from "lucide-react";
 
 const formatAngka = (value) =>
     new Intl.NumberFormat("id-ID").format(Number(value) || 0);
+
+const formatRupiah = (value) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
 
 const formatTanggal = (value) => {
     if (!value) return "-";
@@ -39,44 +41,23 @@ const formatTanggal = (value) => {
         });
 };
 
-function MetricLink({ label, value, href, icon: Icon, tone, hoverBorder }) {
-    return (
-        <Link
-            href={href}
-            className={`group rounded-lg border border-slate-200 bg-white p-4 transition hover:shadow-sm ${hoverBorder}`}
-        >
-            <div className="flex items-center justify-between">
-                <span className={`flex h-9 w-9 items-center justify-center rounded-md ${tone}`}>
-                    <Icon size={18} />
-                </span>
-                <ArrowUpRight
-                    size={16}
-                    className="text-slate-300 transition group-hover:text-slate-600"
-                />
-            </div>
-            <p className="mt-4 text-2xl font-semibold tabular-nums text-slate-900">
-                {formatAngka(value)}
-            </p>
-            <p className="mt-1 text-sm font-medium text-slate-600">{label}</p>
-        </Link>
-    );
-}
-
-function StatusRow({ label, value, icon: Icon, color, barColor, total }) {
+function StatusRow({ label, value, total, dot, bar }) {
     const percentage = total > 0 ? Math.min((value / total) * 100, 100) : 0;
 
     return (
-        <div className="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-4 gap-y-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-                <Icon size={16} className={color} />
-                <span className="truncate text-sm text-slate-700">{label}</span>
+        <div>
+            <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                <span className="flex items-center gap-2 text-slate-700">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+                    {label}
+                </span>
+                <span className="shrink-0 tabular-nums text-slate-600">
+                    {formatAngka(value)} ({Math.round(percentage)}%)
+                </span>
             </div>
-            <span className="text-right text-sm font-semibold tabular-nums text-slate-800">
-                {formatAngka(value)}
-            </span>
-            <div className="col-span-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <div
-                    className={`h-full rounded-full ${barColor}`}
+                    className={`h-full rounded-full ${bar}`}
                     style={{ width: `${percentage}%` }}
                 />
             </div>
@@ -90,40 +71,24 @@ export default function Dashboard({
     statusAlternatif = [],
     aktivitas = [],
     alternatifMenunggu = [],
+    alternatifTindakLanjut = [],
     paketPilihan = [],
 }) {
     const role = String(roleDashboard || "").toLowerCase().trim();
     const isOwner = ["owner", "pemilik"].includes(role);
     const [actionsOpen, setActionsOpen] = useState(false);
-    const theme = isOwner
-        ? {
-            header: "from-emerald-950 via-teal-900 to-emerald-800",
-            eyebrow: "text-amber-200",
-            buttonText: "text-emerald-950",
-            buttonHover: "hover:bg-amber-50",
-            menuHover: "hover:bg-amber-50",
-            menuIcon: "text-amber-700",
-            link: "text-emerald-800 hover:text-emerald-950",
-            accentIcon: "text-amber-300",
-            metricHover: "hover:border-emerald-200",
-        }
-        : {
-            header: "from-slate-950 via-blue-950 to-cyan-900",
-            eyebrow: "text-cyan-200",
-            buttonText: "text-blue-950",
-            buttonHover: "hover:bg-cyan-50",
-            menuHover: "hover:bg-sky-50",
-            menuIcon: "text-sky-700",
-            link: "text-blue-800 hover:text-blue-950",
-            accentIcon: "text-cyan-300",
-            metricHover: "hover:border-blue-200",
-        };
     const statusList = Array.isArray(statusAlternatif) ? statusAlternatif : [];
     const activities = Array.isArray(aktivitas) ? aktivitas : [];
     const pendingItems = Array.isArray(alternatifMenunggu)
         ? alternatifMenunggu
         : [];
+    const followUpItems = Array.isArray(alternatifTindakLanjut)
+        ? alternatifTindakLanjut
+        : [];
     const featuredPackages = Array.isArray(paketPilihan) ? paketPilihan : [];
+    const userName = isOwner ? "Ir. H. Hifzullah" : "Puput";
+    const actionColor = isOwner ? "bg-primary hover:bg-success" : "bg-admin-primary hover:bg-admin-dark";
+    const linkColor = isOwner ? "text-primary hover:text-success" : "text-admin-primary hover:text-admin-dark";
 
     const jumlahStatus = (...statuses) =>
         statusList.reduce((total, item) => {
@@ -133,401 +98,425 @@ export default function Dashboard({
                 : total;
         }, 0);
 
-    const ambilJumlahStatus = (stat, ...statuses) =>
-        statusList.length ? jumlahStatus(...statuses) : Number(stats[stat] || 0);
-
-    const menunggu = ambilJumlahStatus("menunggu", "diajukan");
-    const disetujui = ambilJumlahStatus("disetujui", "disetujui");
-    const revisi = ambilJumlahStatus("revisi", "revisi", "perlu_revisi");
-    const ditolak = ambilJumlahStatus("ditolak", "ditolak");
-    const tanggalHariIni = new Intl.DateTimeFormat("id-ID", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    }).format(new Date());
-
-    const quickActions = isOwner
-        ? [
-            {
-                label: "Evaluasi paket",
-                href: "/persetujuan-alternatif",
-                icon: ClipboardCheck,
-            },
-            {
-                label: "Riwayat keputusan",
-                href: "/riwayat-persetujuan",
-                icon: History,
-            },
-            {
-                label: "Katalog paket umroh",
-                href: "/katalog-paket",
-                icon: PackageCheck,
-            },
-        ]
-        : [
-            {
-                label: "Tambah penawaran penerbangan",
-                href: "/penawaran-penerbangan/tambah",
-                icon: Plane,
-            },
-            {
-                label: "Tambah penawaran hotel",
-                href: "/penawaran-hotel/tambah",
-                icon: Building2,
-            },
-            {
-                label: "Buat perencanaan",
-                href: "/paket/tambah",
-                icon: Package,
-            },
-        ];
-
-    const ownerMetrics = [
-        {
-            label: "Menunggu keputusan",
-            value: menunggu,
-            href: "/persetujuan-alternatif",
-            icon: Clock3,
-            tone: "bg-amber-50 text-amber-700",
-        },
-        {
-            label: "Disetujui",
-            value: disetujui,
-            href: "/riwayat-persetujuan",
-            icon: CheckCircle2,
-            tone: "bg-emerald-50 text-emerald-700",
-        },
-        {
-            label: "Perlu revisi",
-            value: revisi,
-            href: "/riwayat-persetujuan",
-            icon: RotateCcw,
-            tone: "bg-orange-50 text-orange-700",
-        },
-        {
-            label: "Ditolak",
-            value: ditolak,
-            href: "/riwayat-persetujuan",
-            icon: XCircle,
-            tone: "bg-rose-50 text-rose-700",
-        },
+    const statusRows = [
+        { label: "Draft", value: jumlahStatus("draft"), dot: "bg-outline", bar: "bg-outline" },
+        { label: "Diajukan", value: jumlahStatus("diajukan"), dot: "bg-warning", bar: "bg-warning" },
+        { label: "Disetujui", value: jumlahStatus("disetujui"), dot: "bg-success", bar: "bg-success" },
+        { label: "Ditolak", value: jumlahStatus("ditolak"), dot: "bg-error", bar: "bg-error" },
     ];
+    const totalStatus = statusList.reduce((total, item) => total + Number(item.jumlah || 0), 0);
+    const jumlahMenunggu = Number(stats.menunggu ?? jumlahStatus("diajukan"));
+    const jumlahDraft = Number(stats.draft ?? jumlahStatus("draft"));
+    const jumlahTindakLanjut =
+        Number(stats.revisi || 0) + Number(stats.ditolak || 0);
 
     const adminMetrics = [
         {
-            label: "Penawaran penerbangan",
-            value: stats.penerbangan ?? stats.total_penerbangan,
-            href: "/penawaran-penerbangan",
+            label: "Penawaran Aktif",
+            value: Number(stats.penerbangan || 0) + Number(stats.hotel || 0),
+            note: `${formatAngka(stats.penerbangan)} Penerbangan • ${formatAngka(stats.hotel)} Hotel`,
             icon: Plane,
-            tone: "bg-sky-50 text-sky-700",
+            tone: "text-admin-primary",
+            iconBg: "bg-admin",
         },
         {
-            label: "Penawaran hotel",
-            value: stats.hotel ?? stats.total_hotel,
-            href: "/penawaran-hotel",
-            icon: Building2,
-            tone: "bg-teal-50 text-teal-700",
-        },
-        {
-            label: "Perencanaan paket",
-            value: stats.perencanaan ?? stats.total_perencanaan,
-            href: "/paket",
+            label: "Dalam Penyusunan",
+            value: stats.perencanaan,
+            note: `${formatAngka(jumlahDraft)} Alternatif masih Draft`,
             icon: Package,
-            tone: "bg-indigo-50 text-indigo-700",
+            tone: "text-admin-primary",
+            iconBg: "bg-admin",
         },
         {
-            label: "Alternatif paket",
-            value: stats.alternatif ?? stats.total_alternatif,
-            href: "/paket",
-            icon: Layers3,
-            tone: "bg-emerald-50 text-emerald-700",
+            label: "Menunggu Owner",
+            value: jumlahMenunggu,
+            note: "Alternatif sedang dievaluasi",
+            icon: Hourglass,
+            tone: "text-warning",
+            iconBg: "bg-accent-container",
+        },
+        {
+            label: "Tayang di Katalog",
+            value: stats.disetujui,
+            note: "Alternatif Disetujui",
+            icon: BookOpen,
+            tone: "text-success",
+            iconBg: "bg-primary-container",
         },
     ];
 
-    const statusRows = [
-        { label: "Draft", value: jumlahStatus("draft"), icon: Package, color: "text-slate-500", barColor: "bg-slate-400" },
-        { label: "Diajukan", value: jumlahStatus("diajukan"), icon: Send, color: "text-amber-600", barColor: "bg-amber-500" },
-        { label: "Disetujui", value: disetujui, icon: CheckCircle2, color: "text-emerald-600", barColor: "bg-emerald-500" },
-        { label: "Perlu revisi", value: revisi, icon: RotateCcw, color: "text-orange-600", barColor: "bg-orange-500" },
-        { label: "Ditolak", value: ditolak, icon: XCircle, color: "text-rose-600", barColor: "bg-rose-500" },
-    ];
-    const totalStatus = statusRows.reduce((total, item) => total + item.value, 0);
+    const quickActions = isOwner
+        ? [
+            { label: "Evaluasi paket", href: "/persetujuan-alternatif", icon: ClipboardCheck },
+            { label: "Riwayat keputusan", href: "/riwayat-persetujuan", icon: History },
+            { label: "Katalog paket umroh", href: "/katalog-paket", icon: PackageCheck },
+        ]
+        : [
+            { label: "Penawaran penerbangan", href: "/penawaran-penerbangan/tambah", icon: Plane },
+            { label: "Penawaran hotel", href: "/penawaran-hotel/tambah", icon: Building2 },
+            { label: "Buat perencanaan paket", href: "/paket/tambah", icon: Package },
+        ];
 
     return (
         <AdminLayout>
             <Head title={isOwner ? "Dashboard Owner" : "Dashboard Admin"} />
 
-            <div className="mx-auto max-w-7xl space-y-6">
-                <header className={`relative overflow-visible rounded-lg bg-gradient-to-r ${theme.header} px-5 py-5 text-white shadow-sm sm:px-6`}>
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mx-auto max-w-7xl space-y-3 pb-8">
+                <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white shadow-sm">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <p className={`text-xs font-semibold uppercase ${theme.eyebrow}`}>
-                                {isOwner ? "Area keputusan" : "Area operasional"}
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/65">
+                                Dashboard
                             </p>
-                            <h1 className="mt-1 text-2xl font-semibold">Dashboard</h1>
-                            <p className="mt-1 text-sm text-white/75">
+                            <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                Assalamu&apos;alaikum, {userName}
+                            </h1>
+                            <p className="mt-1 text-xs text-white/75 sm:text-sm">
                                 {isOwner
-                                    ? "Prioritaskan pengajuan paket yang menunggu evaluasi."
-                                    : "Pantau data utama dan progres penyusunan paket."}
+                                    ? "Pantau pengajuan alternatif paket umrah yang menunggu persetujuan Anda."
+                                    : "Ringkasan perencanaan paket umrah, antrean evaluasi, dan pembaruan penawaran terbaru."}
                             </p>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 sm:justify-end">
-                            <div className="inline-flex items-center gap-2 text-xs text-white/80 sm:text-sm">
-                                <CalendarDays size={16} className="shrink-0" />
-                                <span>{tanggalHariIni}</span>
-                            </div>
-
-                            <div
-                                className="relative"
-                                onKeyDown={(event) => {
-                                    if (event.key === "Escape") setActionsOpen(false);
-                                }}
+                        <div
+                            className="relative shrink-0 self-start sm:self-auto"
+                            onKeyDown={(event) => {
+                                if (event.key === "Escape") setActionsOpen(false);
+                            }}
+                        >
+                            <button
+                                type="button"
+                                aria-expanded={actionsOpen}
+                                aria-haspopup="menu"
+                                onClick={() => setActionsOpen((open) => !open)}
+                                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-admin-dark shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#D8AF32] hover:shadow-lg active:translate-y-0 active:scale-[0.98]"
                             >
-                                <button
-                                    type="button"
-                                    aria-expanded={actionsOpen}
-                                    aria-haspopup="menu"
-                                    onClick={() => setActionsOpen((open) => !open)}
-                                    className={`inline-flex items-center gap-2 rounded-md bg-white px-3.5 py-2.5 text-sm font-semibold shadow-sm transition ${theme.buttonText} ${theme.buttonHover}`}
-                                >
-                                    <Plus size={16} />
-                                    Aksi Cepat
-                                    <ChevronDown
-                                        size={15}
-                                        className={`transition-transform ${actionsOpen ? "rotate-180" : ""}`}
-                                    />
-                                </button>
+                                <Zap size={16} fill="currentColor" />
+                                Aksi Cepat
+                                <ChevronDown
+                                    size={15}
+                                    className={`transition-transform ${actionsOpen ? "rotate-180" : ""}`}
+                                />
+                            </button>
 
-                                {actionsOpen && (
-                                    <>
-                                        <button
-                                            type="button"
-                                            aria-label="Tutup menu aksi cepat"
-                                            onClick={() => setActionsOpen(false)}
-                                            className="fixed inset-0 z-30 cursor-default"
-                                        />
-                                        <div
-                                            role="menu"
-                                            className="absolute right-0 top-full z-40 mt-2 w-72 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 text-slate-800 shadow-xl"
-                                        >
-                                            {quickActions.map(({ label, href, icon: Icon }) => (
-                                                <Link
-                                                    key={href}
-                                                    href={href}
-                                                    role="menuitem"
-                                                    onClick={() => setActionsOpen(false)}
-                                                    className={`flex items-center gap-3 px-4 py-3 text-sm transition ${theme.menuHover}`}
-                                                >
-                                                    <Icon size={17} className={theme.menuIcon} />
-                                                    <span>{label}</span>
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
+                            {actionsOpen && (
+                                <>
+                                    <button
+                                        type="button"
+                                        aria-label="Tutup menu aksi cepat"
+                                        onClick={() => setActionsOpen(false)}
+                                        className="fixed inset-0 z-30 cursor-default"
+                                    />
+                                    <div
+                                        role="menu"
+                                        className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-slate-800 shadow-xl"
+                                    >
+                                        {quickActions.map(({ label, href, icon: Icon }) => (
+                                            <Link
+                                                key={href}
+                                                href={href}
+                                                role="menuitem"
+                                                onClick={() => setActionsOpen(false)}
+                                                className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-slate-50"
+                                            >
+                                                <Icon size={16} className={linkColor.split(" ")[0]} />
+                                                {label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 </header>
 
-                <section
-                    aria-label={isOwner ? "Ringkasan keputusan" : "Ringkasan data"}
-                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-                >
-                    {(isOwner ? ownerMetrics : adminMetrics).map((metric) => (
-                        <MetricLink
-                            key={metric.label}
-                            {...metric}
-                            hoverBorder={theme.metricHover}
-                        />
-                    ))}
-                </section>
-
-                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                    <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
-                        <div>
-                            <h2 className="text-base font-semibold text-slate-900">
-                                Paket Pilihan
-                            </h2>
-                            <p className="mt-0.5 text-sm text-slate-500">
-                                Pilihan paket yang tersedia di katalog.
-                            </p>
-                        </div>
-                        <Link
-                            href="/katalog-paket"
-                            className={`inline-flex items-center gap-1 self-start text-sm font-medium sm:self-auto ${theme.link}`}
-                        >
-                            Lihat semua paket <ArrowRight size={15} />
-                        </Link>
-                    </div>
-
-                    {featuredPackages.length ? (
-                        <div className="divide-y divide-slate-100">
-                            {featuredPackages.map((item) => (
-                                <div
-                                    key={item.id}
-                                    className="flex items-center gap-3 px-4 py-3.5 md:px-5"
-                                >
-                                    <PackageCheck
-                                        size={18}
-                                        className="shrink-0 text-emerald-600"
-                                    />
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-slate-800">
-                                            {item.nama_alternatif || "Paket umroh"}
-                                        </p>
-                                        <p className="mt-0.5 truncate text-sm text-slate-500">
-                                            {item.perencanaan?.nama_perencanaan || "Perencanaan paket"}
-                                        </p>
-                                    </div>
+                {!isOwner && (
+                    <section
+                        aria-label="Ringkasan operasional"
+                        className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+                    >
+                        {adminMetrics.map(({ label, value, note, icon: Icon, tone, iconBg }) => (
+                            <article
+                                key={label}
+                                className="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                            >
+                                <div className="flex items-center justify-between gap-2">
+                                    <p className="text-[11px] font-medium text-slate-700 sm:text-xs">
+                                        {label}
+                                    </p>
+                                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
+                                        <Icon size={20} className={tone} />
+                                    </span>
                                 </div>
+                                <p className="mt-1 text-xl font-semibold leading-none text-slate-900 transition-transform group-hover:translate-x-0.5">
+                                    {formatAngka(value)}
+                                </p>
+                                <p className="mt-1.5 truncate text-[10px] text-slate-500 sm:text-[11px]">
+                                    {note}
+                                </p>
+                            </article>
+                        ))}
+                    </section>
+                )}
+
+                <div className="grid gap-4 md:grid-cols-[0.85fr_1.35fr]">
+                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <h2 className="text-base font-semibold text-slate-900">
+                                Status Alternatif
+                            </h2>
+                            <span className="text-xs text-slate-600">
+                                Total: {formatAngka(totalStatus)} Alternatif
+                            </span>
+                        </div>
+                        <div className="space-y-3">
+                            {statusRows.map((item) => (
+                                <StatusRow key={item.label} {...item} total={totalStatus} />
                             ))}
                         </div>
-                    ) : (
-                        <div className="px-4 py-8 text-center">
-                            <p className="text-sm font-medium text-slate-600">
-                                Belum ada paket untuk ditampilkan.
-                            </p>
-                        </div>
-                    )}
-                </section>
+                    </section>
 
-                {isOwner ? (
-                    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between md:px-5">
-                            <div>
+                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
                                 <h2 className="text-base font-semibold text-slate-900">
-                                    Antrean evaluasi
+                                    {isOwner
+                                        ? "Antrean Evaluasi"
+                                        : "Perlu Revisi & Tindak Lanjut"}
                                 </h2>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${isOwner ? "bg-accent-container text-warning" : "bg-error-container text-error"}`}>
+                                    {isOwner
+                                        ? `${formatAngka(jumlahMenunggu)} Menunggu`
+                                        : `${formatAngka(jumlahTindakLanjut)} Perlu Aksi`}
+                                </span>
                             </div>
                             <Link
-                                href="/persetujuan-alternatif"
-                                className={`inline-flex items-center gap-1 self-start text-sm font-medium sm:self-auto ${theme.link}`}
+                                href={isOwner ? "/persetujuan-alternatif" : "/paket"}
+                                className={`text-xs font-medium ${linkColor}`}
                             >
-                                Semua pengajuan <ArrowRight size={15} />
+                                {isOwner ? "Semua pengajuan" : "Buka Perencanaan"}
                             </Link>
                         </div>
 
-                        {pendingItems.length ? (
-                            <div className="divide-y divide-slate-100">
-                                {pendingItems.slice(0, 6).map((item, index) => {
-                                    const planningId =
-                                        item.id_perencanaan || item.perencanaan?.id;
-                                    const href = planningId
-                                        ? `/persetujuan-alternatif/${planningId}`
-                                        : "/persetujuan-alternatif";
+                        {isOwner ? (
+                            pendingItems.length ? (
+                                <div className="divide-y divide-slate-100">
+                                    {pendingItems.slice(0, 4).map((item, index) => {
+                                        const planning = item.perencanaan || {};
+                                        const href = planning.id
+                                            ? `/persetujuan-alternatif/${planning.id}`
+                                            : "/persetujuan-alternatif";
+                                        const details = [
+                                            planning.penerbangan?.nama_maskapai,
+                                            Number(item.harga_jual_quad) > 0
+                                                ? `Quad ${formatRupiah(item.harga_jual_quad)}`
+                                                : null,
+                                        ].filter(Boolean);
 
-                                    return (
-                                        <div
-                                            key={item.id || index}
-                                            className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between md:px-5"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="truncate text-sm font-semibold text-slate-800">
-                                                    {item.nama_alternatif || "Alternatif paket"}
-                                                </p>
-                                                <p className="mt-0.5 truncate text-sm text-slate-500">
-                                                    {item.perencanaan?.nama_perencanaan || "Perencanaan paket"}
-                                                </p>
+                                        return (
+                                            <div
+                                                key={item.id || index}
+                                                className="flex items-center justify-between gap-3 py-3 transition-colors hover:bg-slate-50/80"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-semibold text-slate-800">
+                                                        {item.nama_alternatif || "Alternatif paket"}
+                                                        {planning.nama_perencanaan
+                                                            ? ` — ${planning.nama_perencanaan}`
+                                                            : ""}
+                                                    </p>
+                                                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                                                        {details.join(" • ") || formatTanggal(item.diajukan_at || item.created_at)}
+                                                    </p>
+                                                </div>
+                                                <Link
+                                                    href={href}
+                                                    className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold text-white transition ${actionColor}`}
+                                                >
+                                                    Tinjau
+                                                </Link>
                                             </div>
-                                            <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
-                                                <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                                                    <CalendarDays size={14} />
-                                                    {formatTanggal(item.diajukan_at || item.created_at)}
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex min-h-32 flex-col items-center justify-center text-center">
+                                    <CheckCircle2 size={24} className="text-success" />
+                                    <p className="mt-2 text-sm font-medium text-slate-700">
+                                        Belum ada pengajuan menunggu
+                                    </p>
+                                </div>
+                            )
+                        ) : (
+                            followUpItems.length ? (
+                                <div className="divide-y divide-slate-100">
+                                    {followUpItems.slice(0, 3).map((item) => {
+                                        const needsRevision = item.status_persetujuan === "perlu_revisi";
+                                        const href = item.id_perencanaan
+                                            ? `/paket/${item.id_perencanaan}/alternatif/${item.id}/edit`
+                                            : "/paket";
+
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:bg-slate-50/80"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                                                        {item.perencanaan?.nama_perencanaan || item.nama_alternatif}
+                                                        {" — "}
+                                                        {item.nama_alternatif}
+                                                    </p>
+                                                    <p className="mt-0.5 truncate text-[10px] text-slate-500 sm:text-xs">
+                                                        {item.catatan_revisi
+                                                            ? `Catatan Owner: ${item.catatan_revisi}`
+                                                            : needsRevision
+                                                                ? "Mohon sesuaikan paket sesuai catatan Owner."
+                                                                : "Periksa kembali paket sebelum diajukan."}
+                                                    </p>
+                                                </div>
+                                                <span className={`hidden shrink-0 rounded-full px-2 py-1 text-[9px] font-medium sm:inline-flex ${needsRevision ? "bg-accent-container text-warning" : "bg-error-container text-error"}`}>
+                                                    {needsRevision ? "Perlu Revisi" : "Ditolak"}
                                                 </span>
                                                 <Link
                                                     href={href}
-                                                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                                    className="shrink-0 rounded-md border border-admin-primary px-2.5 py-1.5 text-[10px] font-semibold text-admin-primary transition hover:bg-admin-primary hover:text-white sm:text-xs"
                                                 >
-                                                    Tinjau <ArrowRight size={14} />
+                                                    Perbaiki
                                                 </Link>
                                             </div>
-                                        </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="flex min-h-32 flex-col items-center justify-center text-center">
+                                    <CheckCircle2 size={24} className="text-success" />
+                                    <p className="mt-2 text-sm font-medium text-slate-700">
+                                        Tidak ada tindak lanjut yang tertunda
+                                    </p>
+                                </div>
+                            )
+                        )}
+                    </section>
+                </div>
+
+                <div className="grid items-start gap-4 md:grid-cols-[1.7fr_0.85fr]">
+                    <section>
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <h2 className="text-base font-semibold text-slate-900">
+                                {isOwner
+                                    ? "Paket Pilihan (Katalog Aktif)"
+                                    : "Paket Pilihan (Disetujui Owner)"}
+                            </h2>
+                            <Link
+                                href="/katalog-paket"
+                                className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${linkColor}`}
+                            >
+                                Lihat Katalog <ArrowRight size={14} />
+                            </Link>
+                        </div>
+
+                        {featuredPackages.length ? (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                {featuredPackages.slice(0, 2).map((item) => {
+                                    const planning = item.perencanaan || {};
+                                    const price = Number(item.harga_jual_quad) || 0;
+                                    const hotelDetails = item.detail_hotel || item.detailHotel || [];
+
+                                    return (
+                                        <article
+                                            key={item.id}
+                                            className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${isOwner ? "hover:border-primary/30" : "hover:border-admin-primary/30"}`}
+                                        >
+                                            <div className="flex items-center justify-between gap-3">
+                                                <span className="rounded-full bg-primary-container px-2.5 py-1 text-[10px] font-semibold text-success">
+                                                    Disetujui
+                                                </span>
+                                            </div>
+                                            <h3 className="mt-2 text-sm font-semibold leading-5 text-slate-900">
+                                                {item.nama_alternatif || "Paket umrah"}
+                                            </h3>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                {formatTanggal(planning.tanggal_keberangkatan)}
+                                                {planning.penerbangan?.nama_maskapai
+                                                    ? ` • ${planning.penerbangan.nama_maskapai}`
+                                                    : ""}
+                                            </p>
+                                            {hotelDetails.slice(0, 2).map((hotel) => (
+                                                <p
+                                                    key={hotel.id}
+                                                    className="mt-1 truncate text-[11px] text-slate-600"
+                                                >
+                                                    {hotel.jenis_lokasi}: {hotel.nama_hotel}
+                                                    {hotel.jumlah_malam
+                                                        ? ` (${hotel.jumlah_malam} Malam)`
+                                                        : ""}
+                                                </p>
+                                            ))}
+                                            {price > 0 && (
+                                                <p className="mt-3 text-sm font-semibold text-primary">
+                                                    Mulai {formatRupiah(price)} / jamaah
+                                                </p>
+                                            )}
+                                            <Link
+                                                href="/katalog-paket"
+                                                className={`mt-3 flex items-center justify-end gap-1 border-t border-slate-100 pt-2.5 text-xs font-medium ${linkColor}`}
+                                            >
+                                                Buka di Katalog <ArrowRight size={13} />
+                                            </Link>
+                                        </article>
                                     );
                                 })}
                             </div>
                         ) : (
-                            <div className="flex flex-col items-center px-4 py-12 text-center">
-                                <CheckCircle2 size={26} className="text-emerald-600" />
-                                <p className="mt-3 text-sm font-semibold text-slate-700">
-                                    Tidak ada pengajuan menunggu
-                                </p>
-                                <p className="mt-1 text-sm text-slate-500">
-                                    Antrean evaluasi sudah kosong.
+                            <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center shadow-sm">
+                                <PackageCheck size={24} className="mx-auto text-slate-300" />
+                                <p className="mt-2 text-sm font-medium text-slate-600">
+                                    Belum ada paket yang disetujui.
                                 </p>
                             </div>
                         )}
                     </section>
-                ) : (
-                    <div className="grid gap-5 lg:grid-cols-2">
-                        <section className="rounded-lg border border-slate-200 bg-white p-4 md:p-5">
-                            <div className="mb-5 flex items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-base font-semibold text-slate-900">
-                                        Status alternatif
-                                    </h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">
-                                        Distribusi progres seluruh alternatif.
-                                    </p>
-                                </div>
-                                <Link
-                                    href="/paket"
-                                    title="Buka perencanaan paket"
-                                    aria-label="Buka perencanaan paket"
-                                    className="rounded-md p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                                >
-                                    <ArrowUpRight size={17} />
-                                </Link>
-                            </div>
-                            <div className="space-y-4">
-                                {statusRows.map((item) => (
-                                    <StatusRow key={item.label} {...item} total={totalStatus} />
+
+                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <div className="mb-3 flex items-center gap-2">
+                            <h2 className="text-base font-semibold text-slate-900">
+                                Aktivitas Terbaru
+                            </h2>
+                            <Activity size={16} className={isOwner ? "text-accent" : "text-admin-primary"} />
+                        </div>
+
+                        {activities.length ? (
+                            <div className="relative space-y-0 before:absolute before:bottom-2 before:left-[4px] before:top-2 before:w-px before:bg-slate-200">
+                                {activities.slice(0, 5).map((item, index) => (
+                                    <div
+                                        key={`${item.id || index}-${item.tanggal || "aktivitas"}`}
+                                        className="relative pl-5 py-2 first:pt-1 last:pb-1"
+                                    >
+                                        <span className={`absolute left-0 top-3 h-2 w-2 rounded-full border border-white ${index === 0 ? "bg-accent" : "bg-outline"}`} />
+                                        <p className="text-xs leading-5 text-slate-700">
+                                            {item.pengguna ? `${item.pengguna} ` : ""}
+                                            <span className="font-semibold">{item.judul || "Pembaruan data"}</span>
+                                        </p>
+                                        {item.detail && (
+                                            <p className="text-[11px] text-slate-600">{item.detail}</p>
+                                        )}
+                                        <time className="mt-0.5 block text-[10px] text-slate-500">
+                                            {formatTanggal(item.tanggal || item.created_at)}
+                                        </time>
+                                    </div>
                                 ))}
                             </div>
-                        </section>
-
-                        <section className="rounded-lg border border-slate-200 bg-white p-4 md:p-5">
-                            <div className="mb-4 flex items-start justify-between gap-4">
-                                <div>
-                                    <h2 className="text-base font-semibold text-slate-900">
-                                        Aktivitas terbaru
-                                    </h2>
-                                    <p className="mt-0.5 text-sm text-slate-500">
-                                        Data yang baru ditambahkan.
-                                    </p>
-                                </div>
-                                <Activity size={18} className={`mt-1 ${theme.accentIcon}`} />
+                        ) : (
+                            <div className="flex min-h-28 flex-col items-center justify-center text-center">
+                                <Activity size={23} className="text-slate-300" />
+                                <p className="mt-2 text-sm text-slate-600">
+                                    Belum ada aktivitas terbaru.
+                                </p>
                             </div>
-
-                            {activities.length ? (
-                                <div className="divide-y divide-slate-100">
-                                    {activities.slice(0, 6).map((item, index) => (
-                                        <div
-                                            key={`${item.id || index}-${item.tanggal || "aktivitas"}`}
-                                            className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1"
-                                        >
-                                            <p className="min-w-0 text-sm font-medium text-slate-700">
-                                                {item.judul || "Pembaruan data"}
-                                            </p>
-                                            <time className="shrink-0 text-xs text-slate-500">
-                                                {formatTanggal(item.tanggal || item.created_at)}
-                                            </time>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center px-4 py-12 text-center">
-                                    <Activity size={24} className="text-slate-300" />
-                                    <p className="mt-3 text-sm font-medium text-slate-600">
-                                        Belum ada aktivitas terbaru
-                                    </p>
-                                </div>
-                            )}
-                        </section>
-                    </div>
-                )}
+                        )}
+                    </section>
+                </div>
             </div>
         </AdminLayout>
     );

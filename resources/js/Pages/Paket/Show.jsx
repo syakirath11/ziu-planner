@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-import { Head, Link, router, usePage } from "@inertiajs/react";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
 import {
     ArrowLeft,
@@ -15,6 +15,8 @@ import {
     Clock,
     Send,
     Calculator,
+    Trash2,
+    X,
 } from "lucide-react";
 
 /* =====================================================
@@ -76,31 +78,26 @@ const STATUS = {
         label: "Draft",
         color: "bg-slate-100 text-slate-600",
         icon: FileText,
-        card: "border-l-4 border-l-transparent",
     },
     diajukan: {
         label: "Menunggu Persetujuan",
         color: "bg-blue-100 text-blue-700",
         icon: Clock,
-        card: "border-l-4 border-l-blue-500 bg-blue-50/40",
     },
     disetujui: {
         label: "Disetujui",
         color: "bg-emerald-100 text-emerald-700",
         icon: FileText,
-        card: "border-l-4 border-l-emerald-500 bg-emerald-50/40",
     },
     ditolak: {
         label: "Perlu Revisi",
         color: "bg-rose-100 text-rose-700",
         icon: FileText,
-        card: "border-l-4 border-l-rose-500 bg-rose-50/40",
     },
     perlu_revisi: {
         label: "Perlu Revisi",
         color: "bg-orange-100 text-orange-700",
         icon: FileText,
-        card: "border-l-4 border-l-orange-500 bg-orange-50/40",
     },
 };
 
@@ -113,16 +110,6 @@ const TIPE_KAMAR = [
 /* =====================================================
    KOMPONEN KECIL
 ===================================================== */
-
-function Panel({ children, className = "" }) {
-    return (
-        <section
-            className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
-        >
-            {children}
-        </section>
-    );
-}
 
 function SectionTitle({ title, icon: Icon, colorClass }) {
     return (
@@ -151,59 +138,20 @@ function StatusBadge({ status }) {
 
 function HargaRingkas({ item, tema }) {
     return (
-        <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-xs" style={{ minWidth: 420 }}>
-                <thead className="bg-slate-50 text-slate-500">
-                    <tr>
-                        <th className="px-3 py-2 text-left font-semibold">
-                            Per jamaah
-                        </th>
-
-                        {TIPE_KAMAR.map(({ key, label }) => (
-                            <th
-                                key={key}
-                                className="px-3 py-2 text-right font-semibold"
-                            >
-                                {label}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <tr className="border-t border-slate-100">
-                        <td className="px-3 py-2 text-slate-500">
-                            Total biaya
-                        </td>
-
-                        {TIPE_KAMAR.map(({ key }) => (
-                            <td
-                                key={key}
-                                className="px-3 py-2 text-right font-semibold text-slate-700"
-                            >
-                                {formatRupiah(item[`total_biaya_${key}`])}
-                            </td>
-                        ))}
-                    </tr>
-
-                    <tr className="border-t border-slate-100">
-                        <td
-                            className={`px-3 py-2 font-semibold ${tema.teks}`}
-                        >
-                            Harga jual
-                        </td>
-
-                        {TIPE_KAMAR.map(({ key }) => (
-                            <td
-                                key={key}
-                                className={`px-3 py-2 text-right font-bold ${tema.teks}`}
-                            >
-                                {formatRupiah(item[`harga_jual_${key}`])}
-                            </td>
-                        ))}
-                    </tr>
-                </tbody>
-            </table>
+        <div className="grid grid-cols-3 divide-x divide-slate-200 border-t border-slate-100 pt-3">
+            {TIPE_KAMAR.map(({ key, label }) => (
+                <div key={key} className="min-w-0 px-2 first:pl-0 last:pr-0">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
+                        {label} ({key === "quad" ? 4 : key === "triple" ? 3 : 2}/kamar)
+                    </p>
+                    <p className="mt-1 text-[9px] text-slate-400">
+                        Biaya: {formatRupiah(item[`total_biaya_${key}`])}
+                    </p>
+                    <p className={`mt-0.5 text-[10px] font-bold ${tema.teks}`}>
+                        Jual: {formatRupiah(item[`harga_jual_${key}`])}
+                    </p>
+                </div>
+            ))}
         </div>
     );
 }
@@ -330,7 +278,10 @@ function ConfirmModal({
    HALAMAN DETAIL PAKET
 ===================================================== */
 
-export default function Show({ perencanaan = {} }) {
+export default function Show({
+    perencanaan = {},
+    komponenMaster = [],
+}) {
     const { auth } = usePage().props;
 
     const role = String(auth?.user?.role || "").toLowerCase();
@@ -368,6 +319,16 @@ export default function Show({ perencanaan = {} }) {
     const [alternatifTerbuka, setAlternatifTerbuka] = useState(null);
     const [konfirmasi, setKonfirmasi] = useState(null);
     const [memproses, setMemproses] = useState(false);
+    const [komponenEditorTerbuka, setKomponenEditorTerbuka] = useState(false);
+    const [komponenEditId, setKomponenEditId] = useState(null);
+    const komponenForm = useForm({
+        nama_komponen: "",
+        kategori: "Operasional",
+        satuan: "per_jamaah",
+        nominal_default: "",
+        mata_uang: "IDR",
+        keterangan: "",
+    });
 
     const penerbangan = perencanaan?.penerbangan;
 
@@ -404,6 +365,60 @@ export default function Show({ perencanaan = {} }) {
         );
     };
 
+    const tutupEditorKomponen = () => {
+        setKomponenEditorTerbuka(false);
+        setKomponenEditId(null);
+        komponenForm.reset();
+        komponenForm.clearErrors();
+    };
+
+    const bukaEditorKomponen = (komponen = null) => {
+        setKomponenEditId(komponen?.id ?? null);
+        komponenForm.clearErrors();
+        komponenForm.setData({
+            nama_komponen: komponen?.nama_komponen || "",
+            kategori: komponen?.kategori || "Operasional",
+            satuan: komponen?.satuan || "per_jamaah",
+            nominal_default: komponen?.nominal_default ?? "",
+            mata_uang: komponen?.mata_uang || "IDR",
+            keterangan: komponen?.keterangan || "",
+        });
+        setKomponenEditorTerbuka(true);
+    };
+
+    const simpanKomponen = (event) => {
+        event.preventDefault();
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: tutupEditorKomponen,
+        };
+        const endpoint = komponenEditId
+            ? `/paket/${perencanaan.id}/komponen-biaya/${komponenEditId}`
+            : `/paket/${perencanaan.id}/komponen-biaya`;
+
+        if (komponenEditId) {
+            komponenForm.put(endpoint, options);
+        } else {
+            komponenForm.post(endpoint, options);
+        }
+    };
+
+    const nonaktifkanKomponen = (komponen) => {
+        if (
+            !confirm(
+                `Nonaktifkan komponen "${komponen.nama_komponen}"?`
+            )
+        ) {
+            return;
+        }
+
+        router.delete(
+            `/paket/${perencanaan.id}/komponen-biaya/${komponen.id}`,
+            { preserveScroll: true }
+        );
+    };
+
     /* =================================================
        AKSI ALTERNATIF
     ================================================= */
@@ -425,13 +440,13 @@ export default function Show({ perencanaan = {} }) {
             isAdmin && statusBisaDiedit.includes(status);
 
         return (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-end gap-1.5">
                 {bolehEdit && (
                     <Link
                         href={`${baseUrl}/alternatif/${item.id}/edit`}
-                        className={button.secondary}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
                     >
-                        <Pencil size={13} />
+                        <Pencil size={11} />
                         Edit
                     </Link>
                 )}
@@ -440,11 +455,21 @@ export default function Show({ perencanaan = {} }) {
                     <button
                         type="button"
                         onClick={() => ajukan(item)}
-                        className={button.blue}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#17365D] px-2.5 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
                     >
-                        <Send size={13} />
+                        <Send size={11} />
                         Ajukan ke Owner
                     </button>
+                )}
+
+                {status === "disetujui" && (
+                    <Link
+                        href={`${baseUrl}/alternatif/${item.id}/revisi-harga`}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                    >
+                        <Clock size={11} />
+                        Harga &amp; Riwayat
+                    </Link>
                 )}
 
                 <button
@@ -479,9 +504,6 @@ export default function Show({ perencanaan = {} }) {
     const renderAlternatif = (item) => {
         const terbuka = alternatifTerbuka === item.id;
 
-        const tampilan =
-            STATUS[item.status_persetujuan] || STATUS.draft;
-
         const detailHotel = Array.isArray(item.detail_hotel)
             ? item.detail_hotel
             : [];
@@ -498,7 +520,7 @@ export default function Show({ perencanaan = {} }) {
         return (
             <div
                 key={item.id}
-                className={`space-y-3 p-4 ${tampilan.card}`}
+                className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
             >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
@@ -522,12 +544,6 @@ export default function Show({ perencanaan = {} }) {
                     {renderAksi(item, terbuka)}
                 </div>
 
-                {item.status_persetujuan === "disetujui" && (
-                    <p className="text-xs text-emerald-700">
-                        Alternatif ini telah disetujui Owner.
-                    </p>
-                )}
-
                 {butuhRevisi && (
                     <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-800">
                         <span className="font-bold">
@@ -536,6 +552,24 @@ export default function Show({ perencanaan = {} }) {
                         <span className="whitespace-pre-line">
                             {item.catatan_revisi}
                         </span>
+                    </div>
+                )}
+
+                {detailHotel.length > 0 && (
+                    <div className="grid gap-2 rounded-lg bg-slate-50 p-2.5 sm:grid-cols-2">
+                        {detailHotel.map((hotel, index) => (
+                            <div
+                                key={hotel.id ?? index}
+                                className="min-w-0 px-1"
+                            >
+                                <p className="text-[9px] font-semibold text-slate-500">
+                                    {hotel.jenis_lokasi} ({formatAngka(hotel.jumlah_malam)} Malam)
+                                </p>
+                                <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-700">
+                                    {hotel.nama_hotel || "-"}
+                                </p>
+                            </div>
+                        ))}
                     </div>
                 )}
 
@@ -674,132 +708,230 @@ export default function Show({ perencanaan = {} }) {
         <AdminLayout title="Detail Paket Umroh">
             <Head title="Detail Paket Umroh" />
 
-            <main className="mx-auto max-w-7xl space-y-3 pb-8">
-                {/* HEADER */}
-
-                <header
-                    className={`rounded-xl ${tema.header} p-4 text-white`}
-                >
+            <main className="mx-auto max-w-7xl space-y-4 pb-8">
+                <div>
                     <Link
                         href="/paket"
-                        className={`inline-flex items-center gap-1.5 text-xs ${tema.headerText} hover:text-white`}
+                        className="mb-2 inline-flex items-center gap-1.5 text-xs text-slate-500 transition hover:text-[#17365D]"
                     >
                         <ArrowLeft size={14} />
-                        Daftar paket
+                        Kembali
                     </Link>
 
-                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-lg font-bold sm:text-xl">
-                                    {perencanaan.nama_perencanaan}
+                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[9px] font-semibold tracking-wide text-slate-400">
+                                        {perencanaan.kode_perencanaan ||
+                                            `PKT-${perencanaan.id}`}
+                                    </span>
+                                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-bold text-amber-800">
+                                        {perencanaan.status === "selesai"
+                                            ? "Selesai"
+                                            : daftarAlternatif.length
+                                              ? "Dalam Proses"
+                                              : "Draft"}
+                                    </span>
+                                </div>
+                                <h1 className="mt-1 text-lg font-bold text-slate-900">
+                                    {perencanaan.nama_perencanaan ||
+                                        "Detail Perencanaan Paket"}
                                 </h1>
-
-                                <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
-                                    {perencanaan.kode_perencanaan ||
-                                        `PAKET-${perencanaan.id}`}
-                                </span>
+                                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                                    <span>
+                                        {tanggal(
+                                            penerbangan?.tanggal_keberangkatan ||
+                                                perencanaan.tanggal_keberangkatan
+                                        )}
+                                        {penerbangan?.tanggal_kepulangan
+                                            ? ` – ${tanggal(penerbangan.tanggal_kepulangan)}`
+                                            : ""}
+                                    </span>
+                                    <span>·</span>
+                                    <span>
+                                        {formatAngka(perencanaan.jumlah_jamaah)} Jamaah
+                                    </span>
+                                    <span>·</span>
+                                    <span>
+                                        {nilai(penerbangan?.nama_maskapai)}
+                                        {penerbangan?.kode_penawaran
+                                            ? ` (${penerbangan.kode_penawaran})`
+                                            : ""}
+                                        {" · "}
+                                        {formatRupiah(penerbangan?.harga_tiket)}/tiket
+                                    </span>
+                                </p>
                             </div>
 
-                            <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
-                                <span>
-                                    Berangkat{" "}
-                                    {tanggal(
-                                        perencanaan.tanggal_keberangkatan
-                                    )}
-                                </span>
-
-                                <span>
-                                    {formatAngka(
-                                        perencanaan.jumlah_jamaah
-                                    )}{" "}
-                                    jamaah
-                                </span>
-
-                                <span>
-                                    {nilai(penerbangan?.nama_maskapai)} ·
-                                    tiket{" "}
-                                    {formatRupiah(
-                                        penerbangan?.harga_tiket
-                                    )}
-                                </span>
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Link
-                                href={`${baseUrl}/perbandingan`}
-                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/30 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-white/10"
-                            >
-                                <Calculator size={14} />
-                                Bandingkan
-                            </Link>
-
-                            {bisaKelolaAlternatif && (
+                            <div className="flex shrink-0 flex-wrap gap-2">
                                 <Link
-                                    href={urlBuatAlternatif}
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D5A447] px-3.5 py-2 text-xs font-bold text-[#10243A] transition hover:bg-[#e3b85e]"
+                                    href={`${baseUrl}/perbandingan`}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
                                 >
-                                    <Plus size={15} />
-                                    Alternatif Baru
+                                    <Calculator size={13} />
+                                    Bandingkan
                                 </Link>
+                                {bisaKelolaAlternatif && (
+                                    <Link
+                                        href={urlBuatAlternatif}
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
+                                    >
+                                        <Plus size={13} />
+                                        Alternatif Baru
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(260px,0.9fr)]">
+                    <section className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-sm font-bold text-slate-800">
+                                    Alternatif Paket
+                                </h2>
+                                <p className="mt-0.5 text-[10px] text-slate-400">
+                                    Rincian pilihan akomodasi dan harga per jamaah
+                                </p>
+                            </div>
+                            <span className="rounded-md bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                                {daftarAlternatif.length} Alternatif
+                            </span>
+                        </div>
+
+                        {daftarAlternatif.length > 0 ? (
+                            <div className="space-y-3">
+                                {daftarAlternatif.map(renderAlternatif)}
+                            </div>
+                        ) : (
+                            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-9 text-center">
+                                <Package
+                                    size={25}
+                                    className="mx-auto text-slate-300"
+                                />
+                                <p className="mt-2 text-sm font-bold text-slate-700">
+                                    Belum ada alternatif paket
+                                </p>
+                                <p className="mt-1 text-xs text-slate-400">
+                                    {isAdmin
+                                        ? "Buat alternatif untuk mulai membandingkan pilihan paket."
+                                        : "Admin belum menambahkan alternatif paket."}
+                                </p>
+                                {bisaKelolaAlternatif && (
+                                    <Link
+                                        href={urlBuatAlternatif}
+                                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                                    >
+                                        <Plus size={14} />
+                                        Buat Alternatif Pertama
+                                    </Link>
+                                )}
+                            </div>
+                        )}
+                    </section>
+
+                    <aside className="lg:sticky lg:top-14">
+                        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                                <div>
+                                    <h2 className="text-xs font-bold text-slate-800">
+                                        Komponen Biaya Default
+                                    </h2>
+                                    <p className="mt-0.5 text-[9px] text-slate-400">
+                                        Acuan biaya untuk alternatif paket
+                                    </p>
+                                </div>
+                                {isAdmin && (
+                                    <button
+                                        type="button"
+                                        onClick={() => bukaEditorKomponen()}
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#17365D] px-2.5 py-1.5 text-[9px] font-semibold text-white transition hover:bg-[#244B78]"
+                                    >
+                                        <Plus size={11} />
+                                        Tambah
+                                    </button>
+                                )}
+                            </div>
+
+                            {komponenMaster.length > 0 ? (
+                                <div className="divide-y divide-slate-100 px-4">
+                                    {komponenMaster.map((komponen) => {
+                                        const aktif = komponen.status === "aktif";
+
+                                        return (
+                                            <div
+                                                key={komponen.id}
+                                                className="flex items-start justify-between gap-2 py-3"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-[10px] font-semibold text-slate-800">
+                                                        {komponen.nama_komponen}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[9px] text-slate-400">
+                                                        {komponen.keterangan ||
+                                                            `${komponen.kategori} · ${
+                                                                komponen.satuan === "per_grup"
+                                                                    ? "Per Grup"
+                                                                    : "Per Jamaah"
+                                                            }`}
+                                                    </p>
+                                                    <p className="mt-1 text-[10px] font-semibold text-[#17365D]">
+                                                        {formatAngka(komponen.nominal_default)}{" "}
+                                                        {komponen.mata_uang}
+                                                    </p>
+                                                </div>
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                    <span
+                                                        className={`rounded-full px-2 py-1 text-[8px] font-bold ${
+                                                            aktif
+                                                                ? "bg-emerald-100 text-emerald-700"
+                                                                : "bg-slate-100 text-slate-500"
+                                                        }`}
+                                                    >
+                                                        {aktif ? "Aktif" : "Nonaktif"}
+                                                    </span>
+                                                    {isAdmin && (
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    bukaEditorKomponen(komponen)
+                                                                }
+                                                                aria-label={`Edit ${komponen.nama_komponen}`}
+                                                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[#17365D]"
+                                                            >
+                                                                <Pencil size={12} />
+                                                            </button>
+                                                            {aktif && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        nonaktifkanKomponen(komponen)
+                                                                    }
+                                                                    aria-label={`Nonaktifkan ${komponen.nama_komponen}`}
+                                                                    className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                                                                >
+                                                                    <Trash2 size={12} />
+                                                                </button>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <p className="px-4 py-8 text-center text-[10px] text-slate-400">
+                                    Belum ada komponen biaya default.
+                                </p>
                             )}
-                        </div>
-                    </div>
-                </header>
-
-                {/* DAFTAR ALTERNATIF */}
-
-                <Panel className="overflow-hidden !p-0">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                        <div>
-                            <h2 className={`text-sm font-bold ${tema.judul}`}>
-                                Alternatif Paket
-                            </h2>
-
-                            <p className="mt-0.5 text-[10px] text-slate-400">
-                                Rincian alternatif perencanaan paket umroh
-                            </p>
-                        </div>
-
-                        <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
-                            {daftarAlternatif.length}
-                        </span>
-                    </div>
-
-                    {daftarAlternatif.length > 0 ? (
-                        <div className="divide-y divide-slate-100">
-                            {daftarAlternatif.map(renderAlternatif)}
-                        </div>
-                    ) : (
-                        <div className="px-4 py-8 text-center">
-                            <Package
-                                size={26}
-                                className="mx-auto text-slate-300"
-                            />
-
-                            <p className={`mt-2 text-sm font-bold ${tema.judul}`}>
-                                Belum ada alternatif paket
-                            </p>
-
-                            <p className="mt-1 text-xs text-slate-400">
-                                {isAdmin
-                                    ? "Silakan buat alternatif paket untuk perencanaan ini."
-                                    : "Admin belum menambahkan alternatif paket."}
-                            </p>
-
-                            {bisaKelolaAlternatif && (
-                                <Link
-                                    href={urlBuatAlternatif}
-                                    className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-[#10243A] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1b3856]"
-                                >
-                                    <Plus size={15} />
-                                    Buat Alternatif Pertama
-                                </Link>
-                            )}
-                        </div>
-                    )}
-                </Panel>
+                        </section>
+                    </aside>
+                </div>
             </main>
 
             {/* MODAL PENGAJUAN ADMIN */}
@@ -813,6 +945,170 @@ export default function Show({ perencanaan = {} }) {
                     }}
                     onConfirm={jalankanPengajuan}
                 />
+            )}
+
+            {komponenEditorTerbuka && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            tutupEditorKomponen();
+                        }
+                    }}
+                >
+                    <form
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="komponen-editor-title"
+                        onSubmit={simpanKomponen}
+                        className="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+                    >
+                        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+                            <div>
+                                <h2
+                                    id="komponen-editor-title"
+                                    className="text-sm font-bold text-slate-800"
+                                >
+                                    {komponenEditId
+                                        ? "Edit Komponen Biaya"
+                                        : "Tambah Komponen Biaya"}
+                                </h2>
+                                <p className="mt-1 text-[10px] text-slate-400">
+                                    Atur nama, satuan, dan nominal biaya acuan.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={tutupEditorKomponen}
+                                aria-label="Tutup formulir"
+                                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="grid gap-3 p-5 sm:grid-cols-2">
+                            {[
+                                ["Nama Komponen", "nama_komponen"],
+                                ["Kategori", "kategori"],
+                            ].map(([label, field]) => (
+                                <label
+                                    key={field}
+                                    className="text-[10px] font-semibold text-slate-600"
+                                >
+                                    {label}
+                                    <input
+                                        type="text"
+                                        value={komponenForm.data[field]}
+                                        onChange={(event) =>
+                                            komponenForm.setData(
+                                                field,
+                                                event.target.value
+                                            )
+                                        }
+                                        className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                    />
+                                    {komponenForm.errors[field] && (
+                                        <span className="mt-1 block text-[9px] font-normal text-rose-600">
+                                            {komponenForm.errors[field]}
+                                        </span>
+                                    )}
+                                </label>
+                            ))}
+
+                            <label className="text-[10px] font-semibold text-slate-600">
+                                Nominal Default
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={komponenForm.data.nominal_default}
+                                    onChange={(event) =>
+                                        komponenForm.setData(
+                                            "nominal_default",
+                                            event.target.value
+                                        )
+                                    }
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                />
+                                {komponenForm.errors.nominal_default && (
+                                    <span className="mt-1 block text-[9px] font-normal text-rose-600">
+                                        {komponenForm.errors.nominal_default}
+                                    </span>
+                                )}
+                            </label>
+
+                            <label className="text-[10px] font-semibold text-slate-600">
+                                Mata Uang
+                                <select
+                                    value={komponenForm.data.mata_uang}
+                                    onChange={(event) =>
+                                        komponenForm.setData(
+                                            "mata_uang",
+                                            event.target.value
+                                        )
+                                    }
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[#17365D]"
+                                >
+                                    <option value="IDR">IDR</option>
+                                    <option value="SAR">SAR</option>
+                                    <option value="USD">USD</option>
+                                </select>
+                            </label>
+
+                            <label className="text-[10px] font-semibold text-slate-600">
+                                Satuan
+                                <select
+                                    value={komponenForm.data.satuan}
+                                    onChange={(event) =>
+                                        komponenForm.setData(
+                                            "satuan",
+                                            event.target.value
+                                        )
+                                    }
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[#17365D]"
+                                >
+                                    <option value="per_jamaah">Per Jamaah</option>
+                                    <option value="per_grup">Per Grup</option>
+                                </select>
+                            </label>
+
+                            <label className="text-[10px] font-semibold text-slate-600 sm:col-span-2">
+                                Keterangan
+                                <textarea
+                                    rows={2}
+                                    value={komponenForm.data.keterangan}
+                                    onChange={(event) =>
+                                        komponenForm.setData(
+                                            "keterangan",
+                                            event.target.value
+                                        )
+                                    }
+                                    className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                />
+                            </label>
+                        </div>
+
+                        <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+                            <button
+                                type="button"
+                                onClick={tutupEditorKomponen}
+                                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                            >
+                                Batal
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={komponenForm.processing}
+                                className="rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-50"
+                            >
+                                {komponenForm.processing
+                                    ? "Menyimpan..."
+                                    : "Simpan Komponen"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             )}
         </AdminLayout>
     );

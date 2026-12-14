@@ -188,30 +188,21 @@ export default function AdminLayout({ children }) {
 
     const isOwner = ["owner", "pemilik"].includes(role);
     const menu = isOwner ? MENU.owner : MENU.admin;
+    const displayName = isOwner ? "Ir. H. Hifzullah" : "Puput";
     const appearance = isOwner
         ? {
-            page: "bg-[#F3F8F6]",
-            sidebar: "bg-[#123B39]",
-            section: "text-emerald-200/55",
-            active: "border-amber-300 bg-amber-300/10 font-semibold text-white",
-            inactive: "border-transparent font-medium text-emerald-100/65 hover:bg-white/[0.06] hover:text-white",
-            hover: "hover:bg-white/[0.08]",
-            avatar: "bg-emerald-800 text-emerald-50",
-            topbar: "border-b-2 border-b-emerald-600",
-            marker: "bg-amber-400",
-            notification: "text-emerald-800 hover:bg-emerald-50",
+            page: "bg-background",
+            sidebar: "bg-[#111111]",
+            section: "text-amber-300/75",
+            active: "border-accent bg-primary font-semibold text-white shadow-sm",
+            inactive: "border-transparent font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white",
         }
         : {
-            page: "bg-[#F4F7FB]",
-            sidebar: "bg-[#172338]",
+            page: "bg-background",
+            sidebar: "bg-admin-dark",
             section: "text-slate-500",
             active: "border-sky-300 bg-sky-300/10 font-semibold text-white",
             inactive: "border-transparent font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-100",
-            hover: "hover:bg-white/[0.06]",
-            avatar: "bg-blue-900 text-sky-50",
-            topbar: "border-b-2 border-b-sky-600",
-            marker: "bg-sky-400",
-            notification: "text-slate-500 hover:bg-sky-50 hover:text-slate-800",
         };
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -238,6 +229,7 @@ export default function AdminLayout({ children }) {
         .sort((a, b) => b.href.length - a.href.length)[0];
 
     const activeMenuHref = activeMenuItem?.href;
+    const ActiveMenuIcon = activeMenuItem?.icon;
 
     const isActive = (href) => href === activeMenuHref;
 
@@ -284,7 +276,7 @@ export default function AdminLayout({ children }) {
                 href={href}
                 onClick={() => setSidebarOpen(false)}
                 title={collapsed ? label : undefined}
-                className={`flex items-center gap-3 rounded-md border-l-[3px] py-2.5 text-[13px] transition-colors ${collapsed ? "justify-center px-2" : "px-3"
+                className={`flex items-center gap-2 rounded-md border-l-[3px] py-1.5 text-[12px] transition-all duration-200 hover:translate-x-0.5 ${collapsed ? "justify-center px-2" : "px-2"
                     } ${active
                         ? appearance.active
                         : appearance.inactive
@@ -319,7 +311,7 @@ export default function AdminLayout({ children }) {
                     type="button"
                     aria-label="Tutup sidebar"
                     onClick={() => setSidebarOpen(false)}
-                    className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+                    className="fixed inset-0 z-40 bg-slate-950/50 md:hidden"
                 />
             )}
 
@@ -328,19 +320,19 @@ export default function AdminLayout({ children }) {
             <aside
                 className={`fixed inset-y-0 left-0 z-50 flex flex-col text-white transition-all duration-300 ${appearance.sidebar} ${sidebarOpen
                     ? "translate-x-0"
-                    : "-translate-x-full lg:translate-x-0"
-                    } ${collapsed ? "w-[76px]" : "w-[250px]"
+                    : "-translate-x-full md:translate-x-0"
+                    } ${collapsed ? "w-[76px]" : "w-[250px] md:w-[clamp(176px,18vw,250px)]"
                     }`}
             >
 
                 {/* LOGO */}
 
-                <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.08] px-5">
+                <div className={`flex shrink-0 items-center justify-between border-b border-white/[0.08] px-3 ${collapsed ? "h-11" : "h-14"}`}>
                     <Link
                         href="/dashboard"
-                        className="flex min-w-0 items-center gap-3"
+                        className="group flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85"
                     >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-1.5">
+                        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-transparent transition-transform duration-200 group-hover:scale-105 ${collapsed ? "h-7 w-7" : "h-10 w-10"}`}>
                             <img
                                 src="/images/logoziu.png"
                                 alt="ZIU"
@@ -349,20 +341,28 @@ export default function AdminLayout({ children }) {
                         </div>
 
                         {!collapsed && (
-                            <div>
-                                <p className="text-sm font-bold tracking-wide">
+                            <div className="min-w-0 leading-tight">
+                                <p className="text-[11px] font-bold">
                                     ZIU PLANNER
                                 </p>
-
                             </div>
                         )}
                     </Link>
 
                     <button
                         type="button"
+                        aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+                        onClick={() => setCollapsed((value) => !value)}
+                        className="hidden rounded p-1 text-slate-300 transition hover:bg-white/10 hover:text-white md:block"
+                    >
+                        {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+                    </button>
+
+                    <button
+                        type="button"
                         aria-label="Tutup sidebar"
                         onClick={() => setSidebarOpen(false)}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 lg:hidden"
+                        className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 md:hidden"
                     >
                         <X size={18} />
                     </button>
@@ -370,12 +370,12 @@ export default function AdminLayout({ children }) {
 
                 {/* NAVIGASI */}
 
-                <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav className="flex-1 space-y-3 overflow-y-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {menu.map((group) =>
                         group.items ? (
                             <div key={group.section}>
                                 {!collapsed && (
-                                    <p className={`mb-2 px-3 text-[10px] font-semibold tracking-wider ${appearance.section}`}>
+                                    <p className={`mb-1.5 px-2 text-[9px] font-semibold tracking-wider ${appearance.section}`}>
                                         {group.section}
                                     </p>
                                 )}
@@ -392,56 +392,29 @@ export default function AdminLayout({ children }) {
                     )}
                 </nav>
 
-                {/* CIUTKAN MENU */}
-
-                <div className="hidden border-t border-white/[0.08] p-3 lg:block">
-                    <button
-                        type="button"
-                        onClick={() => setCollapsed((v) => !v)}
-                        className={`flex w-full items-center justify-center gap-2 rounded-md py-2 text-xs text-slate-400 transition-colors ${appearance.hover} hover:text-white`}
-                    >
-                        {collapsed ? (
-                            <ChevronRight size={17} />
-                        ) : (
-                            <>
-                                <ChevronLeft size={17} />
-                                <span>Ciutkan menu</span>
-                            </>
-                        )}
-                    </button>
-                </div>
-
-                {/* PROFIL */}
-
-                <div className="border-t border-white/[0.08] p-3">
-                    <div
-                        className={`flex items-center gap-3 rounded-md p-2 ${collapsed ? "justify-center" : ""
-                            }`}
-                    >
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${appearance.avatar}`}>
-                            {user?.username?.charAt(0)?.toUpperCase() || "U"}
+                <div className="border-t border-white/[0.1] p-2.5">
+                    <div className={`flex items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.07] ${collapsed ? "justify-center" : ""}`}>
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isOwner ? "bg-white/10 text-amber-200" : "bg-admin-primary text-white"}`}>
+                            {displayName.charAt(0)}
                         </div>
-
                         {!collapsed && (
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-white">
-                                    {user?.username || "Pengguna"}
+                                <p className="truncate text-[11px] font-semibold text-white">
+                                    {displayName}
                                 </p>
-
-                                <p className="mt-0.5 text-[10px] text-slate-400">
-                                    {isOwner ? "Owner" : "Administrator"}
+                                <p className="mt-0.5 text-[9px] text-slate-400">
+                                    {isOwner ? "Owner" : "Admin"}
                                 </p>
                             </div>
                         )}
-
                         <button
                             type="button"
                             onClick={() => router.post("/logout")}
                             title="Keluar"
                             aria-label="Keluar"
-                            className="rounded-md p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                            className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-error/15 hover:text-red-300"
                         >
-                            <LogOut size={16} />
+                            <LogOut size={15} />
                         </button>
                     </div>
                 </div>
@@ -451,62 +424,63 @@ export default function AdminLayout({ children }) {
 
             <div
                 className={`min-h-screen transition-all duration-300 ${collapsed
-                    ? "lg:ml-[76px]"
-                    : "lg:ml-[250px]"
+                    ? "md:ml-[76px]"
+                    : "md:ml-[clamp(176px,18vw,250px)]"
                     }`}
             >
 
                 {/* TOPBAR */}
 
-                <header className={`sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-4 md:px-7 ${appearance.topbar}`}>
-
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                <header className="sticky top-0 z-30 flex h-11 items-center justify-between border-b border-slate-200 bg-white px-3 sm:px-5">
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <button
                             type="button"
                             aria-label="Buka sidebar"
                             onClick={() => setSidebarOpen(true)}
-                            className="rounded-md border border-slate-200 p-2 text-slate-600 transition-colors hover:bg-slate-50 lg:hidden"
+                            className="rounded border border-slate-200 p-1.5 text-slate-600 transition-colors hover:bg-slate-50 md:hidden"
                         >
-                            <Menu size={19} />
+                            <Menu size={16} />
                         </button>
-                        <div className="flex min-w-0 items-center gap-2.5">
-                            <span className={`h-2 w-2 rounded-full ${appearance.marker}`} />
-                            <span className="truncate text-sm font-semibold text-slate-700">
-                                {activeMenuItem?.label || "Ruang Kerja"}
+                        {ActiveMenuIcon && (
+                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${isOwner ? "bg-primary-container text-primary" : "bg-admin text-admin-primary"}`}>
+                                <ActiveMenuIcon size={14} />
                             </span>
+                        )}
+                        <div className="min-w-0 leading-tight">
+                            <p className="truncate text-sm font-bold tracking-tight text-slate-900">
+                                {activeMenuItem?.label || "Ruang Kerja"}
+                            </p>
                         </div>
                     </div>
 
-                    {/* NOTIFIKASI */}
+                    <div className="flex h-full shrink-0 items-center">
+                        {/* NOTIFIKASI */}
+                        <div className="relative border-r border-slate-200 pr-2 sm:pr-3">
+                            <button
+                                type="button"
+                                aria-label="Notifikasi"
+                                onClick={toggleNotifikasi}
+                                className="relative flex h-8 w-8 items-center justify-center rounded text-slate-600 transition-all hover:scale-105 hover:bg-slate-50 hover:text-slate-900 active:scale-95"
+                            >
+                                <Bell size={16} />
 
-                    <div className="relative">
-                        <button
-                            type="button"
-                            aria-label="Notifikasi"
-                            onClick={toggleNotifikasi}
-                            className={`relative flex h-9 w-9 items-center justify-center rounded-md transition-colors ${appearance.notification}`}
-                        >
-                            <Bell size={19} />
+                                {belumDibaca > 0 && (
+                                    <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[9px] font-bold leading-none text-white">
+                                        {belumDibaca > 99 ? "99+" : belumDibaca}
+                                    </span>
+                                )}
+                            </button>
 
-                            {belumDibaca > 0 && (
-                                <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-bold leading-none text-white">
-                                    {belumDibaca > 99
-                                        ? "99+"
-                                        : belumDibaca}
-                                </span>
-                            )}
-                        </button>
+                            {notifOpen && (
+                                <>
+                                    <button
+                                        type="button"
+                                        aria-label="Tutup notifikasi"
+                                        onClick={() => setNotifOpen(false)}
+                                        className="fixed inset-0 z-30 cursor-default"
+                                    />
 
-                        {notifOpen && (
-                            <>
-                                <button
-                                    type="button"
-                                    aria-label="Tutup notifikasi"
-                                    onClick={() => setNotifOpen(false)}
-                                    className="fixed inset-0 z-30 cursor-default"
-                                />
-
-                                <div className="absolute right-0 top-12 z-40 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                                    <div className="absolute right-0 top-11 z-40 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
 
                                     <div className="border-b border-slate-100 px-4 py-3">
                                         <p className="text-sm font-semibold text-slate-800">
@@ -570,16 +544,17 @@ export default function AdminLayout({ children }) {
                                             </p>
                                         )}
                                     </div>
-                                </div>
-                            </>
-                        )}
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     </div>
                 </header>
 
                 {/* HALAMAN */}
 
                 <main
-                    className="min-h-[calc(100vh-72px)] px-5 py-6 sm:px-7 lg:px-8"
+                    className="min-h-[calc(100vh-2.75rem)] px-4 py-4 sm:px-5 sm:py-5"
                     style={{ "--banner": isOwner ? "#123B39" : "#10243A" }}
                 >
                     {children}

@@ -54,6 +54,7 @@ class DashboardController extends Controller
 
         $statusAlternatif = [];
 
+        $jumlahDraft = 0;
         $jumlahMenunggu = 0;
         $jumlahDisetujui = 0;
         $jumlahDitolak = 0;
@@ -84,6 +85,10 @@ class DashboardController extends Controller
                 ));
 
                 switch ($status) {
+                    case 'draft':
+                        $jumlahDraft = (int) $item->jumlah;
+                        break;
+
                     case 'diajukan':
                         $jumlahMenunggu = (int) $item->jumlah;
                         break;
@@ -97,6 +102,7 @@ class DashboardController extends Controller
                         break;
 
                     case 'revisi':
+                    case 'perlu_revisi':
                         $jumlahRevisi = (int) $item->jumlah;
                         break;
                 }
@@ -106,17 +112,21 @@ class DashboardController extends Controller
 
         // =============================================
         // ALTERNATIF MENUNGGU PERSETUJUAN
-        // KHUSUS OWNER
+        // UNTUK ADMIN DAN OWNER
         // =============================================
 
         $alternatifMenunggu = collect();
+        $alternatifTindakLanjut = collect();
 
         if (
-            $isOwner &&
+            ($isOwner || $isAdmin) &&
             Schema::hasTable('alternatif_paket') &&
             Schema::hasColumn('alternatif_paket', 'status_persetujuan')
         ) {
-            $query = AlternatifPaket::with('perencanaan')
+            $query = AlternatifPaket::with([
+                'perencanaan:id,nama_perencanaan,tanggal_keberangkatan,id_penawaran_penerbangan',
+                'perencanaan.penerbangan:id,nama_maskapai',
+            ])
                 ->where('status_persetujuan', 'diajukan');
 
             if (Schema::hasColumn('alternatif_paket', 'created_at')) {
@@ -126,8 +136,40 @@ class DashboardController extends Controller
             }
 
             $alternatifMenunggu = $query
-                ->limit(8)
+                ->limit(4)
                 ->get();
+        }
+
+        if (
+            $isAdmin &&
+            Schema::hasTable('alternatif_paket') &&
+            Schema::hasColumn('alternatif_paket', 'status_persetujuan')
+        ) {
+            $kolomTindakLanjut = [
+                'id',
+                'id_perencanaan',
+                'nama_alternatif',
+                'status_persetujuan',
+            ];
+
+            if (Schema::hasColumn('alternatif_paket', 'catatan_revisi')) {
+                $kolomTindakLanjut[] = 'catatan_revisi';
+            }
+
+            $query = AlternatifPaket::with([
+                'perencanaan:id,nama_perencanaan',
+            ])
+                ->whereIn('status_persetujuan', ['perlu_revisi', 'ditolak']);
+
+            if (Schema::hasColumn('alternatif_paket', 'updated_at')) {
+                $query->orderByDesc('updated_at');
+            } else {
+                $query->orderByDesc('id');
+            }
+
+            $alternatifTindakLanjut = $query
+                ->limit(4)
+                ->get($kolomTindakLanjut);
         }
 
         // =============================================
@@ -141,7 +183,11 @@ class DashboardController extends Controller
             Schema::hasTable('perencanaan_paket') &&
             Schema::hasColumn('alternatif_paket', 'status_persetujuan')
         ) {
-            $query = AlternatifPaket::with('perencanaan:id,nama_perencanaan')
+            $query = AlternatifPaket::with([
+                'perencanaan:id,nama_perencanaan,tanggal_keberangkatan,id_penawaran_penerbangan',
+                'perencanaan.penerbangan:id,nama_maskapai',
+                'detailHotel:id,id_alternatif,jenis_lokasi,nama_hotel,jumlah_malam',
+            ])
                 ->where('status_persetujuan', 'disetujui');
 
             if (Schema::hasColumn('alternatif_paket', 'created_at')) {
@@ -152,7 +198,13 @@ class DashboardController extends Controller
 
             $paketPilihan = $query
                 ->limit(6)
-                ->get(['id', 'id_perencanaan', 'nama_alternatif']);
+                ->get([
+                    'id',
+                    'id_perencanaan',
+                    'nama_alternatif',
+                    'harga_jual_quad',
+                    'status_persetujuan',
+                ]);
         }
 
 
@@ -199,6 +251,34 @@ class DashboardController extends Controller
             });
 
             $aktivitas = array_slice($aktivitas, 0, 5);
+        } elseif (
+            $isOwner &&
+            Schema::hasTable('riwayat_keputusan_alternatif')
+        ) {
+            $aktivitas = \App\Models\RiwayatKeputusanAlternatif::with([
+                'alternatif:id,id_perencanaan,nama_alternatif',
+                'alternatif.perencanaan:id,nama_perencanaan',
+                'pengguna:id,username',
+            ])
+                ->latest()
+                ->limit(5)
+                ->get()
+                ->map(function ($item) {
+                    $namaKeputusan = [
+                        'disetujui' => 'menyetujui',
+                        'perlu_revisi' => 'meminta revisi untuk',
+                        'ditolak' => 'menolak',
+                    ][$item->keputusan] ?? 'memperbarui';
+
+                    return [
+                        'judul' => $namaKeputusan . ' ' . ($item->alternatif?->nama_alternatif ?: 'alternatif paket'),
+                        'detail' => $item->alternatif?->perencanaan?->nama_perencanaan,
+                        'pengguna' => $item->pengguna?->username,
+                        'tanggal' => $item->created_at,
+                        'id' => $item->id,
+                    ];
+                })
+                ->all();
         }
 
 
@@ -217,6 +297,11 @@ class DashboardController extends Controller
             'hotel' => $jumlahHotel,
             'perencanaan' => $jumlahPerencanaan,
             'alternatif' => $jumlahAlternatif,
+            'menunggu' => $jumlahMenunggu,
+            'draft' => $jumlahDraft,
+            'disetujui' => $jumlahDisetujui,
+            'revisi' => $jumlahRevisi,
+            'ditolak' => $jumlahDitolak,
         ];
 
 
@@ -248,6 +333,8 @@ class DashboardController extends Controller
             'statusAlternatif' => $statusAlternatif,
 
             'alternatifMenunggu' => $alternatifMenunggu,
+
+            'alternatifTindakLanjut' => $alternatifTindakLanjut,
 
             'paketPilihan' => $paketPilihan,
 

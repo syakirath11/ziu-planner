@@ -5,10 +5,7 @@ import AdminLayout from "../../../Layouts/AdminLayout";
 import {
     ArrowLeft,
     Layers3,
-    Package,
     Save,
-    CalendarDays,
-    Users,
     Building2,
     MapPin,
     Wallet,
@@ -76,6 +73,17 @@ const parseTanggal = (tanggal) => {
     return Number.isNaN(hasil.getTime()) ? null : hasil;
 };
 
+const tanggal = (nilai) => {
+    const date = parseTanggal(nilai);
+    if (!date) return "-";
+
+    return date.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    });
+};
+
 const getPeriodeTerurut = (hotel) =>
     getPeriodeHotel(hotel)
         .map((item, originalIndex) => ({ ...item, originalIndex }))
@@ -109,17 +117,11 @@ const sectionClass =
 const sectionTitleClass =
     "text-sm font-bold text-slate-800";
 
-function SectionHeader({ icon: Icon, title, description, color = "blue" }) {
-    const warna = {
-        blue: "bg-blue-50 text-blue-600",
-        emerald: "bg-emerald-50 text-emerald-600",
-        violet: "bg-violet-50 text-violet-600",
-    };
-
+function SectionHeader({ icon: Icon, title, description }) {
     return (
         <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
             <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${warna[color]}`}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FA] text-[#17365D]"
             >
                 <Icon size={19} />
             </div>
@@ -131,25 +133,6 @@ function SectionHeader({ icon: Icon, title, description, color = "blue" }) {
                         {description}
                     </p>
                 )}
-            </div>
-        </div>
-    );
-}
-
-function InfoItem({ icon: Icon, label, value, color }) {
-    return (
-        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5">
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}>
-                <Icon size={18} />
-            </div>
-
-            <div className="min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
-                    {label}
-                </p>
-                <p className="mt-1 truncate text-sm font-bold text-slate-700">
-                    {value}
-                </p>
             </div>
         </div>
     );
@@ -360,76 +343,129 @@ export default function Create({
         (item) => item.dipilih
     ).length;
 
+    const hargaJualRingkas = [
+        { key: "quad", label: "Quad", kapasitas: 4 },
+        { key: "triple", label: "Triple", kapasitas: 3 },
+        { key: "double", label: "Double", kapasitas: 2 },
+    ].map(({ key, label, kapasitas }) => {
+        let total = Number(perencanaan.penerbangan?.harga_tiket || 0);
+
+        data.hotel.forEach((item, index) => {
+            const hotel = hotelTerpilih(index);
+            const periode = periodeTerpilih(index);
+            const hargaKamar =
+                getHargaPeriode(periode, key) *
+                Number(item.jumlah_malam || 0);
+            const biayaKamar =
+                String(hotel?.mata_uang || "IDR").toUpperCase() === "SAR"
+                    ? hargaKamar * Number(data.kurs_sar || 0)
+                    : hargaKamar;
+
+            total += biayaKamar / kapasitas;
+        });
+
+        data.komponen
+            .filter((item) => item.dipilih)
+            .forEach((item) => {
+                const nominal = Number(item.nominal) || 0;
+                total +=
+                    String(item.mata_uang || "IDR").toUpperCase() === "SAR"
+                        ? nominal * Number(data.kurs_sar || 0)
+                        : nominal;
+            });
+
+        return {
+            key,
+            label,
+            kapasitas,
+            harga: Math.ceil(total / 100000) * 100000,
+        };
+    });
+
     return (
         <AdminLayout>
             <Head title="Buat Alternatif Paket" />
 
-            <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl space-y-4 pb-8">
 
                 {/* HEADER */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 items-center gap-3">
                         <Link
                             href={`/paket/${perencanaan.id}`}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+                            aria-label="Kembali ke perencanaan"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
                         >
-                            <ArrowLeft size={18} />
+                            <ArrowLeft size={16} />
                         </Link>
 
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-xl font-bold tracking-tight text-slate-800">
+                                <h1 className="text-lg font-bold tracking-tight text-slate-900">
                                     Buat Alternatif Paket
                                 </h1>
 
                                 <span
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                                        isOwner
-                                            ? "bg-violet-50 text-violet-700"
-                                            : "bg-blue-50 text-blue-700"
-                                    }`}
+                                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF4FA] px-2.5 py-1 text-[9px] font-bold text-[#17365D]"
                                 >
                                     <ShieldCheck size={12} />
                                     {namaRole}
                                 </span>
                             </div>
 
-                            <p className="mt-1 text-xs text-slate-500">
-                                Susun dan tentukan kombinasi paket perjalanan Umroh.
+                            <p className="mt-1 text-[11px] text-slate-500">
+                                Pilih hotel dan biaya untuk menghitung estimasi harga paket.
                             </p>
                         </div>
                     </div>
                 </div>
 
                 {/* INFORMASI PERENCANAAN */}
-                <section className={sectionClass}>
-                    <SectionHeader
-                        icon={Package}
-                        title="Informasi Perencanaan"
-                        description="Ringkasan data perencanaan yang menjadi dasar penyusunan alternatif."
-                    />
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+                        <div>
+                            <h2 className="text-xs font-bold text-slate-800">
+                                Informasi Perencanaan
+                            </h2>
+                            <p className="mt-0.5 text-[10px] text-slate-400">
+                                Data paket sebagai dasar penyusunan alternatif
+                            </p>
+                        </div>
+                        <span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-500">
+                            {perencanaan.kode_perencanaan || `PKT-${perencanaan.id}`}
+                        </span>
+                    </div>
 
-                    <div className="grid gap-3 p-5 sm:grid-cols-3">
-                        <InfoItem
-                            icon={Package}
-                            label="Nama Perencanaan"
-                            value={perencanaan.nama_perencanaan || "-"}
-                            color="bg-blue-50 text-blue-600"
-                        />
-
-                        <InfoItem
-                            icon={CalendarDays}
-                            label="Tanggal Keberangkatan"
-                            value={perencanaan.tanggal_keberangkatan || "-"}
-                            color="bg-emerald-50 text-emerald-600"
-                        />
-
-                        <InfoItem
-                            icon={Users}
-                            label="Jumlah Jamaah"
-                            value={`${perencanaan.jumlah_jamaah || 0} orang`}
-                            color="bg-violet-50 text-violet-600"
-                        />
+                    <div className="grid gap-3 px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {[
+                            ["Nama Paket", perencanaan.nama_perencanaan || "-"],
+                            [
+                                "Keberangkatan",
+                                tanggal(perencanaan.tanggal_keberangkatan),
+                            ],
+                            [
+                                "Jumlah Jamaah",
+                                `${perencanaan.jumlah_jamaah || 0} Jamaah`,
+                            ],
+                            [
+                                "Penerbangan",
+                                [
+                                    perencanaan.penerbangan?.nama_maskapai,
+                                    perencanaan.penerbangan?.kode_penawaran,
+                                ]
+                                    .filter(Boolean)
+                                    .join(" · ") || "-",
+                            ],
+                        ].map(([label, value]) => (
+                            <div key={label} className="min-w-0">
+                                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                                    {label}
+                                </p>
+                                <p className="mt-1 truncate text-xs font-semibold text-slate-800">
+                                    {value}
+                                </p>
+                            </div>
+                        ))}
                     </div>
                 </section>
 
@@ -479,6 +515,8 @@ export default function Create({
                     </section>
                 ) : (
                     <form onSubmit={handleSubmit} className="space-y-5">
+                        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+                            <div className="space-y-5">
 
                         {/* IDENTITAS ALTERNATIF */}
                         <section className={sectionClass}>
@@ -491,7 +529,7 @@ export default function Create({
                             <div className="grid gap-4 p-5 sm:grid-cols-2">
                                 <div>
                                     <label className={labelClass}>
-                                        Nama Alternatif
+                                        Pilihan Paket
                                     </label>
                                     <select
                                         className={inputClass}
@@ -504,6 +542,9 @@ export default function Create({
                                         <option value="Nyaman">Nyaman</option>
                                         <option value="Premium">Premium</option>
                                     </select>
+                                    <p className="mt-1 text-[10px] text-slate-400">
+                                        Pilih kategori untuk membedakan tingkat fasilitas paket.
+                                    </p>
 
                                     {errors.nama_alternatif && (
                                         <p className="mt-1.5 text-xs text-red-500">
@@ -514,7 +555,7 @@ export default function Create({
 
                                 <div>
                                     <label className={labelClass}>
-                                        Kurs SAR ke Rupiah
+                                        Nilai Tukar SAR
                                     </label>
                                     <div className="relative">
                                         <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
@@ -530,6 +571,9 @@ export default function Create({
                                             }
                                         />
                                     </div>
+                                    <p className="mt-1 text-[10px] text-slate-400">
+                                        Digunakan untuk mengonversi biaya berdenominasi SAR ke Rupiah.
+                                    </p>
 
                                     {errors.kurs_sar && (
                                         <p className="mt-1.5 text-xs text-red-500">
@@ -540,7 +584,7 @@ export default function Create({
 
                                 <div className="sm:col-span-2">
                                     <label className={labelClass}>
-                                        Deskripsi Alternatif
+                                        Catatan Paket
                                         <span className="ml-1 font-normal text-slate-400">
                                             (Opsional)
                                         </span>
@@ -548,7 +592,7 @@ export default function Create({
                                     <textarea
                                         rows="3"
                                         className={inputClass}
-                                        placeholder="Tambahkan keterangan mengenai alternatif paket ini..."
+                                        placeholder="Contoh: Hotel bintang 4, dekat area Masjidil Haram..."
                                         value={data.deskripsi}
                                         onChange={(e) =>
                                             setData("deskripsi", e.target.value)
@@ -564,7 +608,6 @@ export default function Create({
                                 icon={Building2}
                                 title="Hotel yang Digunakan"
                                 description="Pilih penawaran hotel, periode harga, dan jumlah malam untuk setiap lokasi."
-                                color="emerald"
                             />
 
                             <div className="grid gap-4 p-5 lg:grid-cols-2">
@@ -577,31 +620,16 @@ export default function Create({
                                     );
                                     const aktif = periodeTerpilih(index);
 
-                                    const warnaLokasi =
-                                        lokasi === "Makkah"
-                                            ? {
-                                                header: "bg-emerald-50",
-                                                icon: "text-emerald-600",
-                                                badge: "bg-emerald-100 text-emerald-700",
-                                                harga: "border-emerald-100 bg-emerald-50/60",
-                                            }
-                                            : {
-                                                header: "bg-blue-50",
-                                                icon: "text-blue-600",
-                                                badge: "bg-blue-100 text-blue-700",
-                                                harga: "border-blue-100 bg-blue-50/60",
-                                            };
-
                                     return (
                                         <div
                                             key={lokasi}
                                             className="overflow-hidden rounded-2xl border border-slate-200"
                                         >
-                                            <div className={`flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 ${warnaLokasi.header}`}>
+                                            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
                                                 <div className="flex items-center gap-2.5">
                                                     <MapPin
                                                         size={17}
-                                                        className={warnaLokasi.icon}
+                                                        className="text-[#17365D]"
                                                     />
                                                     <div>
                                                         <h3 className="text-sm font-bold text-slate-800">
@@ -613,7 +641,7 @@ export default function Create({
                                                     </div>
                                                 </div>
 
-                                                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${warnaLokasi.badge}`}>
+                                                <span className="rounded-full bg-white px-2.5 py-1 text-[9px] font-bold text-slate-600 ring-1 ring-slate-200">
                                                     {lokasi}
                                                 </span>
                                             </div>
@@ -761,11 +789,11 @@ export default function Create({
                                                 </div>
 
                                                 {aktif && (
-                                                    <div className={`rounded-xl border p-4 ${warnaLokasi.harga}`}>
+                                                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <div>
                                                                 <p className="text-[10px] font-medium text-slate-500">
-                                                                    Harga Quad / Malam
+                                                                            Harga Quad per Malam
                                                                 </p>
                                                                 <p className="mt-1 text-base font-bold text-slate-800">
                                                                     {hotel?.mata_uang || "SAR"}{" "}
@@ -795,9 +823,9 @@ export default function Create({
 
                                                             <div className="flex items-center justify-between text-xs">
                                                                 <span className="text-slate-500">
-                                                                    Estimasi / jamaah
+                                                                    Estimasi Quad / jamaah
                                                                 </span>
-                                                                <span className="font-bold text-blue-700">
+                                                                <span className="font-bold text-[#17365D]">
                                                                     {formatRupiah(
                                                                         (hitungHargaHotel(index) *
                                                                             Number(data.kurs_sar || 0)) /
@@ -827,24 +855,23 @@ export default function Create({
                                 icon={Wallet}
                                 title="Komponen Biaya"
                                 description="Pilih komponen yang digunakan dan sesuaikan nominalnya."
-                                color="violet"
                             />
 
                             <div className="p-5">
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                                        <span className="rounded-lg bg-[#EEF4FA] px-3 py-1.5 text-xs font-bold text-[#17365D]">
                                             {jumlahAktif} Komponen Aktif
                                         </span>
                                         <span className="text-[10px] text-slate-400">
-                                            dari {data.komponen.length} komponen
+                                            dari {data.komponen.length} tersedia
                                         </span>
                                     </div>
 
                                     <button
                                         type="button"
                                         onClick={tambahKomponen}
-                                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                                        className="inline-flex items-center gap-2 rounded-xl bg-[#17365D] px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#244B78]"
                                     >
                                         <Plus size={15} />
                                         Tambah Komponen
@@ -895,7 +922,7 @@ export default function Create({
                                                                         e.target.checked
                                                                     )
                                                                 }
-                                                                className="h-4 w-4 cursor-pointer rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                                                className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#17365D] focus:ring-[#17365D]"
                                                             />
                                                         </td>
 
@@ -925,7 +952,7 @@ export default function Create({
                                                                         {item.nama_komponen}
                                                                     </p>
                                                                     <p className="mt-0.5 text-[10px] text-slate-400">
-                                                                        Komponen default
+                                                                        Biaya bawaan paket
                                                                     </p>
                                                                 </div>
                                                             )}
@@ -933,7 +960,7 @@ export default function Create({
 
                                                         <td className="px-3 py-3">
                                                             <select
-                                                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-xs outline-none focus:border-blue-400 disabled:bg-slate-50"
+                                                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-xs outline-none focus:border-[#17365D] disabled:bg-slate-50"
                                                                 value={item.mata_uang}
                                                                 disabled={!item.dipilih}
                                                                 onChange={(e) =>
@@ -957,7 +984,7 @@ export default function Create({
                                                             <input
                                                                 type="number"
                                                                 min="0"
-                                                                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-blue-400 disabled:bg-slate-50"
+                                                                className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-xs outline-none focus:border-[#17365D] disabled:bg-slate-50"
                                                                 value={item.nominal}
                                                                 disabled={!item.dipilih}
                                                                 onChange={(e) =>
@@ -1013,9 +1040,7 @@ export default function Create({
                                         className="mt-0.5 shrink-0 text-slate-400"
                                     />
                                     <p className="text-[10px] leading-relaxed text-slate-500">
-                                        Komponen yang dicentang akan dimasukkan
-                                        ke perhitungan alternatif. Komponen yang
-                                        tidak dicentang tidak akan dihitung.
+                                        Centang biaya yang ingin dimasukkan ke harga paket. Nilai SAR akan dikonversi ke Rupiah menggunakan nilai tukar di bagian Identitas Alternatif.
                                     </p>
                                 </div>
 
@@ -1027,27 +1052,118 @@ export default function Create({
                             </div>
                         </section>
 
-                        {/* TOMBOL SIMPAN */}
-                        <div className="sticky bottom-0 z-10 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-                            <div className="mx-auto flex max-w-6xl flex-col-reverse justify-between gap-3 sm:flex-row">
-                                <Link
-                                    href={`/paket/${perencanaan.id}`}
-                                    className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-                                >
-                                    Batal
-                                </Link>
-
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                    <Save size={16} />
-                                    {processing
-                                        ? "Menyimpan..."
-                                        : "Simpan Alternatif"}
-                                </button>
                             </div>
+
+                            <aside className="lg:sticky lg:top-5">
+                                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                    <div className="bg-[#17365D] p-4 text-white">
+                                        <div className="flex items-center justify-between">
+                                            <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                                                Ringkasan Harga
+                                            </p>
+                                            <Wallet size={17} className="text-amber-300" />
+                                        </div>
+                                        <p className="mt-1 text-[10px] text-slate-300">
+                                            Perkiraan harga jual untuk setiap tipe kamar.
+                                        </p>
+                                    </div>
+
+                                    <div className="space-y-3 p-4">
+                                        <div>
+                                            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                                Paket Induk
+                                            </p>
+                                            <p className="mt-1 text-sm font-bold text-slate-800">
+                                                {perencanaan.nama_perencanaan || "-"}
+                                            </p>
+                                            <p className="mt-1 text-[10px] text-slate-500">
+                                                {perencanaan.kode_perencanaan ||
+                                                    `PKT-${perencanaan.id}`}
+                                                {" · "}
+                                                {tanggal(
+                                                    perencanaan.tanggal_keberangkatan
+                                                )}
+                                                {" · "}
+                                                {formatAngka(
+                                                    perencanaan.jumlah_jamaah
+                                                )}{" "}
+                                                jamaah
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+                                            <span className="text-slate-500">Penerbangan</span>
+                                            <span className="text-right font-semibold text-slate-700">
+                                                {perencanaan.penerbangan?.nama_maskapai || "-"}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                            <span className="text-slate-500">Tiket / jamaah</span>
+                                            <span className="font-semibold text-slate-700">
+                                                {formatRupiah(perencanaan.penerbangan?.harga_tiket)}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-2 border-t border-slate-100 pt-3">
+                                            {hargaJualRingkas.map((item) => (
+                                                <div
+                                                    key={item.key}
+                                                    className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2.5 ${
+                                                        item.key === "quad"
+                                                            ? "border-[#17365D]/20 bg-[#EEF4FA]"
+                                                            : "border-slate-200 bg-white"
+                                                    }`}
+                                                >
+                                                    <div>
+                                                        <span className="block text-xs font-semibold text-slate-700">
+                                                            {item.label}
+                                                        </span>
+                                                        <span className="text-[9px] text-slate-400">
+                                                            {item.kapasitas} orang / kamar
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-right text-xs font-bold text-[#17365D]">
+                                                        {formatRupiah(item.harga)}
+                                                        <span className="block text-[9px] font-normal text-slate-400">
+                                                            per jamaah
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="rounded-lg bg-slate-50 px-3 py-2 text-[10px] text-slate-500">
+                                            Harga sudah termasuk tiket, hotel, dan{" "}
+                                            {jumlahAktif} komponen biaya. Kurs SAR: Rp{" "}
+                                            {formatAngka(data.kurs_sar)}.
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="hidden w-full items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#244B78] disabled:cursor-not-allowed disabled:opacity-60 lg:inline-flex"
+                                        >
+                                            <Save size={15} />
+                                            {processing
+                                                ? "Menyimpan..."
+                                                : "Simpan Alternatif"}
+                                        </button>
+                                        <Link
+                                            href={`/paket/${perencanaan.id}`}
+                                            className="hidden w-full items-center justify-center rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 lg:inline-flex"
+                                        >
+                                            Batal
+                                        </Link>
+                                    </div>
+                                </section>
+                            </aside>
+                        </div>
+
+                        <div className="sticky bottom-0 z-10 border-t border-slate-200 bg-white/95 py-3 backdrop-blur lg:hidden">
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#17365D] px-6 py-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#244B78] disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                <Save size={16} />
+                                {processing ? "Menyimpan..." : "Simpan Alternatif"}
+                            </button>
                         </div>
                     </form>
                 )}

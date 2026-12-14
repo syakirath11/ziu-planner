@@ -1,223 +1,173 @@
-
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
-    Plus,
-    Trash2,
-    Save,
+    ArrowLeft,
+    FileText,
     Hotel,
+    Plus,
+    Save,
     Star,
-    CalendarDays,
-    BedDouble,
-    Clock,
+    Trash2,
 } from 'lucide-react';
 
-const urutkanPeriode = (periode) => {
-    return [...periode].sort((a, b) => {
-        const tanggalA = a.mulai || '9999-12-31';
-        const tanggalB = b.mulai || '9999-12-31';
-
-        return tanggalA.localeCompare(tanggalB);
-    });
-};
+const inputClass =
+    'h-10 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 text-sm text-slate-700 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10';
+const labelClass = 'mb-1.5 block text-[11px] font-medium text-slate-700';
+const periodeKosong = () => ({
+    mulai: '',
+    akhir: '',
+    double: '',
+    triple: '',
+    quad: '',
+});
+const urutkanPeriode = (periods) =>
+    [...periods].sort((a, b) =>
+        String(a.mulai || '9999-12-31').localeCompare(
+            String(b.mulai || '9999-12-31')
+        )
+    );
 
 export default function Edit({ hotel }) {
-    const { data, setData, put, transform, processing, errors } = useForm({
+    const { data, setData, post, transform, processing, errors } = useForm({
         nama_hotel: hotel.nama_hotel ?? hotel.hotel?.nama_hotel ?? '',
         nama_vendor: hotel.nama_vendor ?? hotel.vendor?.nama_vendor ?? '',
         lokasi_hotel: hotel.lokasi_hotel ?? hotel.hotel?.lokasi_hotel ?? '',
         bintang: hotel.hotel?.bintang ?? hotel.bintang ?? '',
         tanggal_penawaran: hotel.tanggal_penawaran
-            ? String(hotel.tanggal_penawaran).substring(0, 10)
+            ? String(hotel.tanggal_penawaran).slice(0, 10)
             : '',
         mata_uang: hotel.mata_uang ?? 'SAR',
-
         data_periode_harga:
             Array.isArray(hotel.data_periode_harga) &&
-                hotel.data_periode_harga.length > 0
+            hotel.data_periode_harga.length > 0
                 ? urutkanPeriode(
-                    hotel.data_periode_harga.map((periode) => ({
-                        mulai: periode.mulai ?? '',
-                        akhir: periode.akhir ?? '',
-                        double: periode.double ?? '',
-                        triple: periode.triple ?? '',
-                        quad: periode.quad ?? '',
-                    }))
-                )
-                : [
-                    {
-                        mulai: '',
-                        akhir: '',
-                        double: '',
-                        triple: '',
-                        quad: '',
-                    },
-                ],
-
-        berlaku_sampai: hotel.berlaku_sampai
-            ? String(hotel.berlaku_sampai).substring(0, 10)
-            : '',
+                      hotel.data_periode_harga.map((period) => ({
+                          mulai: period.mulai ?? '',
+                          akhir: period.akhir ?? '',
+                          double: period.double ?? '',
+                          triple: period.triple ?? '',
+                          quad: period.quad ?? '',
+                      }))
+                  )
+                : [periodeKosong()],
         status_penawaran: hotel.status_penawaran ?? 'aktif',
+        file_penawaran: null,
     });
 
-    const inputClass =
-        'w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-600 focus:ring-2 focus:ring-sky-100';
-
-    const labelClass =
-        'mb-1.5 block text-sm font-medium text-slate-700';
-
-    const tambahPeriode = () => {
-        setData('data_periode_harga', [
-            {
-                mulai: '',
-                akhir: '',
-                double: '',
-                triple: '',
-                quad: '',
-            },
-            ...data.data_periode_harga,
-        ]);
-    };
-
-    const hapusPeriode = (index) => {
-        if (data.data_periode_harga.length === 1) {
-            alert('Minimal harus ada satu periode harga.');
-            return;
-        }
-
-        setData(
-            'data_periode_harga',
-            data.data_periode_harga.filter((_, i) => i !== index)
-        );
-    };
-
-    const ubahPeriode = (index, field, value) => {
-        const periodeBaru = [...data.data_periode_harga];
-
-        periodeBaru[index] = {
-            ...periodeBaru[index],
-            [field]: value,
-        };
-
-        // Tidak mengurutkan saat input diedit agar posisi periode tetap.
-        setData('data_periode_harga', periodeBaru);
-    };
-
-    const submit = (e) => {
-        e.preventDefault();
-
-        transform((formData) => ({
-            ...formData,
-            data_periode_harga: urutkanPeriode(
-                formData.data_periode_harga
-            ),
-        }));
-
-        put(`/penawaran-hotel/${hotel.id}`, {
-            preserveScroll: true,
-        });
-    };
+    const fileUrl = hotel.file_penawaran
+        ? `/storage/${String(hotel.file_penawaran)
+              .split('/')
+              .map((part) => encodeURIComponent(part))
+              .join('/')}`
+        : null;
+    const fileName = hotel.file_penawaran
+        ? String(hotel.file_penawaran).split('/').pop()
+        : '';
 
     const errorText = (field) =>
         errors[field] ? (
-            <p className="mt-1.5 text-xs text-rose-600">
-                {errors[field]}
-            </p>
+            <p className="mt-1 text-[10px] text-rose-600">{errors[field]}</p>
         ) : null;
 
-    const errorPeriode = (index, field) => {
-        const message = errors[`data_periode_harga.${index}.${field}`];
+    const ubahPeriode = (index, field, value) => {
+        const next = [...data.data_periode_harga];
+        next[index] = { ...next[index], [field]: value };
+        setData('data_periode_harga', next);
+    };
 
-        return message ? (
-            <p className="mt-1 text-xs text-rose-600">{message}</p>
-        ) : null;
+    const submit = (event) => {
+        event.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            _method: 'put',
+            data_periode_harga: urutkanPeriode(formData.data_periode_harga),
+        }));
+        post(`/penawaran-hotel/${hotel.id}`, { preserveScroll: true });
     };
 
     return (
         <AdminLayout title="Edit Penawaran Hotel">
             <Head title="Edit Penawaran Hotel" />
-
-            <div className="min-h-screen bg-slate-50/70">
-                <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-
-                    {/* HEADER */}
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-                            Ubah Penawaran Hotel
-                        </h1>
-                        <p className="mt-1 text-sm text-slate-500">
-                            {hotel.hotel?.nama_hotel || hotel.nama_hotel}
-                        </p>
-                    </div>
-
-                    <form onSubmit={submit} className="space-y-5">
-
-                        {/* INFORMASI HOTEL */}
-                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                            <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-sky-50 text-sky-800">
-                                    <Hotel size={18} />
-                                </div>
-
-                                <div>
-                                    <h2 className="text-sm font-semibold text-slate-900">
-                                        Informasi Hotel
-                                    </h2>
-                                </div>
+            <div className="mx-auto max-w-7xl space-y-4 pb-8">
+                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:p-5">
+                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
+                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+                            <Link
+                                href={`/penawaran-hotel/${hotel.id}`}
+                                aria-label="Kembali ke detail penawaran"
+                                className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                            >
+                                <ArrowLeft size={14} />
+                                Kembali
+                            </Link>
+                            <span className="hidden h-10 w-px bg-white/15 sm:block" />
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
+                                <Hotel size={21} />
+                            </span>
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                    Data Akomodasi
+                                </p>
+                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                    Edit Penawaran Hotel
+                                </h1>
+                                <p className="mt-1 text-xs text-white/70">
+                                    Perbarui informasi hotel, vendor, dan tarif kamar.
+                                </p>
                             </div>
+                        </div>
+                    </header>
 
-                            <div className="grid grid-cols-1 gap-x-5 gap-y-4 p-5 sm:grid-cols-2">
-
-                                {/* NAMA HOTEL */}
+                    <form onSubmit={submit} className="space-y-4">
+                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                            <h2 className="mb-4 text-sm font-bold text-slate-900">
+                                1. Hotel &amp; Detail Penawaran
+                            </h2>
+                            <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
                                 <div>
-                                    <label className={labelClass}>
-                                        Nama Hotel <span className="text-rose-500">*</span>
+                                    <label className={labelClass} htmlFor="nama_hotel">
+                                        Nama Hotel
                                     </label>
                                     <input
-                                        type="text"
+                                        id="nama_hotel"
                                         value={data.nama_hotel}
-                                        onChange={(e) =>
-                                            setData('nama_hotel', e.target.value)
+                                        onChange={(event) =>
+                                            setData('nama_hotel', event.target.value)
                                         }
                                         className={inputClass}
-                                        placeholder="Masukkan nama hotel"
                                         required
                                     />
                                     {errorText('nama_hotel')}
                                 </div>
-
-                                {/* NAMA VENDOR */}
                                 <div>
-                                    <label className={labelClass}>
-                                        Nama Vendor <span className="text-rose-500">*</span>
+                                    <label className={labelClass} htmlFor="nama_vendor">
+                                        Nama Vendor
                                     </label>
                                     <input
-                                        type="text"
+                                        id="nama_vendor"
                                         value={data.nama_vendor}
-                                        onChange={(e) =>
-                                            setData('nama_vendor', e.target.value)
+                                        onChange={(event) =>
+                                            setData('nama_vendor', event.target.value)
                                         }
                                         className={inputClass}
-                                        placeholder="Masukkan nama vendor"
                                         required
                                     />
                                     {errorText('nama_vendor')}
                                 </div>
-
-                                {/* LOKASI */}
                                 <div>
-                                    <label className={labelClass}>
-                                        Lokasi Hotel <span className="text-rose-500">*</span>
+                                    <label className={labelClass} htmlFor="lokasi_hotel">
+                                        Lokasi Hotel
                                     </label>
                                     <select
+                                        id="lokasi_hotel"
                                         value={data.lokasi_hotel}
-                                        onChange={(e) =>
-                                            setData('lokasi_hotel', e.target.value)
+                                        onChange={(event) =>
+                                            setData('lokasi_hotel', event.target.value)
                                         }
                                         className={inputClass}
                                         required
                                     >
-                                        <option value="">Pilih lokasi hotel</option>
+                                        <option value="">Pilih Lokasi Hotel</option>
                                         <option value="Makkah">Makkah</option>
                                         <option value="Madinah">Madinah</option>
                                         <option value="Transit Domestik">
@@ -226,330 +176,274 @@ export default function Edit({ hotel }) {
                                     </select>
                                     {errorText('lokasi_hotel')}
                                 </div>
-
-                                {/* RATING */}
                                 <div>
-                                    <label className={labelClass}>
-                                        Rating Hotel
-                                    </label>
-
-                                    <div className="flex min-h-[42px] items-center gap-3 rounded-xl border border-slate-200 px-3">
-                                        <div className="flex items-center gap-0.5">
-                                            {[1, 2, 3, 4, 5].map((bintang) => (
-                                                <button
-                                                    key={bintang}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setData('bintang', bintang)
+                                    <label className={labelClass}>Rating Hotel</label>
+                                    <div className="flex h-[34px] items-center gap-1 rounded-md border border-slate-200 px-2">
+                                        {[1, 2, 3, 4, 5].map((star) => (
+                                            <button
+                                                key={star}
+                                                type="button"
+                                                aria-label={`${star} bintang`}
+                                                onClick={() => setData('bintang', star)}
+                                            >
+                                                <Star
+                                                    size={16}
+                                                    className={
+                                                        Number(data.bintang) >= star
+                                                            ? 'fill-amber-400 text-amber-400'
+                                                            : 'text-slate-300'
                                                     }
-                                                    className="rounded p-0.5 transition hover:scale-110"
-                                                    title={`${bintang} bintang`}
-                                                >
-                                                    <Star
-                                                        size={20}
-                                                        className={
-                                                            Number(data.bintang) >= bintang
-                                                                ? 'fill-amber-400 text-amber-400'
-                                                                : 'text-slate-300'
-                                                        }
-                                                    />
-                                                </button>
-                                            ))}
-                                        </div>
-
-                                        <span className="border-l border-slate-200 pl-3 text-xs font-semibold text-slate-600">
+                                                />
+                                            </button>
+                                        ))}
+                                        <span className="ml-2 text-[10px] text-slate-500">
                                             {data.bintang
-                                                ? `${data.bintang} Bintang`
-                                                : 'Belum dipilih'}
+                                                ? `Bintang ${data.bintang}`
+                                                : 'Pilih rating'}
                                         </span>
                                     </div>
                                     {errorText('bintang')}
                                 </div>
-
-                                {/* TANGGAL PENAWARAN */}
                                 <div>
-                                    <label className={labelClass}>
-                                        Tanggal Penawaran <span className="text-rose-500">*</span>
+                                    <label className={labelClass} htmlFor="tanggal_penawaran">
+                                        Tanggal Penawaran
                                     </label>
-                                    <div className="relative">
-                                        <CalendarDays
-                                            size={15}
-                                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                        />
-                                        <input
-                                            type="date"
-                                            value={data.tanggal_penawaran}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'tanggal_penawaran',
-                                                    e.target.value
-                                                )
-                                            }
-                                            className={`${inputClass} pl-9`}
-                                            required
-                                        />
-                                    </div>
+                                    <input
+                                        id="tanggal_penawaran"
+                                        type="date"
+                                        value={data.tanggal_penawaran}
+                                        onChange={(event) =>
+                                            setData('tanggal_penawaran', event.target.value)
+                                        }
+                                        className={inputClass}
+                                        required
+                                    />
                                     {errorText('tanggal_penawaran')}
                                 </div>
-
-                                {/* BERLAKU SAMPAI */}
                                 <div>
-                                    <label className={labelClass}>
-                                        Berlaku Sampai
-                                    </label>
-                                    <div className="relative">
-                                        <Clock
-                                            size={15}
-                                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                        />
-                                        <input
-                                            type="date"
-                                            value={data.berlaku_sampai}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'berlaku_sampai',
-                                                    e.target.value
-                                                )
-                                            }
-                                            className={`${inputClass} pl-9`}
-                                        />
-                                    </div>
-                                    {errorText('berlaku_sampai')}
-                                </div>
-
-                                {/* MATA UANG */}
-                                <div>
-                                    <label className={labelClass}>
+                                    <label className={labelClass} htmlFor="mata_uang">
                                         Mata Uang
                                     </label>
                                     <select
+                                        id="mata_uang"
                                         value={data.mata_uang}
-                                        onChange={(e) =>
-                                            setData('mata_uang', e.target.value)
+                                        onChange={(event) =>
+                                            setData('mata_uang', event.target.value)
+                                        }
+                                        className={inputClass}
+                                        required
+                                    >
+                                        <option value="SAR">SAR (Saudi Riyal)</option>
+                                        <option value="IDR">IDR (Rupiah)</option>
+                                    </select>
+                                    {errorText('mata_uang')}
+                                </div>
+                                <div>
+                                    <label className={labelClass} htmlFor="status_penawaran">
+                                        Status
+                                    </label>
+                                    <select
+                                        id="status_penawaran"
+                                        value={data.status_penawaran}
+                                        onChange={(event) =>
+                                            setData('status_penawaran', event.target.value)
                                         }
                                         className={inputClass}
                                     >
-                                        <option value="SAR">SAR - Riyal Saudi</option>
-                                        <option value="IDR">IDR - Rupiah</option>
+                                        <option value="aktif">Aktif</option>
+                                        <option value="tidak_aktif">Tidak Aktif</option>
+                                        <option value="kedaluwarsa">Kedaluwarsa</option>
                                     </select>
-                                    {errorText('mata_uang')}
+                                    {errorText('status_penawaran')}
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className={labelClass} htmlFor="file_penawaran">
+                                        Upload File Penawaran (PDF)
+                                    </label>
+                                    <div className="flex min-h-[54px] items-center gap-3 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2">
+                                        <FileText size={17} className="shrink-0 text-[#17365D]" />
+                                        <div className="min-w-0 flex-1">
+                                            {data.file_penawaran?.name ? (
+                                                <p className="truncate text-[11px] font-medium text-slate-700">
+                                                    {data.file_penawaran.name}
+                                                </p>
+                                            ) : fileUrl ? (
+                                                <a
+                                                    href={fileUrl}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="block truncate text-[11px] font-medium text-blue-700 hover:underline"
+                                                >
+                                                    {fileName}
+                                                </a>
+                                            ) : (
+                                                <p className="truncate text-[11px] font-medium text-slate-700">
+                                                    {data.file_penawaran?.name ||
+                                                        'Pilih file penawaran'}
+                                                </p>
+                                            )}
+                                            <p className="text-[10px] text-slate-500">
+                                                Format PDF, maksimal 30 MB
+                                            </p>
+                                        </div>
+                                        <input
+                                            id="file_penawaran"
+                                            type="file"
+                                            accept=".pdf"
+                                            onChange={(event) =>
+                                                setData(
+                                                    'file_penawaran',
+                                                    event.target.files?.[0] ?? null
+                                                )
+                                            }
+                                            className="max-w-[130px] text-[10px] text-slate-600 file:rounded-md file:border-0 file:bg-white file:px-2 file:py-1 file:text-[10px] file:font-semibold file:text-slate-700"
+                                        />
+                                    </div>
+                                    {errorText('file_penawaran')}
                                 </div>
                             </div>
                         </section>
 
-                        {/* PERIODE DAN HARGA KAMAR */}
-                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                            <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                                        <BedDouble size={18} />
-                                    </div>
-
-                                    <div>
-                                        <h2 className="text-sm font-bold text-[#17365D]">
-                                            Periode dan Harga Kamar
-                                        </h2>
-                                        <p className="mt-0.5 text-xs text-slate-400">
-                                            Harga kamar berdasarkan periode menginap.
-                                        </p>
-                                    </div>
+                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900">
+                                        2. Periode Harga ({data.mata_uang} / Malam)
+                                    </h2>
+                                    <p className="mt-1 text-[10px] text-slate-500">
+                                        Tambahkan rentang tanggal dan tarif kamar per malam.
+                                    </p>
                                 </div>
-
                                 <button
                                     type="button"
-                                    onClick={tambahPeriode}
-                                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#1E3A5F]/20 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-[#1E3A5F] transition hover:bg-blue-100"
+                                    onClick={() =>
+                                        setData('data_periode_harga', [
+                                            ...data.data_periode_harga,
+                                            periodeKosong(),
+                                        ])
+                                    }
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-700 transition hover:bg-slate-50"
                                 >
-                                    <Plus size={15} />
+                                    <Plus size={13} />
                                     Tambah Periode
                                 </button>
                             </div>
 
-                            <div className="space-y-3 p-4 sm:p-5">
-                                {data.data_periode_harga.map((periode, index) => (
-                                    <div
-                                        key={index}
-                                        className="overflow-hidden rounded-xl border border-slate-200 bg-white"
-                                    >
-                                        {/* HEADER PERIODE */}
-                                        <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
-                                            <div className="flex items-center gap-2">
-                                                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#17365D] text-[10px] font-bold text-white">
-                                                    {String(index + 1).padStart(2, '0')}
-                                                </span>
-                                                <h3 className="text-xs font-bold text-[#17365D]">
-                                                    Periode Harga {index + 1}
-                                                </h3>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => hapusPeriode(index)}
-                                                className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-rose-500 transition hover:bg-rose-50 hover:text-rose-700"
-                                            >
-                                                <Trash2 size={14} />
-                                                Hapus
-                                            </button>
-                                        </div>
-
-                                        <div className="space-y-4 p-4">
-
-                                            {/* TANGGAL PERIODE */}
-                                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                <div>
-                                                    <label className={labelClass}>
-                                                        Tanggal Mulai
-                                                    </label>
+                            <div className="overflow-x-auto rounded-md border border-slate-200">
+                                <table className="w-full min-w-[690px] text-left">
+                                    <thead className="bg-slate-100 text-[10px] font-medium text-slate-600">
+                                        <tr>
+                                            <th className="px-2.5 py-2">Tanggal Mulai</th>
+                                            <th className="px-2.5 py-2">Tanggal Selesai</th>
+                                            <th className="px-2.5 py-2">Quad ({data.mata_uang})</th>
+                                            <th className="px-2.5 py-2">Triple ({data.mata_uang})</th>
+                                            <th className="px-2.5 py-2">Double ({data.mata_uang})</th>
+                                            <th className="px-2.5 py-2 text-center">Hapus</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100">
+                                        {data.data_periode_harga.map((period, index) => (
+                                            <tr key={index}>
+                                                <td className="p-1.5">
                                                     <input
                                                         type="date"
-                                                        value={periode.mulai}
-                                                        onChange={(e) =>
-                                                            ubahPeriode(
-                                                                index,
-                                                                'mulai',
-                                                                e.target.value
-                                                            )
+                                                        value={period.mulai}
+                                                        onChange={(event) =>
+                                                            ubahPeriode(index, 'mulai', event.target.value)
                                                         }
                                                         className={inputClass}
                                                         required
                                                     />
-                                                    {errorPeriode(index, 'mulai')}
-                                                </div>
-
-                                                <div>
-                                                    <label className={labelClass}>
-                                                        Tanggal Akhir
-                                                    </label>
+                                                    {errors[`data_periode_harga.${index}.mulai`] && (
+                                                        <p className="mt-1 text-[9px] text-rose-600">
+                                                            {errors[`data_periode_harga.${index}.mulai`]}
+                                                        </p>
+                                                    )}
+                                                </td>
+                                                <td className="p-1.5">
                                                     <input
                                                         type="date"
-                                                        value={periode.akhir}
-                                                        onChange={(e) =>
-                                                            ubahPeriode(
-                                                                index,
-                                                                'akhir',
-                                                                e.target.value
-                                                            )
+                                                        value={period.akhir}
+                                                        onChange={(event) =>
+                                                            ubahPeriode(index, 'akhir', event.target.value)
                                                         }
                                                         className={inputClass}
                                                         required
                                                     />
-                                                    {errorPeriode(index, 'akhir')}
-                                                </div>
-                                            </div>
-
-                                            {/* HARGA KAMAR */}
-                                            <div className="border-t border-slate-100 pt-4">
-                                                <div className="mb-3 flex items-center justify-between">
-                                                    <p className="text-xs font-bold text-[#17365D]">
-                                                        Harga Kamar per Malam
-                                                    </p>
-                                                    <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
-                                                        {data.mata_uang}
-                                                    </span>
-                                                </div>
-
-                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                                    {[
-                                                        ['double', 'Double'],
-                                                        ['triple', 'Triple'],
-                                                        ['quad', 'Quad'],
-                                                    ].map(([field, title]) => (
-                                                        <div key={field}>
-                                                            <label className={labelClass}>
-                                                                {title}
-                                                            </label>
-
-                                                            <div className="relative">
-                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
-                                                                    {data.mata_uang}
-                                                                </span>
-
-                                                                <input
-                                                                    type="number"
-                                                                    min="0"
-                                                                    step="any"
-                                                                    value={periode[field]}
-                                                                    onChange={(e) =>
-                                                                        ubahPeriode(
-                                                                            index,
-                                                                            field,
-                                                                            e.target.value
-                                                                        )
-                                                                    }
-                                                                    className={`${inputClass} pl-14 font-semibold tabular-nums`}
-                                                                    placeholder="0"
-                                                                    required
-                                                                />
-                                                            </div>
-                                                            {errorPeriode(index, field)}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                {errors.data_periode_harga && (
-                                    <p className="text-xs text-rose-600">
-                                        {errors.data_periode_harga}
-                                    </p>
-                                )}
+                                                    {errors[`data_periode_harga.${index}.akhir`] && (
+                                                        <p className="mt-1 text-[9px] text-rose-600">
+                                                            {errors[`data_periode_harga.${index}.akhir`]}
+                                                        </p>
+                                                    )}
+                                                </td>
+                                                {['quad', 'triple', 'double'].map((field) => (
+                                                    <td key={field} className="p-1.5">
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            step="any"
+                                                            value={period[field]}
+                                                            onChange={(event) =>
+                                                                ubahPeriode(index, field, event.target.value)
+                                                            }
+                                                            className={inputClass}
+                                                            placeholder="0"
+                                                            required
+                                                        />
+                                                        {errors[`data_periode_harga.${index}.${field}`] && (
+                                                            <p className="mt-1 text-[9px] text-rose-600">
+                                                                {errors[`data_periode_harga.${index}.${field}`]}
+                                                            </p>
+                                                        )}
+                                                    </td>
+                                                ))}
+                                                <td className="p-1.5 text-center">
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Hapus periode ${index + 1}`}
+                                                        disabled={data.data_periode_harga.length === 1}
+                                                        onClick={() =>
+                                                            setData(
+                                                                'data_periode_harga',
+                                                                data.data_periode_harga.filter(
+                                                                    (_, periodIndex) => periodIndex !== index
+                                                                )
+                                                            )
+                                                        }
+                                                        className="rounded p-1.5 text-rose-600 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
+                            {errors.data_periode_harga && (
+                                <p className="mt-2 text-[10px] text-rose-600">
+                                    {errors.data_periode_harga}
+                                </p>
+                            )}
                         </section>
 
-                        {/* STATUS PENAWARAN */}
-                        <section className="rounded-lg border border-slate-200 bg-white p-5">
-                            <div className="mb-4">
-                                <h2 className="text-sm font-semibold text-slate-900">
-                                    Status Penawaran
-                                </h2>
-                            </div>
-
-                            <div className="max-w-sm">
-                                <label className={labelClass}>
-                                    Status
-                                </label>
-                                <select
-                                    value={data.status_penawaran}
-                                    onChange={(e) =>
-                                        setData(
-                                            'status_penawaran',
-                                            e.target.value
-                                        )
-                                    }
-                                    className={inputClass}
-                                >
-                                    <option value="aktif">Aktif</option>
-                                    <option value="tidak_aktif">Tidak Aktif</option>
-                                    <option value="kedaluwarsa">Kedaluwarsa</option>
-                                </select>
-                                {errorText('status_penawaran')}
-                            </div>
-                        </section>
-
-                        {/* TOMBOL AKSI */}
-                        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+                        <div className="flex justify-end gap-2 pb-4">
                             <Link
                                 href={`/penawaran-hotel/${hotel.id}`}
-                                className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+                                className="rounded-md border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
                             >
                                 Batal
                             </Link>
-
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="inline-flex items-center gap-2 rounded-md bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-60"
                             >
-                                <Save size={16} />
-                                {processing
-                                    ? 'Menyimpan...'
-                                    : 'Simpan Perubahan'}
+                                <Save size={14} />
+                                {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                             </button>
                         </div>
                     </form>
-                </div>
             </div>
         </AdminLayout>
     );

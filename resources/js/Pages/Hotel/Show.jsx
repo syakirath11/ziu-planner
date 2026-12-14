@@ -1,328 +1,365 @@
+import { useMemo, useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Pencil,
-    MapPin,
-    Building2,
-    CalendarDays,
     Clock,
-    BedDouble,
+    Download,
     FileText,
+    Hotel,
+    MapPin,
+    Pencil,
+    Star,
 } from 'lucide-react';
 
-export default function Show({ hotel, daftarPenawaran = [] }) {
+const FIELD_LABELS = {
+    nama_vendor: 'Vendor',
+    nama_hotel: 'Hotel',
+    lokasi_hotel: 'Lokasi hotel',
+    bintang: 'Rating hotel',
+    tanggal_penawaran: 'Tanggal penawaran',
+    mata_uang: 'Mata uang',
+    data_periode_harga: 'Periode dan harga',
+    status_penawaran: 'Status',
+};
+
+const formatTanggal = (value) => {
+    if (!value) return '-';
+    const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+    return Number.isNaN(date.getTime())
+        ? '-'
+        : date.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+          });
+};
+
+const formatWaktu = (value) => {
+    if (!value) return '-';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+        ? '-'
+        : date.toLocaleString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+          });
+};
+
+const formatHarga = (price) => {
+    if (price === null || price === undefined || price === '') return '-';
+    const number = Number(price);
+    return Number.isFinite(number)
+        ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(number)
+        : '-';
+};
+
+export default function Show({ hotel }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === 'admin';
+    const [activeTab, setActiveTab] = useState('periode');
+    const name = hotel?.hotel?.nama_hotel || hotel?.nama_hotel || '-';
+    const location = hotel?.hotel?.lokasi_hotel || hotel?.lokasi_hotel || '-';
+    const vendor = hotel?.vendor || {};
+    const vendorName = vendor.nama_vendor || hotel?.nama_vendor || '-';
+    const stars = Math.min(
+        5,
+        Math.max(0, Number(hotel?.hotel?.bintang ?? hotel?.bintang) || 0)
+    );
+    const status = String(hotel?.status_penawaran || '').toLowerCase();
+    const statusLabel =
+        status === 'tidak_aktif' || status === 'tidak aktif'
+            ? 'Tidak Aktif'
+            : status
+                ? status.charAt(0).toUpperCase() + status.slice(1)
+                : 'Belum ditentukan';
+    const statusClass =
+        status === 'aktif'
+            ? 'bg-emerald-100 text-emerald-800'
+            : status === 'kedaluwarsa'
+                ? 'bg-rose-100 text-rose-700'
+                : 'bg-slate-100 text-slate-600';
+    const currency = hotel?.mata_uang || 'SAR';
+    const fileUrl = hotel?.file_penawaran
+        ? `/storage/${String(hotel.file_penawaran)
+              .split('/')
+              .map((part) => encodeURIComponent(part))
+              .join('/')}`
+        : null;
 
-    const formatTanggal = (tanggal) => {
-        if (!tanggal) return '-';
+    const periods = useMemo(
+        () =>
+            Array.isArray(hotel?.data_periode_harga)
+                ? [...hotel.data_periode_harga].sort((a, b) =>
+                      String(a.mulai || '').slice(0, 10).localeCompare(
+                          String(b.mulai || '').slice(0, 10)
+                      )
+                  )
+                : [],
+        [hotel?.data_periode_harga]
+    );
+    const history = useMemo(
+        () =>
+            Array.isArray(hotel?.riwayat)
+                ? [...hotel.riwayat].sort((a, b) =>
+                      String(b.created_at || '').localeCompare(
+                          String(a.created_at || '')
+                      )
+                  )
+                : [],
+        [hotel?.riwayat]
+    );
 
-        const date = new Date(`${String(tanggal).slice(0, 10)}T00:00:00`);
-
-        if (Number.isNaN(date.getTime())) return '-';
-
-        return date.toLocaleDateString('id-ID', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-        });
-    };
-
-    const formatHarga = (harga) => {
-        if (harga === null || harga === undefined || harga === '') {
-            return '-';
-        }
-
-        return new Intl.NumberFormat('id-ID', {
-            maximumFractionDigits: 2,
-        }).format(Number(harga));
-    };
-
-    const namaHotel = hotel.hotel?.nama_hotel || hotel.nama_hotel || '-';
-    const lokasiHotel = hotel.hotel?.lokasi_hotel || hotel.lokasi_hotel || '-';
-
-    const statusStyle = (status) => {
-        switch (String(status || '').toLowerCase()) {
-            case 'aktif':
-                return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
-
-            case 'kedaluwarsa':
-                return 'bg-rose-50 text-rose-700 ring-rose-200';
-
-            case 'tidak_aktif':
-            case 'tidak aktif':
-                return 'bg-slate-100 text-slate-600 ring-slate-200';
-
-            default:
-                return 'bg-slate-100 text-slate-600 ring-slate-200';
-        }
+    const changedFields = (entry) => {
+        const before = entry?.data_sebelumnya || {};
+        const after = entry?.data_perubahan || {};
+        return Object.keys(FIELD_LABELS).filter(
+            (field) => JSON.stringify(before[field]) !== JSON.stringify(after[field])
+        );
     };
 
     return (
         <AdminLayout title="Detail Penawaran Hotel">
-            <Head title="Detail Penawaran Hotel" />
-
-            <div>
-                <div className="mx-auto max-w-7xl space-y-3 pb-8">
-
-                    {/* HEADER */}
-                    <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white">
-                    <Link
-                        href="/penawaran-hotel"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
-                    >
-                        <ArrowLeft size={14} />
-                        Daftar penawaran
-                    </Link>
-
-                    <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                            <h1 className="text-lg font-bold sm:text-xl">
-                                {namaHotel}
-                            </h1>
-                            <p className="mt-1 text-xs text-slate-300">
-                                {lokasiHotel}
-                            </p>
+            <Head title={`Detail ${name}`} />
+            <div className="space-y-4 pb-8">
+                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:px-5">
+                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
+                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-3">
+                                <Link
+                                    href="/penawaran-hotel"
+                                    aria-label="Kembali ke daftar penawaran hotel"
+                                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                                >
+                                    <ArrowLeft size={16} />
+                                </Link>
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
+                                    <Hotel size={21} />
+                                </span>
+                                <div>
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                        Data Akomodasi
+                                    </p>
+                                    <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                        Detail Penawaran Hotel
+                                    </h1>
+                                    <p className="mt-1 text-xs text-white/70">
+                                        Rincian hotel, vendor, dan tarif kamar.
+                                    </p>
+                                </div>
+                            </div>
+                            {isAdmin && (
+                                <Link
+                                    href={`/penawaran-hotel/${hotel.id}/edit`}
+                                    className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-accent px-3.5 text-xs font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md sm:self-auto"
+                                >
+                                    <Pencil size={14} />
+                                    Edit Penawaran
+                                </Link>
+                            )}
                         </div>
-                    </div>
-                </header>
+                    </header>
 
-                    {/* PENAWARAN VENDOR */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between gap-3">
+                    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h2 className="text-xl font-bold text-slate-900">
+                                        {name}
+                                    </h2>
+                                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusClass}`}>
+                                        {statusLabel}
+                                    </span>
+                                </div>
+                                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-slate-500">
+                                    <span className="inline-flex items-center gap-1">
+                                        <MapPin size={11} />
+                                        {location}
+                                    </span>
+                                    {stars > 0 && (
+                                        <>
+                                            <span>•</span>
+                                            <span className="inline-flex items-center gap-1">
+                                                <Star
+                                                    size={11}
+                                                    className="fill-amber-400 text-amber-400"
+                                                />
+                                                Bintang {stars}
+                                            </span>
+                                        </>
+                                    )}
+                                    <span>•</span>
+                                    <span>Mata Uang: {currency}</span>
+                                </p>
+                            </div>
+
+                            {fileUrl ? (
+                                <a
+                                    href={fileUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-[#17365D] transition hover:bg-blue-100"
+                                >
+                                    <FileText size={13} />
+                                    Lihat File Penawaran (PDF)
+                                    <Download size={12} />
+                                </a>
+                            ) : (
+                                <span className="inline-flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2.5 text-xs text-slate-500">
+                                    <FileText size={13} />
+                                    File penawaran belum tersedia
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
                             <div>
-                                <h2 className="text-base font-bold text-[#17365D]">
-                                    Penawaran dari Vendor
-                                </h2>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    Perbandingan harga kamar dari setiap vendor.
+                                <p className="text-[11px] text-slate-500">Vendor</p>
+                                <p className="mt-1 text-xs font-semibold text-slate-800">
+                                    {vendorName}
+                                </p>
+                                {vendor.nama_kontak && (
+                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                        PIC: {vendor.nama_kontak}
+                                    </p>
+                                )}
+                            </div>
+                            <div>
+                                <p className="text-[11px] text-slate-500">Telepon Vendor</p>
+                                {vendor.nomor_telepon ? (
+                                    <a
+                                        href={`tel:${vendor.nomor_telepon}`}
+                                        className="mt-1 block text-xs font-semibold text-slate-800 hover:text-blue-700"
+                                    >
+                                        {vendor.nomor_telepon}
+                                    </a>
+                                ) : (
+                                    <p className="mt-1 text-xs font-semibold text-slate-800">
+                                        -
+                                    </p>
+                                )}
+                            </div>
+                            <div>
+                                <p className="text-[11px] text-slate-500">
+                                    Tanggal Penawaran
+                                </p>
+                                <p className="mt-1 text-xs font-semibold text-slate-800">
+                                    {formatTanggal(hotel?.tanggal_penawaran)}
                                 </p>
                             </div>
+                        </div>
+                    </section>
 
-                            <span className="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-[#1E3A5F]">
-                                {daftarPenawaran.length} Penawaran
-                            </span>
+                    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                        <div className="flex gap-5 border-b border-slate-200 px-4 sm:px-5">
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('periode')}
+                                className={`border-b-2 px-1 py-3 text-[10px] font-semibold transition ${
+                                    activeTab === 'periode'
+                                        ? 'border-[#17365D] text-[#17365D]'
+                                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                                }`}
+                            >
+                                Periode Harga
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('riwayat')}
+                                className={`border-b-2 px-1 py-3 text-[10px] font-semibold transition ${
+                                    activeTab === 'riwayat'
+                                        ? 'border-[#17365D] text-[#17365D]'
+                                        : 'border-transparent text-slate-500 hover:text-slate-800'
+                                }`}
+                            >
+                                Riwayat Perubahan
+                            </button>
                         </div>
 
-                        {daftarPenawaran.length === 0 ? (
-                            <div className="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center">
-                                <Building2
-                                    size={26}
-                                    className="mx-auto mb-2 text-slate-300"
-                                />
-                                <p className="text-sm text-slate-500">
-                                    Belum ada penawaran vendor.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-                                {daftarPenawaran.map((item) => {
-                                    const periodeHarga = Array.isArray(item.data_periode_harga)
-                                        ? [...item.data_periode_harga].sort((a, b) => {
-                                            return String(a.mulai || '').slice(0, 10).localeCompare(
-                                                String(b.mulai || '').slice(0, 10)
-                                            );
-                                        })
-                                        : [];
-
-                                    const namaVendor =
-                                        item.vendor?.nama_vendor ||
-                                        item.nama_vendor ||
-                                        '-';
-
-                                    return (
-                                        <div
-                                            key={item.id}
-                                            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-                                        >
-                                            {/* IDENTITAS VENDOR */}
-                                            <div className="p-5">
-                                                <div className="flex items-center justify-between gap-3">
-                                                    <div className="flex min-w-0 items-center gap-3">
-                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#17365D] text-white">
-                                                            <Building2 size={18} />
-                                                        </div>
-
-                                                        <div className="min-w-0">
-                                                            <h3 className="truncate text-sm font-bold text-[#17365D]">
-                                                                {namaVendor}
-                                                            </h3>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex shrink-0 items-center gap-2">
-                                                        <span
-                                                            className={`rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ring-1 ring-inset ${statusStyle(item.status_penawaran)}`}
-                                                        >
-                                                            {item.status_penawaran?.replaceAll('_', ' ') || '-'}
-                                                        </span>
-
-                                                        {isAdmin && (
-                                                            <Link
-                                                                href={`/penawaran-hotel/${item.id}/edit`}
-                                                                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                        {activeTab === 'periode' ? (
+                            periods.length ? (
+                                <div className="overflow-x-auto p-3 sm:p-4">
+                                    <table className="w-full min-w-[560px] text-left">
+                                        <thead className="bg-slate-100 text-[9px] font-medium text-slate-600">
+                                            <tr>
+                                                <th className="px-2.5 py-2">Periode</th>
+                                                <th className="px-2.5 py-2">Quad / Malam</th>
+                                                <th className="px-2.5 py-2">Triple / Malam</th>
+                                                <th className="px-2.5 py-2">Double / Malam</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 text-[10px]">
+                                            {periods.map((period, index) => (
+                                                <tr key={`${period.mulai}-${index}`}>
+                                                    <td className="whitespace-nowrap px-2.5 py-2.5 text-slate-700">
+                                                        {formatTanggal(period.mulai)} – {formatTanggal(period.akhir)}
+                                                    </td>
+                                                    {[period.quad, period.triple, period.double].map(
+                                                        (price, priceIndex) => (
+                                                            <td
+                                                                key={priceIndex}
+                                                                className="whitespace-nowrap px-2.5 py-2.5 font-semibold text-slate-800"
                                                             >
-                                                                <Pencil size={13} />
-                                                                Edit
-                                                            </Link>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* TANGGAL PENAWARAN */}
-                                                <div className="mt-5 grid grid-cols-2 gap-5 border-t border-slate-100 pt-4">
-                                                    <div>
-                                                        <div className="mb-1.5 flex items-center gap-1.5 text-slate-400">
-                                                            <CalendarDays size={13} />
-                                                            <span className="text-[10px] font-medium">
-                                                                Tanggal Penawaran
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-xs font-semibold text-slate-700">
-                                                            {formatTanggal(item.tanggal_penawaran)}
-                                                        </p>
-                                                    </div>
-
-                                                    <div>
-                                                        <div className="mb-1.5 flex items-center gap-1.5 text-slate-400">
-                                                            <Clock size={13} />
-                                                            <span className="text-[10px] font-medium">
-                                                                Berlaku Sampai
-                                                            </span>
-                                                        </div>
-                                                        <p className="text-xs font-semibold text-slate-700">
-                                                            {formatTanggal(item.berlaku_sampai)}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
+                                                                {currency} {formatHarga(price)}
+                                                            </td>
+                                                        )
+                                                    )}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <p className="px-5 py-10 text-center text-xs text-slate-500">
+                                    Belum ada periode harga.
+                                </p>
+                            )
+                        ) : history.length ? (
+                            <div className="divide-y divide-slate-100">
+                                {history.map((entry) => {
+                                    const fields = changedFields(entry);
+                                    return (
+                                        <article
+                                            key={entry.id}
+                                            className="flex items-start gap-3 px-4 py-4 sm:px-5"
+                                        >
+                                            <div className="mt-0.5 rounded-full bg-blue-50 p-2 text-[#17365D]">
+                                                <Clock size={13} />
                                             </div>
-
-                                            {/* HARGA KAMAR */}
-                                            <div className="border-t border-slate-100">
-                                                <div className="flex items-center justify-between px-5 py-3.5">
-                                                    <div className="flex items-center gap-2">
-                                                        <BedDouble
-                                                            size={16}
-                                                            className="text-amber-600"
-                                                        />
-                                                        <h4 className="text-xs font-bold text-[#17365D]">
-                                                            Harga Kamar
-                                                        </h4>
-                                                    </div>
-
-                                                    <span className="rounded-md bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-500">
-                                                        {periodeHarga.length} Periode
-                                                    </span>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <p className="text-[10px] font-semibold text-slate-800">
+                                                        {entry.jenis_perubahan ||
+                                                            'Perubahan penawaran'}
+                                                    </p>
+                                                    <time className="text-[9px] text-slate-500">
+                                                        {formatWaktu(entry.created_at)}
+                                                    </time>
                                                 </div>
-
-                                                {periodeHarga.length === 0 ? (
-                                                    <div className="border-t border-slate-100 px-4 py-8 text-center">
-                                                        <p className="text-xs text-slate-500">
-                                                            Belum ada data periode harga.
-                                                        </p>
-                                                    </div>
-                                                ) : (
-                                                    <div className="border-t border-slate-100 px-4 pb-4">
-                                                        <div className="overflow-x-auto">
-                                                            <table className="w-full min-w-[420px] table-fixed text-xs">
-                                                                <colgroup>
-                                                                    <col style={{ width: '34%' }} />
-                                                                    <col style={{ width: '22%' }} />
-                                                                    <col style={{ width: '22%' }} />
-                                                                    <col style={{ width: '22%' }} />
-                                                                </colgroup>
-
-                                                                <thead>
-                                                                    <tr className="text-slate-400">
-                                                                        <th className="px-2 py-3 text-left text-[10px] font-semibold uppercase tracking-wide">
-                                                                            Periode
-                                                                        </th>
-                                                                        <th className="px-1 py-3 text-center text-[10px] font-semibold uppercase tracking-wide">
-                                                                            Double
-                                                                        </th>
-                                                                        <th className="px-1 py-3 text-center text-[10px] font-semibold uppercase tracking-wide">
-                                                                            Triple
-                                                                        </th>
-                                                                        <th className="px-2 py-3 text-center text-[10px] font-semibold uppercase tracking-wide">
-                                                                            Quad
-                                                                        </th>
-                                                                    </tr>
-                                                                </thead>
-
-                                                                <tbody className="divide-y divide-slate-100">
-                                                                    {periodeHarga.map((periode, periodeIndex) => (
-                                                                        <tr
-                                                                            key={periodeIndex}
-                                                                            className="transition hover:bg-slate-50"
-                                                                        >
-
-                                                                            <td className="px-2 py-3 align-middle">
-                                                                                <div className="flex flex-wrap items-center gap-1 whitespace-nowrap">
-                                                                                    <span className="text-[11px] font-semibold text-slate-700">
-                                                                                        {formatTanggal(periode.mulai)}
-                                                                                    </span>
-                                                                                    <span className="text-[10px] text-slate-400">
-                                                                                        s.d.
-                                                                                    </span>
-                                                                                    <span className="text-[11px] font-semibold text-slate-700">
-                                                                                        {formatTanggal(periode.akhir)}
-                                                                                    </span>
-                                                                                </div>
-                                                                            </td>
-
-
-                                                                            {[
-                                                                                periode.double,
-                                                                                periode.triple,
-                                                                                periode.quad,
-                                                                            ].map((harga, hargaIndex) => (
-                                                                                <td
-                                                                                    key={hargaIndex}
-                                                                                    className="px-1 py-3 text-center align-middle"
-                                                                                >
-                                                                                    <span className="text-[9px] font-medium text-slate-400">
-                                                                                        {item.mata_uang || 'SAR'}
-                                                                                    </span>
-                                                                                    <p className="mt-0.5 whitespace-nowrap text-xs font-bold tabular-nums text-[#17365D]">
-                                                                                        {formatHarga(harga)}
-                                                                                    </p>
-                                                                                </td>
-                                                                            ))}
-                                                                        </tr>
-                                                                    ))}
-                                                                </tbody>
-                                                            </table>
-                                                        </div>
-                                                    </div>
-                                                )}
+                                                <p className="mt-1 text-[9px] text-slate-500">
+                                                    {fields.length
+                                                        ? `Data diperbarui: ${fields
+                                                              .map((field) => FIELD_LABELS[field])
+                                                              .join(', ')}`
+                                                        : 'Dokumen penawaran diperbarui.'}
+                                                </p>
                                             </div>
-                                        </div>
+                                        </article>
                                     );
                                 })}
                             </div>
+                        ) : (
+                            <div className="px-5 py-10 text-center">
+                                <Clock size={20} className="mx-auto text-slate-300" />
+                                <p className="mt-2 text-xs font-medium text-slate-700">
+                                    Belum ada riwayat perubahan.
+                                </p>
+                            </div>
                         )}
                     </section>
-
-                    {/* CATATAN HOTEL */}
-                    {hotel.catatan && (
-                        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                            <div className="mb-2 flex items-center gap-2">
-                                <FileText size={17} className="text-slate-400" />
-
-                                <h2 className="text-sm font-bold text-[#17365D]">
-                                    Catatan Penawaran
-                                </h2>
-                            </div>
-
-                            <p className="whitespace-pre-line text-sm leading-6 text-slate-600">
-                                {hotel.catatan}
-                            </p>
-                        </section>
-                    )}
-
-                </div>
             </div>
         </AdminLayout>
     );

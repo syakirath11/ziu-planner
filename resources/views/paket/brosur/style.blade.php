@@ -17,7 +17,8 @@
     }
 
     body {
-        padding: 28px;
+        padding: 28px 0;
+        overflow-x: hidden;
         background: #E9EDF2;
     }
 
@@ -142,6 +143,96 @@
     .content > .cta          { grid-area: cta; }
     .content > .closing      { grid-area: clo; }
 
+    .hotel-grid,
+    .promo-elements {
+        grid-column: 1 / -1;
+    }
+
+    .hotel-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .hotel-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 14px;
+        border: 1px solid #DCE3EA;
+        border-radius: 9px;
+        background: #F7F9FB;
+    }
+
+    .hotel-label,
+    .promo-label {
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .hotel-card strong {
+        overflow: hidden;
+        color: var(--ziu-navy);
+        font-size: 13px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .hotel-detail {
+        color: var(--ziu-muted);
+        font-size: 10px;
+    }
+
+    .promo-elements {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .promo-item {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 150px;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px 12px;
+        border: 1px solid #DCE3EA;
+        border-radius: 8px;
+        background: #F7F9FB;
+        overflow-wrap: anywhere;
+    }
+
+    .promo-item strong {
+        color: var(--ziu-navy);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .promo-diskon,
+    .promo-promo {
+        border-color: #D5A447;
+        background: #FFF8E8;
+    }
+
+    .promo-gratis,
+    .promo-bonus {
+        border-color: #B7D8C8;
+        background: #EFF8F3;
+    }
+
+    .promo-tagline {
+        border-color: #C8D6E4;
+        background: #EEF4FA;
+    }
+
+    .promo-informasi {
+        border-color: #DCE3EA;
+        background: #F7F9FB;
+    }
+
     .section-title {
         margin: 0 0 14px;
         font-size: 19px;
@@ -221,6 +312,7 @@
             margin: 0 !important;
             width: 1080px !important;
             height: 1350px !important;
+            transform: none !important;
             box-shadow: none !important;
             page-break-after: avoid;
             break-after: avoid;

@@ -2,6 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect } from 'react';
 import AdminLayout from "../../Layouts/AdminLayout";
+import { ArrowLeft, Plane } from 'lucide-react';
 
 const EMPTY_SEGMENT = {
     jenis_perjalanan: 'pergi',
@@ -14,7 +15,7 @@ const EMPTY_SEGMENT = {
 };
 
 const inputClass =
-    'w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#7892B5] focus:ring-4 focus:ring-[#7892B5]/10 disabled:bg-slate-100';
+    'w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#163A66] focus:bg-white focus:ring-4 focus:ring-[#163A66]/10 disabled:bg-slate-100';
 
 const zonaBandara = {
     PLM: 420, CGK: 420, HLP: 420, SUB: 420,
@@ -127,7 +128,6 @@ export default function Edit({ penawaran }) {
 
     const { data, setData, put, processing, errors } = useForm({
         nama_maskapai: penawaran.nama_maskapai ?? '',
-        kode_penawaran: penawaran.kode_penawaran ?? '',
         tanggal_keberangkatan: formatDateInput(penawaran.tanggal_keberangkatan),
         tanggal_kepulangan: formatDateInput(penawaran.tanggal_kepulangan),
         durasi_hari: penawaran.durasi_hari ?? '',
@@ -227,23 +227,42 @@ export default function Edit({ penawaran }) {
             <Head title="Edit Penawaran Penerbangan" />
 
             <AdminLayout title="Edit Penawaran Penerbangan">
-                <div className="mx-auto max-w-7xl space-y-5">
-
-                    {/* HEADER */}
-                    <div>
+                <div className="mx-auto max-w-7xl space-y-4 pb-8">
+                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:p-5">
+                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
+                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
                         <Link
                             href="/penawaran-penerbangan"
-                            className="text-xs font-medium text-slate-500 transition hover:text-[#1E3A5F]"
+                            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85 transition hover:bg-white/[0.14] hover:text-white"
                         >
-                            ← Kembali ke Penawaran Penerbangan
+                            <ArrowLeft size={14} />
+                            Kembali
                         </Link>
-                    </div>
+                        <span className="hidden h-10 w-px bg-white/15 sm:block" />
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
+                                <Plane size={21} />
+                            </span>
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                    Data Penerbangan
+                                </p>
+                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                    Edit Penawaran Penerbangan
+                                </h1>
+                                <p className="mt-1 text-xs text-white/70">
+                                    Perbarui informasi maskapai dan jadwal perjalanan.
+                                </p>
+                            </div>
+                        </div>
+                        </div>
+                    </header>
 
                     {/* ERROR */}
                     {errorList.length > 0 && (
                         <div
                             role="alert"
-                            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700"
+                            className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 shadow-sm"
                         >
                             <p className="mb-2 font-semibold">
                                 Periksa kembali data berikut:
@@ -259,17 +278,17 @@ export default function Edit({ penawaran }) {
                         </div>
                     )}
 
-                    <form onSubmit={submit} className="space-y-5">
+                    <form onSubmit={submit} className="space-y-4">
 
                         {/* INFORMASI PENAWARAN */}
-                        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
                             <SectionHeader
                                 number="01"
                                 title="Informasi Penawaran"
                                 description="Informasi utama dari penawaran maskapai."
                             />
 
-                            <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid gap-4 p-4 sm:grid-cols-2">
                                 <InputField
                                     label="Nama Maskapai"
                                     value={data.nama_maskapai}
@@ -277,14 +296,6 @@ export default function Edit({ penawaran }) {
                                     error={errors.nama_maskapai}
                                     placeholder="Contoh: Garuda Indonesia"
                                     required
-                                />
-
-                                <InputField
-                                    label="Kode Penawaran"
-                                    value={data.kode_penawaran}
-                                    onChange={(value) => setData('kode_penawaran', value)}
-                                    error={errors.kode_penawaran}
-                                    placeholder="Contoh: GA-UMR-001"
                                 />
 
                                 <InputField
@@ -366,7 +377,7 @@ export default function Edit({ penawaran }) {
                                     <FieldError message={errors.status_dp} />
                                 </div>
 
-                                <div className="sm:col-span-2 lg:col-span-3">
+                                <div className="sm:col-span-2">
                                     <FieldLabel label="Catatan" />
                                     <textarea
                                         value={data.catatan}
@@ -384,7 +395,7 @@ export default function Edit({ penawaran }) {
                         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 
                             {/* PERJALANAN PERGI */}
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
                                 <SectionHeader
                                     number="02"
                                     title="Penerbangan Pergi"
@@ -393,7 +404,7 @@ export default function Edit({ penawaran }) {
                                         <button
                                             type="button"
                                             onClick={() => tambahSegmen('pergi')}
-                                            className="rounded-lg bg-[#1E3A5F] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#172D49]"
+                                            className="rounded-lg bg-[var(--banner,#10243A)] px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
                                         >
                                             + Tambah Transit
                                         </button>
@@ -418,7 +429,7 @@ export default function Edit({ penawaran }) {
                             </section>
 
                             {/* PERJALANAN PULANG */}
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
                                 <SectionHeader
                                     number="03"
                                     title="Penerbangan Pulang"
@@ -427,7 +438,7 @@ export default function Edit({ penawaran }) {
                                         <button
                                             type="button"
                                             onClick={() => tambahSegmen('pulang')}
-                                            className="rounded-lg bg-[#1E3A5F] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#172D49]"
+                                            className="rounded-lg bg-[var(--banner,#10243A)] px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
                                         >
                                             + Tambah Transit
                                         </button>
@@ -453,10 +464,10 @@ export default function Edit({ penawaran }) {
                         </div>
 
                         {/* TOMBOL SIMPAN */}
-                        <div className="flex flex-col-reverse gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:justify-end">
+                        <div className="flex flex-col-reverse gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:justify-end">
                             <Link
                                 href="/penawaran-penerbangan"
-                                className="rounded-lg border border-slate-200 px-5 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                                className="rounded-lg border border-slate-200 px-5 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
                             >
                                 Batal
                             </Link>
@@ -464,7 +475,7 @@ export default function Edit({ penawaran }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="rounded-lg bg-[#1E3A5F] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#172D49] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-lg bg-[var(--banner,#10243A)] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                             >
                                 {processing ? 'Menyimpan perubahan...' : 'Simpan Perubahan'}
                             </button>
@@ -482,15 +493,15 @@ function SegmentCard({ segment, index, total, errors, onChange, onDelete }) {
     const waktuTerbang = hitungWaktuTerbang(segment);
 
     return (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
             <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#EAF1F8] text-[10px] font-bold text-[#1E3A5F]">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--banner,#10243A)] text-[10px] font-bold text-white shadow-sm">
                         {String(index + 1).padStart(2, '0')}
                     </span>
 
                     <div>
-                        <p className="text-xs font-bold text-[#17365D]">
+                        <p className="text-xs font-bold text-slate-800">
                             Segmen {index + 1}
                         </p>
                         <p className="text-[10px] text-slate-400">
@@ -561,17 +572,17 @@ function SegmentCard({ segment, index, total, errors, onChange, onDelete }) {
                 />
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-[#D8E3EF] bg-[#EAF1F8] px-3 py-2">
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                 <div>
-                    <p className="text-[10px] font-medium text-[#7892B5]">
+                    <p className="text-[10px] font-medium text-slate-500">
                         Estimasi Waktu Terbang
                     </p>
-                    <p className="mt-0.5 text-xs font-bold text-[#1E3A5F]">
+                    <p className="mt-0.5 text-xs font-bold text-[var(--banner,#10243A)]">
                         {waktuTerbang}
                     </p>
                 </div>
 
-                <span className="text-lg text-[#1E3A5F]">✈</span>
+                <span className="text-lg text-[var(--banner,#10243A)]">✈</span>
             </div>
         </div>
     );
@@ -579,14 +590,14 @@ function SegmentCard({ segment, index, total, errors, onChange, onDelete }) {
 
 function SectionHeader({ number, title, description, action }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
             <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF1F8] text-[10px] font-bold text-[#1E3A5F]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-container text-[10px] font-bold text-admin-primary shadow-sm">
                     {number}
                 </span>
 
                 <div>
-                    <h2 className="text-sm font-bold text-[#17365D]">
+                    <h2 className="text-sm font-bold text-slate-800">
                         {title}
                     </h2>
                     <p className="mt-0.5 text-[10px] text-slate-400">

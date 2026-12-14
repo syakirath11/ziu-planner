@@ -129,6 +129,12 @@
             }
         }
 
+        $promoFinal = array_values(array_filter(
+            (array) ($elemenPromosi ?? []),
+            fn ($item) => is_array($item)
+                && trim((string) ($item['teks'] ?? '')) !== ''
+        ));
+
         /* ---------- CATATAN DAN KONTAK ---------- */
 
         $jenisKhusus = ($jenis ?? 'reguler') === 'khusus';
@@ -147,8 +153,8 @@
            Ganti nilainya dengan asset('images/brosur/namafile.jpg')
            kalau sudah punya foto sendiri. */
 
-        $fotoKaabah = 'https://images.unsplash.com/photo-1580418827493-f2b22c0a76cb?auto=format&fit=crop&w=1600&q=85';
-        $fotoNabawi = 'https://images.unsplash.com/photo-1605976528013-638e49b6599f?auto=format&fit=crop&w=1200&q=85';
+        $fotoKaabah = asset('images/makkah-login.jpg');
+        $fotoNabawi = asset('images/galeri/makkah-jamaah.jpg');
 
         $gambarDesain = [
             'minimalis' => ['hero' => $fotoKaabah, 'foto1' => $fotoKaabah, 'foto2' => $fotoNabawi, 'pos' => 'center 40%'],
@@ -169,6 +175,55 @@
     {{-- CSS UTAMA DAN CSS DESAIN --}}
     @include('paket.brosur.style')
     @include('paket.brosur.' . $desain)
+    @php
+        $warnaUtamaBrosur = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($warnaUtama ?? ''))
+            ? $warnaUtama
+            : null;
+        $warnaAksenBrosur = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($warnaAksen ?? ''))
+            ? $warnaAksen
+            : null;
+    @endphp
+    @if ($warnaUtamaBrosur && $warnaAksenBrosur)
+        <style>
+            #brosur {
+                --brosur-utama: {{ $warnaUtamaBrosur }};
+                --brosur-aksen: {{ $warnaAksenBrosur }};
+            }
+            #brosur.d-minimalis .brand,
+            #brosur.d-minimalis .quick b,
+            #brosur.d-minimalis .section-title,
+            #brosur.d-minimalis .hero h1,
+            #brosur.d-editorial .brand,
+            #brosur.d-editorial .quick b,
+            #brosur.d-editorial .section-title,
+            #brosur.d-editorial .hero h1 {
+                color: var(--brosur-utama) !important;
+            }
+            #brosur.d-luxury .section-title,
+            #brosur.d-luxury .brand,
+            #brosur.d-luxury .price-heading,
+            #brosur.d-luxury .price small,
+            #brosur.d-luxury .quick small,
+            #brosur.d-luxury .hotel-label,
+            #brosur.d-luxury .promo-label {
+                color: var(--brosur-aksen) !important;
+            }
+            #brosur .price-panel {
+                background: var(--brosur-utama) !important;
+            }
+            #brosur .price-heading,
+            #brosur .price small {
+                color: var(--brosur-aksen) !important;
+            }
+            #brosur .ribbon-brosur,
+            #brosur .cta {
+                background: var(--brosur-aksen) !important;
+            }
+            #brosur .footer {
+                border-color: var(--brosur-aksen) !important;
+            }
+        </style>
+    @endif
 
     {{-- MODE PRATINJAU (dipakai kartu di halaman Paket Umroh): tanpa toolbar & tanpa margin --}}
     @if (request()->boolean('preview'))
@@ -250,6 +305,43 @@
                 <div class="quick"><small>Keberangkatan</small><b>{{ $tanggalBerangkatFinal }}</b></div>
                 <div class="quick"><small>Durasi perjalanan</small><b>{{ $jumlahHariFinal ? $jumlahHariFinal . ' Hari' : '-' }}</b></div>
                 <div class="quick"><small>Maskapai</small><b>{{ $maskapaiFinal ?: '-' }}</b></div>
+
+                @if (count($hotelBrosur ?? []))
+                    <div class="hotel-grid">
+                        @foreach ($hotelBrosur as $hotel)
+                            <div class="hotel-card">
+                                <span class="hotel-label">
+                                    {{ strtoupper($hotel['lokasi'] ?? 'Hotel') }}
+                                    @if (!empty($hotel['jumlah_malam']))
+                                        · {{ $hotel['jumlah_malam'] }} MALAM
+                                    @endif
+                                </span>
+                                <strong>{{ $hotel['nama_hotel'] ?? '-' }}</strong>
+                                <span class="hotel-detail">
+                                    @if (!empty($hotel['bintang']))
+                                        Bintang {{ $hotel['bintang'] }} ·
+                                    @endif
+                                    Akomodasi perjalanan umroh
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if (count($promoFinal))
+                    <div class="promo-elements">
+                        @foreach ($promoFinal as $promo)
+                            @php
+                                $jenisPromo = strtolower(trim((string) ($promo['jenis'] ?? 'promo')));
+                                $classPromo = preg_replace('/[^a-z0-9-]+/', '-', $jenisPromo);
+                            @endphp
+                            <div class="promo-item promo-{{ $classPromo }}">
+                                <span class="promo-label">{{ strtoupper($jenisPromo) }}</span>
+                                <strong>{{ $promo['teks'] }}</strong>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
             <div class="blk blk-include">
@@ -266,7 +358,6 @@
             <div class="blk blk-exclude">
                 <h2 class="section-title">Tidak termasuk</h2>
                 <div class="exclude-box">
-                    <div class="exclude-title">BIAYA DI LUAR PAKET</div>
                     <div class="exclude-grid">
                         @foreach ($excludeFinal as $item)
                             @if (trim((string) $item) !== '')
@@ -360,6 +451,26 @@
                 })
             );
         }
+
+        @if (!request()->boolean('preview'))
+            function sesuaikanPratinjauBrosur() {
+                const brosur = document.getElementById('brosur');
+                const lebarAsli = brosur.offsetWidth;
+                const tinggiAsli = brosur.offsetHeight;
+                const lebarTersedia = document.documentElement.clientWidth;
+                const skala = Math.min(1, Math.max(0.1, (lebarTersedia - 24) / lebarAsli));
+                const geserX = skala < 1
+                    ? Math.max(0, (lebarTersedia - lebarAsli * skala) / 2)
+                    : 0;
+
+                brosur.style.transformOrigin = 'top left';
+                brosur.style.transform = `translateX(${geserX}px) scale(${skala})`;
+                brosur.style.marginBottom = `${tinggiAsli * (skala - 1)}px`;
+            }
+
+            window.addEventListener('resize', sesuaikanPratinjauBrosur);
+            sesuaikanPratinjauBrosur();
+        @endif
 
         async function unduhPng() {
             const tombol = document.querySelector('.toolbar button');

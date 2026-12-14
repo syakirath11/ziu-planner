@@ -408,7 +408,6 @@ class PenawaranPenerbanganController extends Controller
             // Perbarui data utama.
             $penawaran->update([
                 'nama_maskapai' => $data['nama_maskapai'],
-                'kode_penawaran' => $data['kode_penawaran'] ?? null,
 
                 'tanggal_keberangkatan' => $data['tanggal_keberangkatan'],
                 'tanggal_kepulangan' => $data['tanggal_kepulangan'],

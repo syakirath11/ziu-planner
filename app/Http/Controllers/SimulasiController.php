@@ -98,7 +98,11 @@ class SimulasiController extends Controller
             $alt->detailHotel->toArray(),
             $alt->detailKomponen->toArray(),
             (float) ($alt->kurs_sar ?: 4900),
-            (float) ($p->penerbangan->harga_tiket ?? 0),
+            (float) (
+                $alt->harga_tiket
+                ?? $p->penerbangan?->harga_tiket
+                ?? 0
+            ),
             (int) ($p->jumlah_jamaah ?? 0)
         );
     }
@@ -257,7 +261,11 @@ class SimulasiController extends Controller
             'deskripsi' => $d->deskripsi,
             'status_persetujuan' => $d->status_persetujuan,
             'kurs_sar' => (float) ($d->kurs_sar ?: 4900),
-            'harga_tiket' => (float) ($p->penerbangan->harga_tiket ?? 0),
+            'harga_tiket' => (float) (
+                $d->harga_tiket
+                ?? $p->penerbangan?->harga_tiket
+                ?? 0
+            ),
 
             'hotel' => $d->detailHotel->map(fn ($h) => [
                 'id' => $h->id,
@@ -629,7 +637,11 @@ class SimulasiController extends Controller
         }
 
         // Tiket
-        $tiketAwal = (float) ($p->penerbangan?->harga_tiket ?? 0);
+        $tiketAwal = (float) (
+            $alt->harga_tiket
+            ?? $p->penerbangan?->harga_tiket
+            ?? 0
+        );
         if ($tiketAwal != $hasil['tiket']) {
             $daftar[] = [
                 'jenis' => 'tiket',
@@ -1016,8 +1028,18 @@ class SimulasiController extends Controller
     {
         $validated = $request->validate([
             'tema_brosur' => 'nullable|in:' . implode(',', self::TEMA),
+            'warna_brosur' => 'nullable|in:navy,zamzam,emas,teal,mono',
             'elemen_promosi' => 'nullable|string|max:8000',
         ]);
+
+        $paletWarna = [
+            'navy' => ['utama' => '#17365D', 'aksen' => '#D5A447'],
+            'zamzam' => ['utama' => '#0F684F', 'aksen' => '#D5A447'],
+            'emas' => ['utama' => '#8A6335', 'aksen' => '#E5BD70'],
+            'teal' => ['utama' => '#087E8B', 'aksen' => '#63D2D1'],
+            'mono' => ['utama' => '#292D32', 'aksen' => '#8B9299'],
+        ];
+        $warna = $paletWarna[$validated['warna_brosur'] ?? 'navy'];
 
         $perencanaan = PerencanaanPaket::with('penerbangan')->findOrFail($id);
         $data = $this->cariAlternatif($id, $alternatif);
@@ -1038,6 +1060,8 @@ class SimulasiController extends Controller
             'reguler',
             [
                 'tema_brosur' => $validated['tema_brosur'] ?? 'minimalis',
+                'warna_utama' => $warna['utama'],
+                'warna_aksen' => $warna['aksen'],
                 'elemen_promosi' => $this->bacaPromosiKatalog($validated['elemen_promosi'] ?? null),
             ]
         );

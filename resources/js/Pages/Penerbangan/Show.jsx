@@ -1,6 +1,7 @@
 
 import { Head, Link, usePage } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
+import { ArrowLeft, Plane, PlaneLanding, PlaneTakeoff } from "lucide-react";
 
 // ==========================================
 // DATA BULAN
@@ -297,105 +298,100 @@ export default function Show({ penawaran }) {
         <>
             <Head title="Detail Penawaran Penerbangan" />
 
-            <div className="space-y-4">
-
-                {/* HEADER */}
-                <div
-                    className={`rounded-xl px-5 py-5 text-white shadow-sm sm:px-6 ${tema.header}`}
-                >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-white/60">
-                                Manajemen Penerbangan
-                            </div>
-
-                            <h1 className="text-2xl font-bold tracking-tight">
-                                Detail Penawaran
-                            </h1>
-
-                            <p className="mt-1 text-sm text-white/75">
-                                Informasi penawaran dan jadwal penerbangan maskapai.
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
+            <div className="space-y-4 pb-8">
+                <header className={`relative overflow-hidden rounded-2xl ${tema.header} px-4 py-4 text-white shadow-md sm:px-5`}>
+                    <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
+                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
                             <Link
                                 href="/penawaran-penerbangan"
-                                className="rounded-lg border border-white/30 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+                                aria-label="Kembali ke daftar penawaran"
+                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-white/85 transition hover:bg-white/[0.14] hover:text-white"
                             >
-                                ← Kembali
+                                <ArrowLeft size={16} />
                             </Link>
-
-                            {isAdmin && (
-                                <Link
-                                    href={`/penawaran-penerbangan/${penawaran.id}/edit`}
-                                    className="rounded-lg bg-white px-3 py-2 text-xs font-semibold text-[#17365D] transition hover:bg-slate-100"
-                                >
-                                    Edit Penawaran
-                                </Link>
-                            )}
+                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
+                                <Plane size={21} />
+                            </span>
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                    Data Penerbangan
+                                </p>
+                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                    Detail Penawaran Penerbangan
+                                </h1>
+                                <p className="mt-1 text-xs text-white/70">
+                                    Rincian harga, jadwal, dan rute maskapai.
+                                </p>
+                            </div>
                         </div>
+
+                        {isAdmin && (
+                            <Link
+                                href={`/penawaran-penerbangan/${penawaran.id}/edit`}
+                                className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-accent px-3.5 text-xs font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md sm:self-auto"
+                            >
+                                Edit Penawaran
+                            </Link>
+                        )}
                     </div>
-                </div>
+                </header>
 
                 {/* INFORMASI PENAWARAN */}
-                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                        <div>
-                            <h2 className={`text-sm font-bold ${tema.primary}`}>
-                                Informasi Penawaran
-                            </h2>
-
-                            <p className="mt-0.5 text-[11px] text-slate-400">
-                                Data utama penawaran maskapai
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                    <div className="flex flex-col gap-3 border-b border-slate-100 bg-gradient-to-r from-white to-slate-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tema.soft} ${tema.primary}`}>
+                                    <Plane size={18} />
+                                </span>
+                                <h2 className="text-base font-bold text-slate-900">
+                                    {penawaran.nama_maskapai || "Nama Maskapai"}
+                                </h2>
+                                <span
+                                    className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                                        statusConfig[penawaran.status_dp] ||
+                                        "border-slate-200 bg-slate-50 text-slate-600"
+                                    }`}
+                                >
+                                    {statusLabel(penawaran.status_dp)}
+                                </span>
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-500">
+                                Durasi: {penawaran.durasi_hari || 0} Hari
+                                <span className="mx-1.5">•</span>
+                                Kapasitas: {penawaran.jumlah_seat || 0} Seat
                             </p>
                         </div>
-
-                        <span
-                            className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
-                                statusConfig[penawaran.status_dp] ||
-                                "border-slate-200 bg-slate-50 text-slate-600"
-                            }`}
-                        >
-                            {statusLabel(penawaran.status_dp)}
-                        </span>
+                        <div className={`shrink-0 rounded-xl ${tema.soft} px-4 py-2.5 sm:text-right`}>
+                            <p className="text-[10px] text-slate-500">
+                                Harga Tiket per Jamaah
+                            </p>
+                            <p className={`text-lg font-bold ${tema.primary}`}>
+                                {formatRupiah(penawaran.harga_tiket)}
+                            </p>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-x-5 gap-y-3 p-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-4">
                         <DetailItem
-                            label="Nama Maskapai"
-                            value={penawaran.nama_maskapai}
+                            label="Tanggal Keberangkatan"
+                            value={formatTanggal(penawaran.tanggal_keberangkatan)}
                             tema={tema}
                         />
-
                         <DetailItem
-                            label="Kode Penawaran"
-                            value={penawaran.kode_penawaran}
+                            label="Tanggal Kepulangan"
+                            value={formatTanggal(penawaran.tanggal_kepulangan)}
                             tema={tema}
                         />
-
-                        <DetailItem
-                            label="Jumlah Seat"
-                            value={`${penawaran.jumlah_seat || 0} Seat`}
-                            tema={tema}
-                        />
-
-                        <DetailItem
-                            label="Durasi Perjalanan"
-                            value={`${penawaran.durasi_hari || 0} Hari`}
-                            tema={tema}
-                        />
-
-                        <DetailItem
-                            label="Harga Tiket"
-                            value={formatRupiah(penawaran.harga_tiket)}
-                            highlight
-                            tema={tema}
-                        />
-
                         <DetailItem
                             label="Berlaku Sampai"
                             value={formatTanggal(penawaran.berlaku_sampai)}
+                            tema={tema}
+                        />
+                        <DetailItem
+                            label="Status Pembayaran DP"
+                            value={statusLabel(penawaran.status_dp)}
                             tema={tema}
                         />
                     </div>
@@ -414,15 +410,19 @@ export default function Show({ penawaran }) {
                 </section>
 
                 {/* RUTE PENERBANGAN */}
-                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div className="border-b border-slate-100 px-4 py-3">
-                        <h2 className={`text-sm font-bold ${tema.primary}`}>
-                            Rute Penerbangan
-                        </h2>
-
-                        <p className="mt-0.5 text-[11px] text-slate-400">
-                            Jadwal, waktu terbang, dan informasi transit
-                        </p>
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3.5">
+                        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tema.soft} ${tema.primary}`}>
+                            <PlaneTakeoff size={17} />
+                        </span>
+                        <div>
+                            <h2 className={`text-sm font-bold ${tema.primary}`}>
+                                Rute Penerbangan
+                            </h2>
+                            <p className="mt-0.5 text-[11px] text-slate-500">
+                                Jadwal, waktu terbang, dan informasi transit
+                            </p>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 items-start gap-3 p-3 lg:grid-cols-2">
@@ -487,8 +487,8 @@ export default function Show({ penawaran }) {
 
 function DetailItem({ label, value, highlight = false, tema }) {
     return (
-        <div className="min-w-0">
-            <p className="text-[10px] font-medium text-slate-400">
+        <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 p-3 transition-colors hover:bg-white">
+            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
                 {label}
             </p>
 
@@ -508,23 +508,32 @@ function DetailItem({ label, value, highlight = false, tema }) {
 // ==========================================
 
 function BagianPerjalanan({ judul, keterangan, segmen, tema }) {
+    const Icon = judul.toLowerCase().includes("pulang")
+        ? PlaneLanding
+        : PlaneTakeoff;
+
     return (
-        <div className="overflow-hidden rounded-lg border border-slate-200">
+        <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm transition-shadow hover:shadow-md">
 
             {/* HEADER CARD */}
             <div
                 className={`flex items-center justify-between gap-2 px-3 py-2 ${tema.soft}`}
             >
-                <div>
-                    <h3 className={`text-xs font-bold ${tema.primary}`}>
-                        {judul}
-                    </h3>
+                <div className="flex items-center gap-2">
+                    <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-white ${tema.primary}`}>
+                        <Icon size={15} />
+                    </span>
+                    <div>
+                        <h3 className={`text-xs font-bold ${tema.primary}`}>
+                            {judul}
+                        </h3>
 
-                    {keterangan && (
-                        <p className={`text-[10px] ${tema.accent}`}>
-                            {keterangan}
-                        </p>
-                    )}
+                        {keterangan && (
+                            <p className={`text-[10px] ${tema.accent}`}>
+                                {keterangan}
+                            </p>
+                        )}
+                    </div>
                 </div>
 
                 <span
@@ -653,7 +662,7 @@ function BagianPerjalanan({ judul, keterangan, segmen, tema }) {
 
                             {/* TRANSIT */}
                             {next && (
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-slate-200 bg-slate-50 px-3 py-2">
+                                <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-slate-200 px-3 py-2 ${transit?.lintasTanggal ? "bg-amber-50/70" : "bg-slate-50"}`}>
                                     <span
                                         className={`text-[10px] font-bold ${tema.primary}`}
                                     >

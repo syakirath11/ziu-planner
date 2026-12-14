@@ -16,6 +16,7 @@ class AlternatifPaket extends Model
         'nama_alternatif',
         'deskripsi',
         'kurs_sar',
+        'harga_tiket',
         'status_persetujuan',
         'total_biaya_quad',
         'total_biaya_triple',
@@ -31,6 +32,7 @@ class AlternatifPaket extends Model
 
     protected $casts = [
         'kurs_sar' => 'decimal:2',
+        'harga_tiket' => 'decimal:2',
         'total_biaya_quad' => 'decimal:2',
         'total_biaya_triple' => 'decimal:2',
         'total_biaya_double' => 'decimal:2',
@@ -70,5 +72,13 @@ class AlternatifPaket extends Model
             RiwayatKeputusanAlternatif::class,
             'id_alternatif'
         )->latest();
+    }
+
+    public function revisiHarga(): HasMany
+    {
+        return $this->hasMany(
+            RevisiHargaPaket::class,
+            'id_alternatif'
+        )->orderByDesc('versi');
     }
 }

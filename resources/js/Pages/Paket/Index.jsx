@@ -5,42 +5,16 @@ import AdminLayout from "../../Layouts/AdminLayout";
 import {
     Plus,
     Search,
-    CalendarDays,
-    Users,
     ArrowUpRight,
-    ClipboardList,
-    CheckCircle2,
-    Clock3,
     Trash2,
     FileText,
     X,
+    History,
 } from "lucide-react";
 
 export default function Index({ perencanaan = [] }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === "admin";
-    const isOwner = auth?.user?.role === "owner";
-
-    // Tema berdasarkan role
-    const tema = isOwner
-        ? {
-              header: "bg-[#064E3B]",
-              headerText: "text-emerald-100",
-              tombol: "bg-[#047857] hover:bg-[#065F46]",
-              fokus: "focus:border-emerald-600 focus:ring-emerald-100",
-              hoverCard: "hover:border-emerald-200",
-              ikon: "text-emerald-600",
-              reset: "text-emerald-700 hover:text-emerald-800",
-          }
-        : {
-              header: "bg-[#10243A]",
-              headerText: "text-slate-300",
-              tombol: "bg-[#10243A] hover:bg-[#193954]",
-              fokus: "focus:border-[#10243A] focus:ring-slate-200",
-              hoverCard: "hover:border-slate-300",
-              ikon: "text-slate-400",
-              reset: "text-amber-700 hover:text-amber-800",
-          };
 
     const [search, setSearch] = useState("");
     const [filterStatus, setFilterStatus] = useState("semua");
@@ -69,62 +43,66 @@ export default function Index({ perencanaan = [] }) {
     };
 
     const getStatus = (item) => {
-        return (
-            item.status_perencanaan ||
-            item.status_paket ||
-            item.status ||
-            "Proses"
-        );
-    };
-
-    const normalisasiStatus = (status) => {
-        const value = String(status || "").toLowerCase();
+        const status = String(
+            item.status_perencanaan || item.status_paket || item.status || ""
+        ).toLowerCase();
+        const alternatives = item.alternatif || [];
+        const approved = alternatives.filter(
+            (alternative) => alternative.status_persetujuan === "disetujui"
+        ).length;
+        const sudahDitinjau = alternatives.length > 0 &&
+            alternatives.every((alternative) =>
+                ["disetujui", "ditolak"].includes(
+                    alternative.status_persetujuan
+                )
+            );
 
         if (
-            value.includes("selesai") ||
-            value.includes("disetujui") ||
-            value.includes("terbit") ||
-            value.includes("publish")
+            status.includes("selesai") ||
+            status.includes("disetujui") ||
+            status.includes("terbit") ||
+            status.includes("publish") ||
+            sudahDitinjau
         ) {
             return "selesai";
         }
 
-        return "proses";
+        if (
+            status.includes("proses") ||
+            status.includes("aktif") ||
+            alternatives.some((alternative) =>
+                ["diajukan", "ditolak", "perlu_revisi"].includes(
+                    alternative.status_persetujuan
+                )
+            ) ||
+            approved > 0
+        ) {
+            return "proses";
+        }
+
+        return "draft";
     };
 
-    const getBadge = (status) => {
-        const selesai = normalisasiStatus(status) === "selesai";
-
-        return selesai
-            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-            : "bg-amber-50 text-amber-700 border-amber-200";
+    const badgeStatus = {
+        draft: "bg-slate-100 text-slate-600",
+        proses: "bg-amber-100 text-amber-800",
+        selesai: "bg-emerald-100 text-emerald-800",
     };
-
-    const statistik = useMemo(() => {
-        const total = perencanaan.length;
-
-        const selesai = perencanaan.filter(
-            (item) => normalisasiStatus(getStatus(item)) === "selesai"
-        ).length;
-
-        const proses = total - selesai;
-
-        return { total, proses, selesai };
-    }, [perencanaan]);
 
     const daftarPerencanaan = useMemo(() => {
         return perencanaan.filter((item) => {
             const nama = getNama(item).toLowerCase();
             const kode = getKode(item).toLowerCase();
+            const maskapai = String(item.penerbangan?.nama_maskapai || "").toLowerCase();
             const keyword = search.toLowerCase();
 
             const cocokSearch =
-                nama.includes(keyword) || kode.includes(keyword);
-
-            const status = normalisasiStatus(getStatus(item));
+                nama.includes(keyword) ||
+                kode.includes(keyword) ||
+                maskapai.includes(keyword);
 
             const cocokStatus =
-                filterStatus === "semua" || status === filterStatus;
+                filterStatus === "semua" || getStatus(item) === filterStatus;
 
             return cocokSearch && cocokStatus;
         });
@@ -136,264 +114,217 @@ export default function Index({ perencanaan = [] }) {
         }
     };
 
-    const kartuStatistik = [
-        {
-            label: "Total Perencanaan",
-            value: statistik.total,
-            icon: ClipboardList,
-            warna: "bg-slate-100 text-slate-700",
-        },
-        {
-            label: "Dalam Proses",
-            value: statistik.proses,
-            icon: Clock3,
-            warna: "bg-amber-50 text-amber-700",
-        },
-        {
-            label: "Selesai",
-            value: statistik.selesai,
-            icon: CheckCircle2,
-            warna: "bg-emerald-50 text-emerald-700",
-        },
-    ];
-
     const konten = (
         <>
             <Head title="Perencanaan Paket" />
 
-            <div className="space-y-3 pb-8">
+            <div className="space-y-4 pb-8">
+                <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
+                    <div className="relative min-w-0 flex-1">
+                        <Search
+                            size={15}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                        />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari kode atau nama paket..."
+                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-100"
+                        />
+                    </div>
 
-                {/* HEADER */}
-                <header
-                    className={`flex flex-col gap-3 rounded-xl p-4 text-white sm:flex-row sm:items-center sm:justify-between ${tema.header}`}
-                >
-                    <div className="min-w-0">
-                        <h1 className="text-lg font-bold sm:text-xl">
-                            Perencanaan Paket
-                        </h1>
-                        <p className={`mt-1 text-xs ${tema.headerText}`}>
-                            Kelola perencanaan dan alternatif paket umroh.
-                        </p>
+                    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
+                        {[
+                            ["semua", "Semua"],
+                            ["draft", "Draft"],
+                            ["proses", "Dalam Proses"],
+                            ["selesai", "Selesai"],
+                        ].map(([value, label]) => (
+                            <button
+                                key={value}
+                                type="button"
+                                onClick={() => setFilterStatus(value)}
+                                className={`rounded-md px-3 py-2 text-[10px] font-semibold transition ${
+                                    filterStatus === value
+                                        ? "bg-[#17365D] text-white shadow-sm"
+                                        : "text-slate-600 hover:bg-white"
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
                     </div>
 
                     {isAdmin && (
                         <Link
                             href="/paket/tambah"
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D5A447] px-3.5 py-2 text-xs font-bold text-[#10243A] transition hover:bg-[#e3b85e]"
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#244B78]"
                         >
                             <Plus size={15} />
                             Buat Perencanaan
                         </Link>
                     )}
-                </header>
-
-                {/* KPI */}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-                    {kartuStatistik.map((item, index) => {
-                        const Icon = item.icon;
-
-                        return (
-                            <div
-                                key={index}
-                                className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm"
-                            >
-                                <div
-                                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.warna}`}
-                                >
-                                    <Icon size={18} />
-                                </div>
-
-                                <div className="min-w-0">
-                                    <p className="truncate text-xs text-slate-500">
-                                        {item.label}
-                                    </p>
-                                    <p className="mt-0.5 text-xl font-bold leading-tight text-slate-800">
-                                        {item.value}
-                                    </p>
-                                </div>
-                            </div>
-                        );
-                    })}
                 </div>
 
-                {/* DAFTAR */}
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="text-base font-bold text-slate-800">
-                                Daftar Perencanaan
-                            </h2>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                                {daftarPerencanaan.length} perencanaan ditemukan
-                            </p>
-                        </div>
-
-                        <div className="flex flex-col gap-2 sm:flex-row">
-
-                            {/* SEARCH */}
-                            <div className="relative">
-                                <Search
-                                    size={16}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari nama atau kode..."
-                                    className={`w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:ring-2 sm:w-56 ${tema.fokus}`}
-                                />
-                            </div>
-
-                            {/* FILTER */}
-                            <select
-                                value={filterStatus}
-                                onChange={(e) => setFilterStatus(e.target.value)}
-                                className={`rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 outline-none focus:ring-2 ${tema.fokus}`}
-                            >
-                                <option value="semua">Semua Status</option>
-                                <option value="proses">Dalam Proses</option>
-                                <option value="selesai">Selesai</option>
-                            </select>
-                        </div>
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-sm font-bold text-slate-800">
+                            Daftar Perencanaan
+                        </h2>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                            {daftarPerencanaan.length} perencanaan ditemukan
+                        </p>
                     </div>
+                    <span className="rounded-md bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                        {perencanaan.length} Paket
+                    </span>
+                </div>
 
-                    {/* GRID CARD */}
-                    {daftarPerencanaan.length > 0 ? (
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {daftarPerencanaan.map((item) => {
-                                const status = getStatus(item);
+                {daftarPerencanaan.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        {daftarPerencanaan.map((item) => {
+                            const status = getStatus(item);
+                            const alternatives = item.alternatif || [];
+                            const approved = alternatives.filter(
+                                (alternative) =>
+                                    alternative.status_persetujuan === "disetujui"
+                            );
+                            const flight = item.penerbangan;
+                            const airline = flight?.nama_maskapai || "Penerbangan belum dipilih";
+                            const flightCode = flight?.kode_penawaran;
+                            const labelStatus = {
+                                draft: "Draft",
+                                proses: "Dalam Proses",
+                                selesai: "Selesai",
+                            }[status];
 
-                                const tanggal =
-                                    item.tanggal_keberangkatan ||
-                                    item.penerbangan?.tanggal_keberangkatan;
+                            return (
+                                <article
+                                    key={item.id}
+                                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <p className="text-[9px] font-semibold tracking-wide text-slate-400">
+                                            {getKode(item)}
+                                        </p>
+                                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold ${badgeStatus[status]}`}>
+                                            {labelStatus}
+                                        </span>
+                                    </div>
 
-                                return (
-                                    <div
-                                        key={item.id}
-                                        className={`group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition duration-200 hover:shadow-md ${tema.hoverCard}`}
-                                    >
-                                        {/* NAMA DAN STATUS */}
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="min-w-0">
-                                                <p className="text-[11px] font-semibold tracking-wide text-slate-400">
-                                                    {getKode(item)}
-                                                </p>
+                                    <h3 className="mt-2 line-clamp-1 text-sm font-bold text-slate-900">
+                                        {getNama(item)}
+                                    </h3>
+                                    <p className="mt-1 truncate text-[10px] text-slate-500">
+                                        {airline}
+                                        {flightCode ? ` (${flightCode})` : ""}
+                                    </p>
 
-                                                <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-slate-800">
-                                                    {getNama(item)}
-                                                </h3>
-                                            </div>
-
-                                            <span
-                                                className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold ${getBadge(status)}`}
-                                            >
-                                                {status}
-                                            </span>
+                                    <div className="mt-3 grid grid-cols-2 gap-3 border-y border-slate-100 py-3">
+                                        <div>
+                                            <p className="text-[9px] text-slate-400">Keberangkatan</p>
+                                            <p className="mt-1 text-[10px] font-semibold text-slate-700">
+                                                {formatTanggal(
+                                                    item.tanggal_keberangkatan ||
+                                                        flight?.tanggal_keberangkatan
+                                                )}
+                                            </p>
                                         </div>
-
-                                        {/* INFORMASI */}
-                                        <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                                            <div className="flex items-center gap-2 text-xs text-slate-600">
-                                                <CalendarDays
-                                                    size={14}
-                                                    className={`shrink-0 ${tema.ikon}`}
-                                                />
-                                                <span>
-                                                    Keberangkatan:{" "}
-                                                    <span className="font-medium text-slate-700">
-                                                        {formatTanggal(tanggal)}
-                                                    </span>
-                                                </span>
-                                            </div>
-
-                                            <div className="flex items-center gap-2 text-xs text-slate-600">
-                                                <Users
-                                                    size={14}
-                                                    className={`shrink-0 ${tema.ikon}`}
-                                                />
-                                                <span>
-                                                    <span className="font-medium text-slate-700">
-                                                        {item.jumlah_jamaah ?? 0}
-                                                    </span>{" "}
-                                                    Jamaah
-                                                </span>
-                                            </div>
+                                        <div>
+                                            <p className="text-[9px] text-slate-400">Jumlah Jamaah</p>
+                                            <p className="mt-1 text-[10px] font-semibold text-slate-700">
+                                                {item.jumlah_jamaah ?? 0} Jamaah
+                                            </p>
                                         </div>
-
-                                        {/* AKSI */}
-                                        <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                                            <Link
-                                                href={`/paket/${item.id}`}
-                                                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition ${tema.tombol}`}
-                                            >
-                                                Lihat Detail
-                                                <ArrowUpRight size={14} />
-                                            </Link>
-
-                                            {isAdmin && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        hapusPerencanaan(item.id)
-                                                    }
-                                                    title="Hapus perencanaan"
-                                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            )}
+                                        <div>
+                                            <p className="text-[9px] text-slate-400">Alternatif</p>
+                                            <p className="mt-1 text-[10px] font-semibold text-slate-700">
+                                                {alternatives.length} Alternatif
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[9px] text-slate-400">Disetujui</p>
+                                            <p className="mt-1 text-[10px] font-semibold text-emerald-700">
+                                                {approved.length} dari {alternatives.length}
+                                            </p>
                                         </div>
                                     </div>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                                {search || filterStatus !== "semua" ? (
-                                    <Search size={22} />
-                                ) : (
-                                    <FileText size={22} />
-                                )}
-                            </div>
 
-                            <h3 className="mt-3 text-sm font-semibold text-slate-700">
-                                {search || filterStatus !== "semua"
-                                    ? "Perencanaan tidak ditemukan"
-                                    : "Belum ada perencanaan"}
-                            </h3>
-
-                            <p className="mt-1 max-w-xs text-xs text-slate-500">
-                                {search || filterStatus !== "semua"
-                                    ? "Coba ubah kata pencarian atau filter status."
-                                    : "Mulai buat perencanaan paket umroh untuk menyusun alternatif biaya."}
-                            </p>
-
+                                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
+                                        {approved[0] && (
+                                            <Link
+                                                href={`/paket/${item.id}/alternatif/${approved[0].id}/revisi-harga`}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                                            >
+                                                <History size={12} />
+                                                Revisi &amp; Harga
+                                            </Link>
+                                        )}
+                                        <Link
+                                            href={`/paket/${item.id}`}
+                                            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#17365D]/30 px-3 py-2 text-[10px] font-semibold text-[#17365D] transition hover:bg-blue-50"
+                                        >
+                                            Lihat Detail
+                                            <ArrowUpRight size={13} />
+                                        </Link>
+                                        {isAdmin && (
+                                            <button
+                                                type="button"
+                                                onClick={() => hapusPerencanaan(item.id)}
+                                                title="Hapus perencanaan"
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        )}
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                             {search || filterStatus !== "semua" ? (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearch("");
-                                        setFilterStatus("semua");
-                                    }}
-                                    className={`mt-3 inline-flex items-center gap-1 text-xs font-semibold ${tema.reset}`}
-                                >
-                                    <X size={14} />
-                                    Reset pencarian
-                                </button>
-                            ) : isAdmin ? (
-                                <Link
-                                    href="/paket/tambah"
-                                    className={`mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white transition ${tema.tombol}`}
-                                >
-                                    <Plus size={14} />
-                                    Buat Perencanaan
-                                </Link>
-                            ) : null}
+                                <Search size={22} />
+                            ) : (
+                                <FileText size={22} />
+                            )}
                         </div>
-                    )}
-                </div>
+                        <h3 className="mt-3 text-sm font-semibold text-slate-700">
+                            {search || filterStatus !== "semua"
+                                ? "Perencanaan tidak ditemukan"
+                                : "Belum ada perencanaan"}
+                        </h3>
+                        <p className="mt-1 max-w-xs text-xs text-slate-500">
+                            {search || filterStatus !== "semua"
+                                ? "Coba ubah kata pencarian atau filter status."
+                                : "Mulai buat perencanaan paket umroh untuk menyusun alternatif biaya."}
+                        </p>
+                        {search || filterStatus !== "semua" ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch("");
+                                    setFilterStatus("semua");
+                                }}
+                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#17365D] hover:text-[#244B78]"
+                            >
+                                <X size={14} />
+                                Reset pencarian
+                            </button>
+                        ) : isAdmin ? (
+                            <Link
+                                href="/paket/tambah"
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                            >
+                                <Plus size={14} />
+                                Buat Perencanaan
+                            </Link>
+                        ) : null}
+                    </div>
+                )}
             </div>
         </>
     );

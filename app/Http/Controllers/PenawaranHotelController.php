@@ -185,6 +185,9 @@ class PenawaranHotelController extends Controller
         // Jika form tidak mengirim tanggal, pertahankan tanggal yang sudah ada.
         $tanggalPenawaran = $validated['tanggal_penawaran']
             ?? $hotel->tanggal_penawaran;
+        $berlakuSampai = \array_key_exists('berlaku_sampai', $validated)
+            ? $validated['berlaku_sampai']
+            : $hotel->berlaku_sampai;
 
         $fileLama = $hotel->file_penawaran;
         $fileBaru = null;
@@ -201,7 +204,8 @@ class PenawaranHotelController extends Controller
                 $validated,
                 $fileBaru,
                 $fileLama,
-                $tanggalPenawaran
+                $tanggalPenawaran,
+                $berlakuSampai
             ) {
                 // Data sebelum perubahan
                 $dataSebelumnya = [
@@ -243,7 +247,7 @@ class PenawaranHotelController extends Controller
                     'tanggal_penawaran' => $tanggalPenawaran,
                     'mata_uang' => $validated['mata_uang'],
                     'data_periode_harga' => $validated['data_periode_harga'],
-                    'berlaku_sampai' => $validated['berlaku_sampai'] ?? null,
+                    'berlaku_sampai' => $berlakuSampai,
                     'status_penawaran' => $validated['status_penawaran'],
                 ];
 
@@ -257,7 +261,7 @@ class PenawaranHotelController extends Controller
                     'tanggal_penawaran' => $tanggalPenawaran,
                     'mata_uang' => $validated['mata_uang'],
                     'data_periode_harga' => $validated['data_periode_harga'],
-                    'berlaku_sampai' => $validated['berlaku_sampai'] ?? null,
+                    'berlaku_sampai' => $berlakuSampai,
                     'status_penawaran' => $validated['status_penawaran'],
                     'file_penawaran' => $fileBaru ?? $fileLama,
                 ]);

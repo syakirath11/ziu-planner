@@ -1,110 +1,43 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
 import {
+    Eye,
+    Pencil,
     Plane,
     Plus,
     Search,
-    Eye,
-    Pencil,
+    SlidersHorizontal,
     Trash2,
-    CalendarDays,
-    Clock,
-    ArrowRight,
-    Moon,
-    Users,
-    Ticket,
-    MapPin,
 } from "lucide-react";
-
-// ==============================
-// HELPER
-// ==============================
 
 const formatTanggal = (value) => {
     if (!value) return "-";
 
-    const tanggal = String(value).split("T")[0];
+    const tanggal = String(value).split(/[T ]/)[0];
     const [tahun, bulan, hari] = tanggal.split("-");
-
-    if (!tahun || !bulan || !hari) return value;
-
     const namaBulan = [
         "Januari", "Februari", "Maret", "April",
         "Mei", "Juni", "Juli", "Agustus",
         "September", "Oktober", "November", "Desember",
     ];
 
-    return `${parseInt(hari)} ${namaBulan[parseInt(bulan) - 1]} ${tahun}`;
+    if (!tahun || !bulan || !hari) return value;
+
+    return `${parseInt(hari, 10)} ${namaBulan[parseInt(bulan, 10) - 1]} ${tahun}`;
 };
 
-const parseTanggalWaktu = (value) => {
-    if (!value) return null;
-
-    const match = String(value).match(
-        /^(\d{4}-\d{2}-\d{2})[T\s]?(\d{2}:\d{2})?/
-    );
-
-    if (!match) return null;
-
-    return {
-        tanggal: match[1],
-        waktu: match[2] || "",
-    };
-};
-
-const formatTanggalWaktu = (value) => {
-    const parsed = parseTanggalWaktu(value);
-
-    if (!parsed) return "-";
-
-    return `${formatTanggal(parsed.tanggal)}${parsed.waktu ? ` • ${parsed.waktu}` : ""
-        }`;
-};
-
-const formatRupiah = (value) => {
-    return new Intl.NumberFormat("id-ID", {
+const formatRupiah = (value) =>
+    new Intl.NumberFormat("id-ID", {
         style: "currency",
         currency: "IDR",
         maximumFractionDigits: 0,
     }).format(Number(value) || 0);
-};
 
-const hitungJeda = (tiba, berangkat) => {
-    if (!tiba || !berangkat) return null;
-
-    const waktuTiba = new Date(tiba);
-    const waktuBerangkat = new Date(berangkat);
-
-    if (
-        Number.isNaN(waktuTiba.getTime()) ||
-        Number.isNaN(waktuBerangkat.getTime())
-    ) {
-        return null;
-    }
-
-    const selisih = waktuBerangkat - waktuTiba;
-
-    if (selisih <= 0) return null;
-
-    const totalMenit = Math.floor(selisih / 60000);
-    const jam = Math.floor(totalMenit / 60);
-    const menit = totalMenit % 60;
-
-    const bedaTanggal =
-        waktuTiba.toDateString() !== waktuBerangkat.toDateString();
-
-    return {
-        text: `${jam > 0 ? `${jam} jam ` : ""}${menit > 0 ? `${menit} menit` : ""}`.trim(),
-        crossDate: bedaTanggal,
-    };
-};
-
-const getSegments = (item, type) => {
-    return (item.segmen_penerbangan || [])
+const getSegments = (item, type) =>
+    (item.segmen_penerbangan || [])
         .filter((segment) => segment.jenis_perjalanan === type)
         .sort((a, b) => Number(a.urutan) - Number(b.urutan));
-};
 
 const getNamaLokasi = (segment, type) => {
     if (type === "asal") {
@@ -131,73 +64,104 @@ const getNamaLokasi = (segment, type) => {
 const getRouteText = (segments) => {
     if (!segments.length) return "-";
 
-    const rute = [
+    return [
         getNamaLokasi(segments[0], "asal"),
         ...segments.map((segment) => getNamaLokasi(segment, "tujuan")),
-    ];
-
-    return rute.join(" → ");
+    ].join(" → ");
 };
 
-const statusConfig = {
-    belum_dp: {
-        label: "Belum DP",
-        className: "bg-amber-50 text-amber-700 border-amber-200",
-    },
-    dp: {
-        label: "Sudah DP",
-        className: "bg-blue-50 text-blue-700 border-blue-200",
-    },
-    lunas: {
-        label: "Lunas",
-        className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    },
+const getInfoTransit = (segments) => {
+    if (!segments.length) return "Belum tersedia";
+    if (segments.length === 1) return "Langsung";
+
+    let tanggalTidakLengkap = false;
+
+    for (let index = 0; index < segments.length - 1; index += 1) {
+        const tanggalTiba = String(segments[index].tanggal_tiba || "").match(
+            /^\d{4}-\d{2}-\d{2}/
+        )?.[0];
+        const tanggalBerangkat = String(
+            segments[index + 1].tanggal_berangkat || ""
+        ).match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+
+        if (!tanggalTiba || !tanggalBerangkat) {
+            tanggalTidakLengkap = true;
+        } else if (tanggalTiba !== tanggalBerangkat) {
+            return "Menginap";
+        }
+    }
+
+    return tanggalTidakLengkap ? "Belum diketahui" : "Tidak menginap";
 };
 
-const statusText = (status) => {
-    return statusConfig[status]?.label || status || "Tidak diketahui";
+const getTransitBadgeStyle = (status) => {
+    if (status === "Menginap") return "bg-amber-50 text-amber-700";
+    if (status === "Tidak menginap" || status === "Langsung") {
+        return "bg-emerald-50 text-emerald-700";
+    }
+
+    return "bg-slate-100 text-slate-600";
 };
 
-// ==============================
-// HALAMAN INDEX
-// ==============================
+const getTanggalBerangkat = (item, segments) =>
+    segments[0]?.tanggal_berangkat || item.tanggal_keberangkatan;
+
+const getTanggalPulang = (item, segments) =>
+    segments[segments.length - 1]?.tanggal_tiba || item.tanggal_kepulangan;
 
 export default function Index({ penawaran = [] }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === "admin";
-
+    const isOwner = ["owner", "pemilik"].includes(
+        String(auth?.user?.role || "").toLowerCase()
+    );
     const [search, setSearch] = useState("");
-    const [status, setStatus] = useState("semua");
+    const [maskapai, setMaskapai] = useState("semua");
+    const [rute, setRute] = useState("semua");
 
-    // KPI
-    const totalPenawaran = penawaran.length;
-
-    const totalSeat = penawaran.reduce(
-        (total, item) => total + (Number(item.jumlah_seat) || 0),
-        0
+    const opsiMaskapai = useMemo(
+        () =>
+            [...new Set(penawaran.map((item) => item.nama_maskapai).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b)),
+        [penawaran]
     );
 
-    // FILTER DATA
+    const opsiRute = useMemo(
+        () =>
+            [...new Set(
+                penawaran
+                    .map((item) => getRouteText(getSegments(item, "pergi")))
+                    .filter((value) => value !== "-")
+            )].sort((a, b) => a.localeCompare(b)),
+        [penawaran]
+    );
+
     const filteredPenawaran = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+
         return penawaran.filter((item) => {
             const pergi = getSegments(item, "pergi");
             const pulang = getSegments(item, "pulang");
-
-            const keyword = search.toLowerCase();
+            const routePergi = getRouteText(pergi);
+            const routePulang = getRouteText(pulang);
+            const nomorPenerbangan = [...pergi, ...pulang]
+                .map((segment) => segment.nomor_penerbangan || "")
+                .join(" ");
 
             const cocokSearch =
                 !keyword ||
-                (item.kode_penawaran || "").toLowerCase().includes(keyword) ||
                 (item.nama_maskapai || "").toLowerCase().includes(keyword) ||
-                getRouteText(pergi).toLowerCase().includes(keyword) ||
-                getRouteText(pulang).toLowerCase().includes(keyword);
+                routePergi.toLowerCase().includes(keyword) ||
+                routePulang.toLowerCase().includes(keyword) ||
+                nomorPenerbangan.toLowerCase().includes(keyword);
 
-            const cocokStatus =
-                status === "semua" || item.status_dp === status;
-
-            return cocokSearch && cocokStatus;
+            return (
+                cocokSearch &&
+                (maskapai === "semua" || item.nama_maskapai === maskapai) &&
+                (rute === "semua" || routePergi === rute)
+            );
         });
-    }, [penawaran, search, status]);
+    }, [penawaran, search, maskapai, rute]);
 
     const handleDelete = (id) => {
         if (window.confirm("Apakah Anda yakin ingin menghapus penawaran ini?")) {
@@ -211,445 +175,234 @@ export default function Index({ penawaran = [] }) {
         <AdminLayout title="Penawaran Penerbangan">
             <Head title="Penawaran Penerbangan" />
 
-            <div className="space-y-3 pb-8">
-
-                {/* HEADER */}
-                <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white">
-                    <div className=" flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                            <h1 className="text-lg font-bold sm:text-xl">
-                                Penawaran Penerbangan
-                            </h1>
-                            <p className="mt-1 text-xs text-slate-300">
-                                Kelola dan pantau penawaran penerbangan maskapai.
-                            </p>
+            <div className="space-y-4 pb-8">
+                <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-5 text-white shadow-md sm:px-6">
+                    <span className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full border-[20px] border-white/[0.04]" />
+                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent shadow-inner">
+                                <Plane size={24} />
+                            </span>
+                            <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                    Data Penerbangan
+                                </p>
+                                <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                                    Penawaran Penerbangan
+                                </h1>
+                                <p className="mt-1 text-xs text-white/70">
+                                    Kelola jadwal, rute, kapasitas, dan harga maskapai.
+                                </p>
+                            </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-{isAdmin && (
-                        <Link
-                            href="/penawaran-penerbangan/tambah"
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D5A447] px-3.5 py-2 text-xs font-bold text-[#10243A] transition hover:bg-[#e3b85e]"
-                        >
-                            <Plus size={18} />
-                            Tambah Penawaran
-                        </Link>
-                    )}
+
+                        <div className="flex items-center justify-between gap-3 sm:justify-end">
+                            <span className="rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85">
+                                {penawaran.length} penawaran
+                            </span>
+                            {isAdmin && (
+                                <Link
+                                    href="/penawaran-penerbangan/tambah"
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md"
+                                >
+                                    <Plus size={16} />
+                                    Tambah Penawaran
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </header>
 
-                {/* KPI */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                    {/* TOTAL PENAWARAN */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-medium text-slate-500">
-                                    Total Penawaran
-                                </p>
-                                <p className="mt-2 text-2xl font-bold text-slate-800">
-                                    {totalPenawaran}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-400">
-                                    Seluruh data penawaran penerbangan
-                                </p>
-                            </div>
-
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF1F8] text-[#1E3A5F]">
-                                <Plane size={22} />
-                            </div>
-                        </div>
+                <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                    <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
+                        <SlidersHorizontal size={14} className={isOwner ? "text-primary" : "text-admin-primary"} />
+                        Cari dan filter
                     </div>
-
-                    {/* TOTAL SEAT */}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm font-medium text-slate-500">
-                                    Total Seat
-                                </p>
-                                <p className="mt-2 text-2xl font-bold text-slate-800">
-                                    {totalSeat.toLocaleString("id-ID")}
-                                </p>
-                                <p className="mt-1 text-xs text-slate-400">
-                                    Akumulasi kapasitas seat penawaran
-                                </p>
-                            </div>
-
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EAF1F8] text-[#1E3A5F]">
-                                <Users size={22} />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* DAFTAR PENAWARAN */}
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-
-                    {/* SEARCH DAN FILTER */}
-                    <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="font-semibold text-slate-800">
-                                Daftar Penawaran
-                            </h2>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                                {filteredPenawaran.length} penawaran ditemukan
-                            </p>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <div className="relative min-w-0 flex-1">
+                            <Search
+                                size={16}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Cari maskapai atau rute..."
+                                aria-label="Cari maskapai atau rute"
+                                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10 sm:min-w-56"
+                            />
                         </div>
 
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative">
-                                <Search
-                                    size={16}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-                                <input
-                                    type="text"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari maskapai atau rute..."
-                                    className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-[#1E3A5F] focus:ring-2 focus:ring-[#1E3A5F]/10 sm:w-64"
-                                />
-                            </div>
+                        <select
+                            value={maskapai}
+                            onChange={(event) => setMaskapai(event.target.value)}
+                            aria-label="Filter maskapai"
+                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                        >
+                            <option value="semua">Semua Maskapai</option>
+                            {opsiMaskapai.map((nama) => (
+                                <option key={nama} value={nama}>{nama}</option>
+                            ))}
+                        </select>
 
-                            <select
-                                value={status}
-                                onChange={(e) => setStatus(e.target.value)}
-                                className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 outline-none focus:border-[#1E3A5F]"
-                            >
-                                <option value="semua">Semua Status</option>
-                                <option value="belum_dp">Belum DP</option>
-                                <option value="dp">Sudah DP</option>
-                                <option value="lunas">Lunas</option>
-                            </select>
-                        </div>
+                        <select
+                            value={rute}
+                            onChange={(event) => setRute(event.target.value)}
+                            aria-label="Filter rute"
+                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                        >
+                            <option value="semua">Semua Rute</option>
+                            {opsiRute.map((namaRute) => (
+                                <option key={namaRute} value={namaRute}>{namaRute}</option>
+                            ))}
+                        </select>
                     </div>
 
-                    {/* KARTU PENAWARAN */}
-                    <div className="space-y-3 bg-slate-50/70 p-3 sm:p-4">
-                        {filteredPenawaran.length > 0 ? (
-                            filteredPenawaran.map((item) => (
-                                <PenawaranItem
-                                    key={item.id}
-                                    item={item}
-                                    onDelete={handleDelete}
-                                    isAdmin={isAdmin}
-                                />
-                            ))
-                        ) : (
-                            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center">
-                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                                    <Plane size={23} />
-                                </div>
-                                <h3 className="mt-3 text-sm font-semibold text-slate-700">
-                                    Penawaran tidak ditemukan
-                                </h3>
-                                <p className="mt-1 text-xs text-slate-400">
-                                    Coba gunakan kata kunci pencarian yang lain.
-                                </p>
-                            </div>
-                        )}
+                </section>
+
+                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
+                        <h2 className="text-sm font-semibold text-slate-800">
+                            Daftar Penawaran
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                            {filteredPenawaran.length} penawaran
+                        </p>
                     </div>
-                </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[1040px] text-left text-xs">
+                            <thead className="bg-white text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                <tr>
+                                    <th className="px-3 py-3">Maskapai</th>
+                                    <th className="px-3 py-3">Rute</th>
+                                    <th className="px-3 py-3">Transit</th>
+                                    <th className="px-3 py-3">Berangkat</th>
+                                    <th className="px-3 py-3">Pulang</th>
+                                    <th className="px-3 py-3">Durasi</th>
+                                    <th className="px-3 py-3">Seat</th>
+                                    <th className="px-3 py-3">Harga Tiket</th>
+                                    <th className="px-3 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {filteredPenawaran.length > 0 ? (
+                                    filteredPenawaran.map((item) => {
+                                        const pergi = getSegments(item, "pergi");
+                                        const pulang = getSegments(item, "pulang");
+
+                                        return (
+                                        <tr key={item.id} className="transition-colors hover:bg-slate-50/80">
+                                            <td className="px-3 py-3">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isOwner ? "bg-primary-container text-primary" : "bg-admin text-admin-primary"}`}>
+                                                        <Plane size={15} />
+                                                    </span>
+                                                    <span className="font-semibold text-slate-800">
+                                                        {item.nama_maskapai || "-"}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="max-w-64 px-3 py-3">
+                                                <p className="truncate font-medium text-slate-700">
+                                                    {getRouteText(pergi)}
+                                                </p>
+                                                <p className="mt-1 text-[10px] text-slate-400">
+                                                    {pergi.map((segment) => segment.nomor_penerbangan).filter(Boolean).join(" · ") || "Nomor penerbangan belum tersedia"}
+                                                </p>
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-[10px] text-slate-600">
+                                                {[
+                                                    ["Pergi", getInfoTransit(pergi)],
+                                                    ["Pulang", getInfoTransit(pulang)],
+                                                ].map(([label, status]) => (
+                                                    <p key={label} className={label === "Pulang" ? "mt-1" : ""}>
+                                                        <span className="mr-1 text-slate-400">{label}</span>
+                                                        <span className={`inline-flex rounded-full px-2 py-0.5 font-medium ${getTransitBadgeStyle(status)}`}>
+                                                            {status}
+                                                        </span>
+                                                    </p>
+                                                ))}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                                {formatTanggal(getTanggalBerangkat(item, pergi))}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                                {formatTanggal(getTanggalPulang(item, pulang))}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                                {item.durasi_hari ? `${item.durasi_hari} Hari` : "-"}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-slate-600">
+                                                {item.jumlah_seat || 0} Seat
+                                            </td>
+                                            <td className={`whitespace-nowrap px-3 py-3 font-bold ${isOwner ? "text-primary" : "text-admin-primary"}`}>
+                                                {formatRupiah(item.harga_tiket)}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <div className="flex justify-end gap-1">
+                                                    <ActionLink
+                                                        href={`/penawaran-penerbangan/${item.id}`}
+                                                        icon={Eye}
+                                                        label="Detail"
+                                                    />
+                                                    {isAdmin && (
+                                                        <>
+                                                            <ActionLink
+                                                                href={`/penawaran-penerbangan/${item.id}/edit`}
+                                                                icon={Pencil}
+                                                                label="Edit"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDelete(item.id)}
+                                                                title="Hapus"
+                                                                aria-label="Hapus penawaran"
+                                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td colSpan={9} className="px-4 py-12 text-center">
+                                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-admin text-admin-primary">
+                                                <Plane size={22} />
+                                            </span>
+                                            <p className="mt-2 text-sm font-semibold text-slate-700">
+                                                Penawaran tidak ditemukan
+                                            </p>
+                                            <p className="mt-1 text-xs text-slate-400">
+                                                Coba ubah kata kunci atau filter pencarian.
+                                            </p>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
             </div>
         </AdminLayout>
     );
 }
-
-// ==============================
-// KARTU PENAWARAN
-// ==============================
-
-function PenawaranItem({ item, onDelete, isAdmin }) {
-    const pergi = getSegments(item, "pergi");
-    const pulang = getSegments(item, "pulang");
-
-    const status = statusConfig[item.status_dp] || {
-        label: statusText(item.status_dp),
-        className: "bg-slate-50 text-slate-600 border-slate-200",
-    };
-
-    const tanggalPergi =
-        pergi.length > 0 ? pergi[0].tanggal_berangkat : item.tanggal_berangkat;
-
-    const tanggalPulang =
-        pulang.length > 0
-            ? pulang[pulang.length - 1].tanggal_tiba
-            : item.tanggal_pulang;
-
-    return (
-        <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md">
-
-            {/* HEADER KARTU */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EAF1F8] text-[#1E3A5F]">
-                        <Plane size={20} />
-                    </div>
-
-                    <div className="min-w-0">
-                        <h3 className="truncate text-sm font-bold text-slate-800">
-                            {item.nama_maskapai || "Nama Maskapai"}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                            Kode Penawaran:{" "}
-                            <span className="font-semibold text-slate-700">
-                                {item.kode_penawaran || "-"}
-                            </span>
-                        </p>
-                    </div>
-                </div>
-
-                <span className={`w-fit shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${status.className}`}>
-                    {status.label}
-                </span>
-            </div>
-
-            {/* RINGKASAN TANGGAL */}
-            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg bg-slate-50 px-3 py-2.5">
-                <div className="flex items-center gap-2">
-                    <CalendarDays size={15} className="text-[#1E3A5F]" />
-                    <div>
-                        <p className="text-[10px] text-slate-400">
-                            Keberangkatan
-                        </p>
-                        <p className="text-xs font-semibold text-slate-700">
-                            {formatTanggal(tanggalPergi)}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="hidden h-7 w-px bg-slate-200 sm:block" />
-
-                <div className="flex items-center gap-2">
-                    <CalendarDays size={15} className="text-[#1E3A5F]" />
-                    <div>
-                        <p className="text-[10px] text-slate-400">
-                            Kepulangan
-                        </p>
-                        <p className="text-xs font-semibold text-slate-700">
-                            {formatTanggal(tanggalPulang)}
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* RUTE PERGI DAN PULANG */}
-            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <RouteBlock
-                    title="Penerbangan Pergi"
-                    segments={pergi}
-                />
-
-                <RouteBlock
-                    title="Penerbangan Pulang"
-                    segments={pulang}
-                />
-            </div>
-
-            {/* FOOTER INFORMASI */}
-            <div className="mt-3 flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-end sm:justify-between">
-                <div className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-3">
-
-                    <div className="flex items-center gap-2">
-                        <Users size={15} className="text-slate-400" />
-                        <div>
-                            <p className="text-[10px] text-slate-400">
-                                Kapasitas
-                            </p>
-                            <p className="text-xs font-semibold text-slate-700">
-                                {item.jumlah_seat || 0} Seat
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <Clock size={15} className="text-slate-400" />
-                        <div>
-                            <p className="text-[10px] text-slate-400">
-                                Durasi
-                            </p>
-                            <p className="text-xs font-semibold text-slate-700">
-                                {item.durasi_hari
-                                    ? `${item.durasi_hari} Hari`
-                                    : "-"}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-                        <Ticket size={15} className="text-slate-400" />
-                        <div>
-                            <p className="text-[10px] text-slate-400">
-                                Harga Tiket
-                            </p>
-                            <p className="text-xs font-bold text-[#1E3A5F]">
-                                {formatRupiah(item.harga_tiket)}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {/* AKSI */}
-                <div className="flex items-center justify-end gap-1 border-t border-slate-100 pt-2 sm:border-0 sm:pt-0">
-                    <ActionLink
-                        href={`/penawaran-penerbangan/${item.id}`}
-                        icon={Eye}
-                        label="Detail"
-                    />
-
-                    {isAdmin && (
-                        <>
-                            <ActionLink
-                                href={`/penawaran-penerbangan/${item.id}/edit`}
-                                icon={Pencil}
-                                label="Edit"
-                            />
-
-                            <button
-                                type="button"
-                                onClick={() => onDelete(item.id)}
-                                title="Hapus"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                            >
-                                <Trash2 size={16} />
-                            </button>
-                        </>
-                    )}
-                </div>
-            </div>
-        </article>
-    );
-}
-
-// ==============================
-// BLOK RUTE
-// ==============================
-
-function RouteBlock({ title, segments }) {
-    return (
-        <div className="rounded-lg border border-slate-200 p-3">
-            <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {title}
-                </span>
-
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                    {segments.length > 0
-                        ? `${segments.length} Segmen`
-                        : "Belum ada rute"}
-                </span>
-            </div>
-
-            {segments.length > 0 ? (
-                <>
-                    <div className="flex items-center gap-2">
-                        <MapPin size={14} className="shrink-0 text-[#1E3A5F]" />
-                        <p className="min-w-0 text-xs font-semibold text-slate-700">
-                            {getRouteText(segments)}
-                        </p>
-                    </div>
-
-                    <div className="mt-3 space-y-2.5">
-                        {segments.map((segment, index) => {
-                            const nextSegment = segments[index + 1];
-
-                            const jeda = nextSegment
-                                ? hitungJeda(
-                                    segment.tanggal_tiba,
-                                    nextSegment.tanggal_berangkat
-                                )
-                                : null;
-
-                            return (
-                                <React.Fragment key={segment.id || index}>
-                                    <div className="relative flex gap-2.5">
-                                        <div className="flex w-3 shrink-0 flex-col items-center">
-                                            <span className="mt-1 h-2.5 w-2.5 rounded-full border-2 border-[#1E3A5F] bg-white" />
-                                            {index !== segments.length - 1 && (
-                                                <span className="mt-1 h-full w-px bg-slate-200" />
-                                            )}
-                                        </div>
-
-                                        <div className="min-w-0 flex-1 pb-1">
-                                            <div className="flex flex-wrap items-center justify-between gap-1">
-                                                <p className="text-[11px] font-semibold text-slate-700">
-                                                    {getNamaLokasi(segment, "asal")}
-                                                    {" "}
-                                                    <ArrowRight
-                                                        size={11}
-                                                        className="mx-0.5 inline text-slate-400"
-                                                    />
-                                                    {" "}
-                                                    {getNamaLokasi(segment, "tujuan")}
-                                                </p>
-
-                                                {segment.nomor_penerbangan && (
-                                                    <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-500">
-                                                        {segment.nomor_penerbangan}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <p className="mt-1 text-[10px] text-slate-400">
-                                                {formatTanggalWaktu(
-                                                    segment.tanggal_berangkat
-                                                )}
-                                                {" — "}
-                                                {formatTanggalWaktu(
-                                                    segment.tanggal_tiba
-                                                )}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {jeda && nextSegment && (
-                                        <div className="ml-3 flex items-center gap-2 border-l border-dashed border-slate-300 py-1 pl-3">
-                                            <Clock
-                                                size={12}
-                                                className="shrink-0 text-amber-500"
-                                            />
-
-                                            <span className="text-[10px] text-slate-500">
-                                                Transit {jeda.text}
-                                            </span>
-
-                                            {jeda.crossDate && (
-                                                <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-medium text-amber-700">
-                                                    <Moon size={10} />
-                                                    Lintas tanggal
-                                                </span>
-                                            )}
-                                        </div>
-                                    )}
-                                </React.Fragment>
-                            );
-                        })}
-                    </div>
-                </>
-            ) : (
-                <p className="py-3 text-center text-xs text-slate-400">
-                    Informasi rute belum tersedia.
-                </p>
-            )}
-        </div>
-    );
-}
-
-// ==============================
-// TOMBOL AKSI
-// ==============================
 
 function ActionLink({ href, icon: Icon, label }) {
     return (
         <Link
             href={href}
             title={label}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-500 transition hover:bg-[#EAF1F8] hover:text-[#1E3A5F]"
+            aria-label={label}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-admin hover:text-admin-primary"
         >
             <Icon size={15} />
-            <span className="hidden sm:inline">{label}</span>
         </Link>
     );
 }

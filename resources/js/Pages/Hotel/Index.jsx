@@ -1,583 +1,511 @@
-
-import AdminLayout from "@/Layouts/AdminLayout";
-import { Head, Link, router, usePage } from "@inertiajs/react";
+import AdminLayout from '@/Layouts/AdminLayout';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    ChevronDown,
+    Eye,
     Hotel,
+    MapPin,
+    Pencil,
     Plus,
     Search,
-    Eye,
-    Pencil,
-    Trash2,
-    Building2,
-    MapPin,
-    CheckCircle2,
-    Clock,
-    XCircle,
     Star,
-} from "lucide-react";
-import { useMemo, useState } from "react";
+    Trash2,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
 
-// Pilihan filter lokasi
-const PILIHAN_LOKASI = [
-    { value: "semua", label: "Semua" },
-    { value: "makkah", label: "Makkah" },
-    { value: "madinah", label: "Madinah" },
-    { value: "transit domestik", label: "Transit Domestik" },
-];
+const LOKASI = ['Semua Lokasi', 'Makkah', 'Madinah', 'Transit Domestik'];
+
+const normalisasi = (value) => String(value ?? '').toLowerCase().trim();
+
+const statusHotel = (status) => {
+    const value = normalisasi(status);
+    if (['aktif', 'active'].includes(value)) return 'aktif';
+    if (['tidak aktif', 'tidak_aktif', 'nonaktif', 'inactive'].includes(value)) {
+        return 'tidak_aktif';
+    }
+    if (['kedaluwarsa', 'expired'].includes(value)) return 'kedaluwarsa';
+    return value;
+};
+
+const labelStatus = (status) => {
+    const value = statusHotel(status);
+    if (value === 'aktif') return 'Aktif';
+    if (value === 'tidak_aktif') return 'Tidak Aktif';
+    if (value === 'kedaluwarsa') return 'Kedaluwarsa';
+    return status || 'Belum ditentukan';
+};
+
+const styleStatus = (status) => {
+    const value = statusHotel(status);
+    if (value === 'aktif') return 'bg-emerald-100 text-emerald-800';
+    if (value === 'kedaluwarsa') return 'bg-rose-100 text-rose-700';
+    if (value === 'tidak_aktif') return 'bg-slate-100 text-slate-600';
+    return 'bg-amber-100 text-amber-800';
+};
+
+const hotelName = (hotel) =>
+    hotel?.hotel?.nama_hotel || hotel?.nama_hotel || '-';
+
+const hotelLocation = (hotel) =>
+    hotel?.hotel?.lokasi_hotel || hotel?.lokasi_hotel || '-';
+
+const hotelStars = (hotel) =>
+    Math.min(
+        5,
+        Math.max(0, Number(hotel?.bintang ?? hotel?.hotel?.bintang ?? 0) || 0)
+    );
+
+const vendorName = (offer) =>
+    offer?.vendor?.nama_vendor || offer?.nama_vendor || '-';
+
+const hotelOffers = (hotel) =>
+    hotel?.penawaran_hotel || hotel?.penawaranHotel || [];
+
+const quadPrice = (offer) => {
+    const prices = (Array.isArray(offer?.data_periode_harga)
+        ? offer.data_periode_harga
+        : []
+    )
+        .map((period) => Number(period.quad))
+        .filter((price) => Number.isFinite(price));
+
+    return prices.length ? Math.min(...prices) : null;
+};
+
+const formatTanggal = (value) => {
+    if (!value) return '-';
+    const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+    return Number.isNaN(date.getTime())
+        ? '-'
+        : date.toLocaleDateString('id-ID', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+          });
+};
+
+const formatHarga = (price, currency = 'SAR') => {
+    if (price === null || price === undefined || !Number.isFinite(Number(price))) {
+        return '-';
+    }
+    const formatted = new Intl.NumberFormat('id-ID', {
+        maximumFractionDigits: 2,
+    }).format(Number(price));
+    return currency === 'IDR' ? `Rp ${formatted}` : `${currency} ${formatted}`;
+};
 
 export default function Index({ penawaranHotel }) {
     const { auth } = usePage().props;
-    const isAdmin = auth?.user?.role === "admin";
+    const isAdmin = auth?.user?.role === 'admin';
+    const [search, setSearch] = useState('');
+    const [filterLokasi, setFilterLokasi] = useState('Semua Lokasi');
+    const [filterBintang, setFilterBintang] = useState('');
+    const [expandedHotel, setExpandedHotel] = useState({});
+    const hotels = penawaranHotel?.data ?? [];
 
-    const [search, setSearch] = useState("");
-    const [filterLokasi, setFilterLokasi] = useState("semua");
+    const filteredHotels = useMemo(() => {
+        const keyword = normalisasi(search);
 
-    // ==========================================
-    // TEMA ADMIN DAN OWNER
-    // ==========================================
+        return hotels.filter((hotel) => {
+            const location = normalisasi(hotelLocation(hotel));
+            const matchesSearch =
+                !keyword ||
+                normalisasi(hotelName(hotel)).includes(keyword) ||
+                location.includes(keyword) ||
+                hotelOffers(hotel).some((offer) =>
+                    normalisasi(vendorName(offer)).includes(keyword)
+                );
+            const matchesLocation =
+                filterLokasi === 'Semua Lokasi' ||
+                location === normalisasi(filterLokasi);
+            const matchesStars =
+                filterBintang === '' || hotelStars(hotel) === Number(filterBintang);
 
-    const tema = isAdmin
-        ? {
-              primary: "bg-[#17365D]",
-              primaryHover: "hover:bg-[#244B78]",
-              text: "text-[#17365D]",
-              icon: "text-[#42658D]",
-              light: "bg-[#EAF1F8]",
-              filterActive: "bg-[#17365D] text-white",
-              detailHover:
-                  "hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700",
-              paginationHover: "hover:bg-blue-50",
-              focus:
-                  "focus:border-blue-400 focus:ring-2 focus:ring-blue-100",
-              addButton:
-                  "bg-slate-900 hover:bg-slate-700",
-          }
-        : {
-              primary: "bg-[#123B39]",
-              primaryHover: "hover:bg-[#1B514D]",
-              text: "text-[#123B39]",
-              icon: "text-[#28736B]",
-              light: "bg-[#E8F2EF]",
-              filterActive: "bg-[#123B39] text-white",
-              detailHover:
-                  "hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800",
-              paginationHover: "hover:bg-emerald-50",
-              focus:
-                  "focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100",
-              addButton:
-                  "bg-[#123B39] hover:bg-[#1B514D]",
-          };
+            return matchesSearch && matchesLocation && matchesStars;
+        });
+    }, [hotels, search, filterLokasi, filterBintang]);
 
-    const dataHotel = penawaranHotel?.data ?? [];
+    const visibleOffers = (hotel) => {
+        const keyword = normalisasi(search);
+        const searchMatchesHotel =
+            normalisasi(hotelName(hotel)).includes(keyword) ||
+            normalisasi(hotelLocation(hotel)).includes(keyword);
 
-    // ==========================================
-    // DATA HOTEL DAN VENDOR
-    // ==========================================
-
-    const namaHotel = (item) =>
-        item.hotel?.nama_hotel ?? item.nama_hotel ?? "-";
-
-    const namaVendor = (item) =>
-        item.vendor?.nama_vendor ?? item.nama_vendor ?? "-";
-
-    const daftarPenawaran = (hotel) =>
-        hotel.penawaran_hotel ?? hotel.penawaranHotel ?? [];
-
-    const lokasiHotel = (item) =>
-        item.hotel?.lokasi_hotel ?? item.lokasi_hotel ?? "-";
-
-    const bintangHotel = (item) =>
-        Math.min(
-            5,
-            Math.max(
-                0,
-                Number(
-                    item.bintang_hotel ??
-                        item.bintang ??
-                        item.hotel?.bintang_hotel ??
-                        0
-                ) || 0
+        return [...hotelOffers(hotel)]
+            .filter(
+                (offer) =>
+                    !keyword ||
+                    searchMatchesHotel ||
+                    normalisasi(vendorName(offer)).includes(keyword)
             )
-        );
-
-    const statusNormal = (status) =>
-        String(status ?? "").toLowerCase().trim();
-
-    const isAktif = (status) =>
-        ["aktif", "active"].includes(statusNormal(status));
-
-    const isNonaktif = (status) =>
-        ["nonaktif", "tidak aktif", "tidak_aktif", "inactive"].includes(
-            statusNormal(status)
-        );
-
-    const isKedaluwarsa = (status) =>
-        ["kedaluwarsa", "expired"].includes(statusNormal(status));
-
-    // ==========================================
-    // STATUS PENAWARAN
-    // ==========================================
-
-    const statusLabel = (status) => {
-        if (isAktif(status)) return "Aktif";
-        if (isNonaktif(status)) return "Tidak Aktif";
-        if (isKedaluwarsa(status)) return "Kedaluwarsa";
-
-        return status || "Belum Ditentukan";
-    };
-
-    const statusStyle = (status) => {
-        if (isAktif(status)) {
-            return "bg-emerald-50 text-emerald-700 ring-emerald-200";
-        }
-
-        if (isNonaktif(status)) {
-            return "bg-slate-100 text-slate-600 ring-slate-200";
-        }
-
-        if (isKedaluwarsa(status)) {
-            return "bg-rose-50 text-rose-700 ring-rose-200";
-        }
-
-        return "bg-amber-50 text-amber-700 ring-amber-200";
-    };
-
-    const StatusBadge = ({ status }) => (
-        <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold ring-1 ring-inset ${statusStyle(
-                status
-            )}`}
-        >
-            {isAktif(status) ? (
-                <CheckCircle2 size={11} />
-            ) : isKedaluwarsa(status) ? (
-                <XCircle size={11} />
-            ) : (
-                <Clock size={11} />
-            )}
-
-            {statusLabel(status)}
-        </span>
-    );
-
-    // ==========================================
-    // BADGE LOKASI
-    // ==========================================
-
-    const LokasiBadge = ({ lokasi }) => (
-        <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
-            <MapPin size={12} className="shrink-0" />
-            {lokasi}
-        </span>
-    );
-
-    // ==========================================
-    // BINTANG HOTEL
-    // ==========================================
-
-    const BintangHotel = ({ jumlah }) => {
-        if (!jumlah) return null;
-
-        return (
-            <div
-                className="mt-2 flex items-center gap-0.5"
-                title={`Hotel bintang ${jumlah}`}
-                aria-label={`Hotel bintang ${jumlah}`}
-            >
-                {[1, 2, 3, 4, 5].map((n) => (
-                    <Star
-                        key={n}
-                        size={13}
-                        className={
-                            n <= jumlah
-                                ? "fill-amber-400 text-amber-400"
-                                : "fill-slate-200 text-slate-200"
-                        }
-                    />
-                ))}
-
-                <span className="ml-1.5 text-[11px] font-semibold text-slate-500">
-                    {jumlah}
-                </span>
-            </div>
-        );
-    };
-
-    // ==========================================
-    // JUMLAH HOTEL PER LOKASI
-    // ==========================================
-
-    const jumlahPerLokasi = useMemo(() => {
-        const hitung = { semua: dataHotel.length };
-
-        PILIHAN_LOKASI.forEach(({ value }) => {
-            if (value === "semua") return;
-
-            hitung[value] = dataHotel.filter(
-                (item) =>
-                    lokasiHotel(item).toLowerCase().trim() === value
-            ).length;
-        });
-
-        return hitung;
-    }, [dataHotel]);
-
-    // ==========================================
-    // PENCARIAN DAN FILTER LOKASI
-    // ==========================================
-
-    const filteredHotel = useMemo(() => {
-        const keyword = search.toLowerCase().trim();
-
-        return dataHotel.filter((item) => {
-            const lokasi = lokasiHotel(item).toLowerCase().trim();
-
-            const cocokVendor = daftarPenawaran(item).some((penawaran) =>
-                namaVendor(penawaran).toLowerCase().includes(keyword)
+            .sort(
+                (a, b) => (quadPrice(a) ?? Infinity) - (quadPrice(b) ?? Infinity)
             );
+    };
 
-            const cocokPencarian =
-                namaHotel(item).toLowerCase().includes(keyword) ||
-                cocokVendor ||
-                lokasi.includes(keyword);
+    const cheapestOffer = (hotel) =>
+        [...hotelOffers(hotel)].sort(
+            (a, b) => (quadPrice(a) ?? Infinity) - (quadPrice(b) ?? Infinity)
+        )[0];
 
-            const cocokLokasi =
-                filterLokasi === "semua" ||
-                lokasi === filterLokasi.toLowerCase();
-
-            return cocokPencarian && cocokLokasi;
-        });
-    }, [dataHotel, search, filterLokasi]);
-
-    const hasilPenawaran = filteredHotel;
-
-    // ==========================================
-    // HAPUS PENAWARAN
-    // ==========================================
-
-    const handleDelete = (item, hotel) => {
+    const handleDelete = (offer, hotel) => {
         if (!isAdmin) return;
-
-        const konfirmasi = window.confirm(
-            `Hapus penawaran ${namaVendor(item)} untuk ${namaHotel(hotel)}?`
-        );
-
-        if (konfirmasi) {
-            router.delete(`/penawaran-hotel/${item.id}`, {
+        if (
+            window.confirm(
+                `Hapus penawaran ${vendorName(offer)} untuk ${hotelName(hotel)}?`
+            )
+        ) {
+            router.delete(`/penawaran-hotel/${offer.id}`, {
                 preserveScroll: true,
             });
         }
     };
 
-    // ==========================================
-    // TAMPILAN
-    // ==========================================
-
     return (
         <>
             <Head title="Penawaran Hotel" />
-
             <AdminLayout title="Penawaran Hotel">
-                <div className="min-h-screen bg-slate-50/70">
-                    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-
-                        
-{/* HEADER */}
-<div
-    className={`rounded-xl px-6 py-5 text-white shadow-sm ${
-        isAdmin ? "bg-[#17365D]" : "bg-[#123B39]"
-    }`}
->
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-                Penawaran Hotel
-            </h1>
-
-            <p className="mt-1 text-sm text-white/75">
-                Harga dan masa berlaku penawaran per hotel.
-            </p>
-        </div>
-
-        {isAdmin && (
-            <Link
-                href="/penawaran-hotel/tambah"
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#17365D] transition hover:bg-slate-100"
-            >
-                <Plus size={17} />
-                Tambah Penawaran
-            </Link>
-        )}
-    </div>
-</div>
-
-
-                        {/* DAFTAR HOTEL */}
-                        <section className="space-y-4">
-
-                            {/* HEADER DAFTAR */}
-                            <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4">
-                                <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                                    <h2 className="text-sm font-semibold text-slate-900">
-                                        Hasil Penawaran
-                                    </h2>
-
-                                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-
-                                        {/* PENCARIAN */}
-                                        <div className="relative">
-                                            <Search
-                                                size={16}
-                                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                            />
-
-                                            <input
-                                                type="text"
-                                                value={search}
-                                                onChange={(e) =>
-                                                    setSearch(e.target.value)
-                                                }
-                                                placeholder="Cari hotel, vendor, lokasi..."
-                                                className={`w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none transition sm:w-64 ${tema.focus}`}
-                                            />
-                                        </div>
-
-                                        <span className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-600">
-                                            {hasilPenawaran.length} hasil
-                                        </span>
+                <div className="space-y-4 pb-8">
+                        <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-5 text-white shadow-md sm:px-6">
+                            <span className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full border-[20px] border-white/[0.04]" />
+                            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-3">
+                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent shadow-inner">
+                                        <Hotel size={24} />
+                                    </span>
+                                    <div>
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
+                                            Data Akomodasi
+                                        </p>
+                                        <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                                            Penawaran Hotel
+                                        </h1>
+                                        <p className="mt-1 text-xs text-white/70">
+                                            Kelola hotel, vendor, dan perbandingan harga kamar.
+                                        </p>
                                     </div>
                                 </div>
-
-                                {/* FILTER LOKASI */}
-                                <div
-                                    className="flex flex-wrap gap-2 border-t border-slate-100 pt-4"
-                                    role="tablist"
-                                    aria-label="Filter lokasi hotel"
-                                >
-                                    {PILIHAN_LOKASI.map(({ value, label }) => {
-                                        const aktif = filterLokasi === value;
-
-                                        return (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                role="tab"
-                                                aria-selected={aktif}
-                                                onClick={() =>
-                                                    setFilterLokasi(value)
-                                                }
-                                                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition ${
-                                                    aktif
-                                                        ? tema.filterActive
-                                                        : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-                                                }`}
-                                            >
-                                                {label}
-
-                                                <span
-                                                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                                                        aktif
-                                                            ? "bg-white/20 text-white"
-                                                            : "bg-slate-100 text-slate-500"
-                                                    }`}
-                                                >
-                                                    {jumlahPerLokasi[value] ?? 0}
-                                                </span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* CARD HOTEL */}
-                            <div className="grid gap-4 md:grid-cols-2">
-                                {hasilPenawaran.length > 0 ? (
-                                    hasilPenawaran.map((hotel) => (
-                                        <div
-                                            key={hotel.id}
-                                            className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm sm:p-5"
+                                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                                    <span className="rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85">
+                                        {filteredHotels.length} hotel
+                                    </span>
+                                    {isAdmin && (
+                                        <Link
+                                            href="/penawaran-hotel/tambah"
+                                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md"
                                         >
-                                            {/* IDENTITAS HOTEL */}
-                                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                                <div className="flex min-w-0 items-start gap-3">
-                                                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${tema.primary}`}>
-                                                        <Hotel size={21} />
-                                                    </div>
-
-                                                    <div className="min-w-0">
-                                                        <h3 className={`break-words text-base font-bold ${tema.text}`}>
-                                                            {namaHotel(hotel)}
-                                                        </h3>
-
-                                                        <div>
-                                                            <LokasiBadge
-                                                                lokasi={lokasiHotel(hotel)}
-                                                            />
-                                                        </div>
-
-                                                        <BintangHotel
-                                                            jumlah={bintangHotel(hotel)}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* DAFTAR VENDOR */}
-                                            <div className="mt-4 divide-y divide-slate-100">
-                                                {daftarPenawaran(hotel).map((item) => (
-                                                    <div
-                                                        key={item.id}
-                                                        className="py-3 first:pt-0 last:pb-0"
-                                                    >
-                                                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-
-                                                            {/* VENDOR DAN STATUS */}
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="flex flex-wrap items-center gap-2">
-                                                                    <Building2
-                                                                        size={14}
-                                                                        className={tema.icon}
-                                                                    />
-
-                                                                    <span className="text-sm font-semibold text-slate-800">
-                                                                        {namaVendor(item)}
-                                                                    </span>
-
-                                                                    <StatusBadge
-                                                                        status={item.status_penawaran}
-                                                                    />
-                                                                </div>
-                                                            </div>
-
-                                                            {/* AKSI */}
-                                                            <div className="flex shrink-0 items-center gap-1.5 border-t border-slate-100 pt-3 lg:border-l lg:border-t-0 lg:pl-3 lg:pt-0">
-
-                                                                {/* DETAIL */}
-                                                                <Link
-                                                                    href={`/penawaran-hotel/${item.id}`}
-                                                                    title="Detail Penawaran"
-                                                                    className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-600 transition ${tema.detailHover}`}
-                                                                >
-                                                                    <Eye size={14} />
-                                                                    Detail
-                                                                </Link>
-
-                                                                {/* EDIT DAN HAPUS - ADMIN SAJA */}
-                                                                {isAdmin && (
-                                                                    <>
-                                                                        <Link
-                                                                            href={`/penawaran-hotel/${item.id}/edit`}
-                                                                            title="Edit Penawaran"
-                                                                            aria-label={`Edit penawaran ${namaVendor(item)}`}
-                                                                            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700"
-                                                                        >
-                                                                            <Pencil size={14} />
-                                                                        </Link>
-
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                handleDelete(item, hotel)
-                                                                            }
-                                                                            title="Hapus Penawaran"
-                                                                            aria-label={`Hapus penawaran ${namaVendor(item)}`}
-                                                                            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600"
-                                                                        >
-                                                                            <Trash2 size={14} />
-                                                                        </button>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    /* EMPTY STATE */
-                                    <div className="rounded-lg border border-slate-200 bg-white px-4 py-14 text-center md:col-span-2">
-                                        <div className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl ${tema.light} ${tema.text}`}>
-                                            <Hotel size={24} />
-                                        </div>
-
-                                        <h3 className={`mt-3 text-sm font-bold ${tema.text}`}>
-                                            Tidak ada penawaran hotel
-                                        </h3>
-
-                                        <p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">
-                                            {search || filterLokasi !== "semua"
-                                                ? "Tidak ditemukan hotel yang sesuai dengan pencarian atau filter."
-                                                : "Tambahkan penawaran hotel untuk mulai menyusun alternatif paket Umroh."}
-                                        </p>
-
-                                        {/* TAMBAH - ADMIN SAJA */}
-                                        {isAdmin &&
-                                            !search &&
-                                            filterLokasi === "semua" && (
-                                                <Link
-                                                    href="/penawaran-hotel/tambah"
-                                                    className={`mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold text-white transition ${tema.primary} ${tema.primaryHover}`}
-                                                >
-                                                    <Plus size={14} />
-                                                    Tambah Penawaran
-                                                </Link>
-                                            )}
-                                    </div>
-                                )}
+                                            <Plus size={16} />
+                                            Tambah Penawaran
+                                        </Link>
+                                    )}
+                                </div>
                             </div>
+                        </header>
 
-                            {/* PAGINATION */}
-                            {penawaranHotel?.links &&
-                                penawaranHotel.links.length > 3 && (
-                                    <div className="flex flex-col gap-2 px-1 py-2 sm:flex-row sm:items-center sm:justify-between">
-                                        <p className="text-[10px] text-slate-500">
-                                            Menampilkan{" "}
-                                            <span className="font-semibold text-slate-700">
-                                                {penawaranHotel.from ?? 0}
-                                            </span>{" "}
-                                            sampai{" "}
-                                            <span className="font-semibold text-slate-700">
-                                                {penawaranHotel.to ?? 0}
-                                            </span>{" "}
-                                            dari{" "}
-                                            <span className="font-semibold text-slate-700">
-                                                {penawaranHotel.total ?? 0}
-                                            </span>{" "}
-                                            penawaran
-                                        </p>
+                        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
+                                <Star size={14} className="text-[var(--banner,#10243A)]" />
+                                Cari dan filter penawaran hotel
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-3">
+                                <div className="relative">
+                                    <Search
+                                        size={16}
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                                    />
+                                    <input
+                                        type="search"
+                                        value={search}
+                                        onChange={(event) => setSearch(event.target.value)}
+                                        aria-label="Cari hotel atau vendor"
+                                        placeholder="Cari hotel atau vendor..."
+                                        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10"
+                                    />
+                                </div>
+                                <select
+                                    value={filterBintang}
+                                    onChange={(event) => setFilterBintang(event.target.value)}
+                                    aria-label="Filter bintang"
+                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                                >
+                                    <option value="">Semua Bintang</option>
+                                    {[5, 4, 3, 2, 1].map((stars) => (
+                                        <option key={stars} value={stars}>
+                                            {stars} Bintang
+                                        </option>
+                                    ))}
+                                </select>
 
-                                        <div className="flex flex-wrap items-center gap-1">
-                                            {penawaranHotel.links.map((link, index) => (
-                                                <button
-                                                    key={index}
-                                                    type="button"
-                                                    disabled={!link.url}
-                                                    onClick={() =>
-                                                        link.url &&
-                                                        router.visit(link.url, {
-                                                            preserveScroll: true,
-                                                        })
-                                                    }
-                                                    className={`min-w-8 rounded-lg px-3 py-2 text-xs font-medium transition ${
-                                                        link.active
-                                                            ? `${tema.primary} text-white`
-                                                            : link.url
-                                                                ? `border border-slate-200 bg-white text-slate-600 ${tema.paginationHover}`
-                                                                : "cursor-not-allowed text-slate-300"
-                                                    }`}
-                                                    dangerouslySetInnerHTML={{
-                                                        __html: link.label,
-                                                    }}
-                                                />
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
+                                <select
+                                    value={filterLokasi}
+                                    onChange={(event) => setFilterLokasi(event.target.value)}
+                                    aria-label="Filter lokasi"
+                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                                >
+                                    {LOKASI.map((location) => (
+                                        <option key={location} value={location}>
+                                            {location}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
                         </section>
-                    </div>
+
+                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
+                                <h2 className="text-sm font-semibold text-slate-800">
+                                    Daftar Penawaran
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                    {filteredHotels.length} hotel
+                                </p>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[900px] text-left text-xs">
+                                    <thead className="bg-white text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                        <tr>
+                                            <th className="px-3 py-3">Hotel</th>
+                                            <th className="px-3 py-3">Lokasi</th>
+                                            <th className="px-3 py-3">Penawaran Vendor</th>
+                                            <th className="px-3 py-3">Harga Termurah (Quad/Mlm)</th>
+                                            <th className="px-3 py-3">Status</th>
+                                            <th className="px-3 py-3 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-200">
+                                        {filteredHotels.length ? (
+                                            filteredHotels.map((hotel) => {
+                                                const offers = hotelOffers(hotel);
+                                                const cheapest = cheapestOffer(hotel);
+                                                const isExpanded = Boolean(expandedHotel[hotel.id]);
+
+                                                return (
+                                                    <FragmentRow
+                                                        key={hotel.id}
+                                                        hotel={hotel}
+                                                        offers={offers}
+                                                        visibleOffers={visibleOffers(hotel)}
+                                                        cheapest={cheapest}
+                                                        isExpanded={isExpanded}
+                                                        isAdmin={isAdmin}
+                                                        onToggle={() =>
+                                                            setExpandedHotel((current) => ({
+                                                                ...current,
+                                                                [hotel.id]: !current[hotel.id],
+                                                            }))
+                                                        }
+                                                        onDelete={handleDelete}
+                                                    />
+                                                );
+                                            })
+                                        ) : (
+                                            <tr>
+                                                <td colSpan="6" className="px-6 py-14 text-center">
+                                                    <Hotel size={26} className="mx-auto text-slate-300" />
+                                                    <p className="mt-2 text-sm font-semibold text-slate-700">
+                                                        Tidak ada penawaran hotel
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        Coba sesuaikan filter bintang atau lokasi.
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+
+                        {penawaranHotel?.links?.length > 3 && (
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-xs text-slate-500">
+                                    Menampilkan {penawaranHotel.from ?? 0}–{penawaranHotel.to ?? 0} dari{' '}
+                                    {penawaranHotel.total ?? 0} hotel
+                                </p>
+                                <div className="flex flex-wrap gap-1">
+                                    {penawaranHotel.links.map((link, index) => (
+                                        <button
+                                            key={index}
+                                            type="button"
+                                            disabled={!link.url}
+                                            onClick={() =>
+                                                link.url &&
+                                                router.visit(link.url, { preserveScroll: true })
+                                            }
+                                            className={`min-w-8 rounded-md px-3 py-2 text-xs ${
+                                                link.active
+                                                    ? 'bg-[#17365D] text-white'
+                                                    : link.url
+                                                        ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                                        : 'cursor-not-allowed text-slate-300'
+                                            }`}
+                                            dangerouslySetInnerHTML={{ __html: link.label }}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                 </div>
             </AdminLayout>
+        </>
+    );
+}
+
+function FragmentRow({
+    hotel,
+    offers,
+    visibleOffers,
+    cheapest,
+    isExpanded,
+    isAdmin,
+    onToggle,
+    onDelete,
+}) {
+    const lowestPrice = cheapest ? quadPrice(cheapest) : null;
+    const currency = cheapest?.mata_uang || 'SAR';
+    const summaryStatus = cheapest?.status_penawaran || offers[0]?.status_penawaran;
+    const stars = hotelStars(hotel);
+
+    return (
+        <>
+            <tr className="text-xs text-slate-700 transition-colors hover:bg-slate-50/80">
+                <td className="min-w-[165px] px-3 py-3 align-middle">
+                    <div className="font-semibold text-slate-900">{hotelName(hotel)}</div>
+                    <div className="mt-1 flex items-center gap-1 text-[10px] text-amber-600">
+                        {stars > 0 && (
+                            <>
+                                <Star size={12} className="fill-amber-400 text-amber-400" />
+                                <span>Bintang {stars}</span>
+                            </>
+                        )}
+                    </div>
+                </td>
+                <td className="px-3 py-3 align-middle">
+                    <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} className="text-slate-400" />
+                        {hotelLocation(hotel)}
+                    </span>
+                </td>
+                <td className="px-3 py-3 align-middle">
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800">
+                        {offers.length} Vendor
+                    </span>
+                </td>
+                <td className="px-3 py-3 align-middle font-semibold text-slate-900">
+                    {formatHarga(lowestPrice, currency)}
+                </td>
+                <td className="px-3 py-3 align-middle">
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${styleStatus(summaryStatus)}`}>
+                        {labelStatus(summaryStatus)}
+                    </span>
+                </td>
+                <td className="px-3 py-3 text-right align-middle">
+                    <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        onClick={onToggle}
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50"
+                    >
+                        {isExpanded ? 'Tutup Vendor' : 'Lihat Vendor'}
+                        <ChevronDown
+                            size={12}
+                            className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                    </button>
+                </td>
+            </tr>
+            {isExpanded && (
+                <tr>
+                    <td colSpan="6" className="bg-slate-50/80 px-4 py-3">
+                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2.5">
+                                <h3 className="text-[11px] font-semibold text-slate-800">
+                                    Perbandingan Vendor — {hotelName(hotel)}
+                                </h3>
+                                <p className="text-[10px] text-slate-500">
+                                    Diurutkan dari harga Quad termurah
+                                </p>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[740px] text-left">
+                                    <thead className="text-[10px] font-medium text-slate-500">
+                                        <tr>
+                                            <th className="px-3 py-2">Nama Vendor</th>
+                                            <th className="px-3 py-2">Harga Quad / Malam</th>
+                                            <th className="px-3 py-2">Tanggal Penawaran</th>
+                                            <th className="px-3 py-2">Status</th>
+                                            <th className="px-3 py-2 text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 text-[10px] text-slate-700">
+                                        {visibleOffers.length ? (
+                                            visibleOffers.map((offer) => (
+                                                <tr key={offer.id}>
+                                                    <td className="whitespace-nowrap px-3 py-2.5 font-medium text-slate-800">
+                                                        {vendorName(offer)}
+                                                        {offer.id === cheapest?.id && (
+                                                            <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-semibold text-emerald-800">
+                                                                Termurah
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-3 py-2.5 font-semibold">
+                                                        {formatHarga(quadPrice(offer), offer.mata_uang || 'SAR')}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-3 py-2.5">
+                                                        {formatTanggal(offer.tanggal_penawaran)}
+                                                    </td>
+                                                    <td className="px-3 py-2.5">
+                                                        <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${styleStatus(offer.status_penawaran)}`}>
+                                                            {labelStatus(offer.status_penawaran)}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-3 py-2.5">
+                                                        <div className="flex justify-end gap-1">
+                                                            <Link
+                                                                href={`/penawaran-hotel/${offer.id}`}
+                                                                title="Lihat detail"
+                                                                className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                                                            >
+                                                                <Eye size={14} />
+                                                            </Link>
+                                                            {isAdmin && (
+                                                                <>
+                                                                    <Link
+                                                                        href={`/penawaran-hotel/${offer.id}/edit`}
+                                                                        title="Edit penawaran"
+                                                                        className="rounded p-1 text-slate-500 hover:bg-amber-50 hover:text-amber-700"
+                                                                    >
+                                                                        <Pencil size={14} />
+                                                                    </Link>
+                                                                    <button
+                                                                        type="button"
+                                                                        title="Hapus penawaran"
+                                                                        onClick={() => onDelete(offer, hotel)}
+                                                                        className="rounded p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                                                                    >
+                                                                        <Trash2 size={14} />
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        ) : (
+                                            <tr>
+                                                <td colSpan="5" className="px-3 py-5 text-center text-slate-500">
+                                                    Tidak ada vendor yang sesuai filter.
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            )}
         </>
     );
 }

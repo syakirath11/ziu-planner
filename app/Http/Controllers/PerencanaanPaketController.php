@@ -9,6 +9,7 @@ use App\Models\KomponenBiaya;
 use App\Models\PenawaranHotel;
 use App\Models\PenawaranPenerbangan;
 use App\Models\PerencanaanPaket;
+use App\Models\RevisiHargaPaket;
 use App\Models\RiwayatKeputusanAlternatif;
 use App\Models\User;
 use App\Notifications\NotifikasiSistem;
@@ -182,30 +183,40 @@ class PerencanaanPaketController extends Controller
     {
         $validated = $request->validate([
             'nama_perencanaan' => ['required', 'string', 'max:150'],
-            'tanggal_keberangkatan' => ['required', 'date'],
+            'tanggal_keberangkatan' => ['required', 'date_format:Y-m-d'],
             'jumlah_jamaah' => ['required', 'integer', 'min:1'],
-            'id_penawaran_penerbangan' => ['nullable', 'exists:penawaran_penerbangan,id'],
+            'id_penawaran_penerbangan' => ['required', 'exists:penawaran_penerbangan,id'],
             'catatan' => ['nullable', 'string'],
         ], [
             'nama_perencanaan.required' => 'Nama perencanaan wajib diisi.',
             'tanggal_keberangkatan.required' => 'Tanggal keberangkatan wajib diisi.',
+            'tanggal_keberangkatan.date_format' => 'Tanggal keberangkatan harus sesuai dengan jadwal penerbangan.',
             'jumlah_jamaah.required' => 'Jumlah jamaah wajib diisi.',
             'jumlah_jamaah.min' => 'Jumlah jamaah minimal 1 orang.',
+            'id_penawaran_penerbangan.required' => 'Pilih salah satu penawaran penerbangan.',
         ]);
 
-        if (!empty($validated['id_penawaran_penerbangan'])) {
-            $penerbangan = PenawaranPenerbangan::findOrFail(
-                $validated['id_penawaran_penerbangan']
-            );
+        $penerbangan = PenawaranPenerbangan::findOrFail(
+            $validated['id_penawaran_penerbangan']
+        );
 
-            if (
-                (int) $validated['jumlah_jamaah']
-                > (int) $penerbangan->jumlah_seat
-            ) {
-                throw ValidationException::withMessages([
-                    'jumlah_jamaah' => 'Jumlah jamaah melebihi jumlah seat pada penawaran penerbangan.',
-                ]);
-            }
+        if (
+            (int) $validated['jumlah_jamaah']
+            > (int) $penerbangan->jumlah_seat
+        ) {
+            throw ValidationException::withMessages([
+                'jumlah_jamaah' => 'Jumlah jamaah melebihi jumlah seat pada penawaran penerbangan.',
+            ]);
+        }
+
+        $tanggalPenerbangan = $penerbangan->tanggal_keberangkatan?->toDateString();
+        if (
+            !$tanggalPenerbangan ||
+            $validated['tanggal_keberangkatan'] !== $tanggalPenerbangan
+        ) {
+            throw ValidationException::withMessages([
+                'tanggal_keberangkatan' => 'Tanggal keberangkatan harus sesuai dengan penerbangan yang dipilih.',
+            ]);
         }
 
         $perencanaan = PerencanaanPaket::create([
@@ -235,6 +246,17 @@ class PerencanaanPaketController extends Controller
         return Inertia::render('Paket/Show', [
             'perencanaan' => $perencanaan,
             'hotelTersedia' => $this->ambilHotelTersedia(),
+            'komponenMaster' => KomponenBiaya::orderBy('nama_komponen')
+                ->get([
+                    'id',
+                    'nama_komponen',
+                    'kategori',
+                    'satuan',
+                    'nominal_default',
+                    'mata_uang',
+                    'status',
+                    'keterangan',
+                ]),
         ]);
     }
 
@@ -326,6 +348,11 @@ class PerencanaanPaketController extends Controller
 
         return Inertia::render('Katalog/Index', [
             'alternatifList' => $alternatifList,
+            'fotoKatalog' => [
+                asset('images/makkah-login.jpg'),
+                asset('images/galeri/tour.jpeg'),
+                asset('images/galeri/makkah-jamaah.jpg'),
+            ],
         ]);
     }
 
@@ -388,11 +415,10 @@ class PerencanaanPaketController extends Controller
        ALTERNATIF: SIMPAN DETAIL & HITUNG
     ===================================================== */
 
-    private function simpanDetailHotel(
-        AlternatifPaket $alternatif,
+    private function siapkanDataDetailHotel(
         array $item,
         array $idHotelTerpakai = []
-    ): void {
+    ): array {
         $penawaran = PenawaranHotel::where(
             fn($q) => $q->where('status_penawaran', 'aktif')
                 ->orWhereIn('id', $idHotelTerpakai)
@@ -444,8 +470,7 @@ class PerencanaanPaketController extends Controller
             }
         }
 
-        DetailHotelAlternatif::create([
-            'id_alternatif' => $alternatif->id,
+        return [
             'id_penawaran_hotel' => $penawaran->id,
             'jenis_lokasi' => $item['jenis_lokasi'],
             'nama_hotel' => $penawaran->nama_hotel,
@@ -457,6 +482,17 @@ class PerencanaanPaketController extends Controller
             'harga_quad' => $periode['quad'],
             'harga_triple' => $periode['triple'],
             'harga_double' => $periode['double'],
+        ];
+    }
+
+    private function simpanDetailHotel(
+        AlternatifPaket $alternatif,
+        array $item,
+        array $idHotelTerpakai = []
+    ): void {
+        DetailHotelAlternatif::create([
+            'id_alternatif' => $alternatif->id,
+            ...$this->siapkanDataDetailHotel($item, $idHotelTerpakai),
         ]);
     }
 
@@ -511,7 +547,11 @@ class PerencanaanPaketController extends Controller
         PerencanaanPaket $perencanaan
     ): array {
         $kurs = (float) $alternatif->kurs_sar;
-        $tiket = (float) ($perencanaan->penerbangan->harga_tiket ?? 0);
+        $tiket = (float) (
+            $alternatif->harga_tiket
+            ?? $perencanaan->penerbangan?->harga_tiket
+            ?? 0
+        );
 
         $biaya = [];
         $jual = [];
@@ -839,5 +879,527 @@ class PerencanaanPaketController extends Controller
             'success',
             'Alternatif berhasil ditolak.'
         );
+    }
+
+    private function snapshotHargaAlternatif(
+        AlternatifPaket $alternatif,
+        PerencanaanPaket $perencanaan,
+        array $metadata = []
+    ): array {
+        $alternatif->loadMissing(['detailHotel', 'detailKomponen']);
+        $hasil = $this->hitungBiayaAlternatif($alternatif, $perencanaan);
+
+        return array_merge([
+            'kategori_revisi' => 'Versi awal',
+            'tanggal_berlaku' => $alternatif->created_at?->toDateString()
+                ?? now()->toDateString(),
+            'alasan' => 'Harga awal alternatif paket.',
+            'harga_tiket' => (float) (
+                $alternatif->harga_tiket
+                ?? $perencanaan->penerbangan?->harga_tiket
+                ?? 0
+            ),
+            'kurs_sar' => (float) $alternatif->kurs_sar,
+            'hotel' => $alternatif->detailHotel
+                ->map(fn($hotel) => [
+                    'id_penawaran_hotel' => $hotel->id_penawaran_hotel,
+                    'jenis_lokasi' => $hotel->jenis_lokasi,
+                    'nama_hotel' => $hotel->nama_hotel,
+                    'nama_vendor' => $hotel->nama_vendor,
+                    'lokasi_hotel' => $hotel->lokasi_hotel,
+                    'periode_harga' => $hotel->periode_harga,
+                    'jumlah_malam' => (int) $hotel->jumlah_malam,
+                    'mata_uang' => $hotel->mata_uang,
+                    'harga_quad' => (float) $hotel->harga_quad,
+                    'harga_triple' => (float) $hotel->harga_triple,
+                    'harga_double' => (float) $hotel->harga_double,
+                ])
+                ->values()
+                ->all(),
+            'komponen' => $alternatif->detailKomponen
+                ->map(fn($komponen) => [
+                    'nama_komponen' => $komponen->nama_komponen,
+                    'kategori' => $komponen->kategori,
+                    'mata_uang' => $komponen->mata_uang,
+                    'nominal' => (float) $komponen->nominal,
+                    'keterangan' => $komponen->keterangan,
+                ])
+                ->values()
+                ->all(),
+            'total_biaya' => $hasil['biaya'],
+            'harga_jual' => $hasil['jual'],
+        ], $metadata);
+    }
+
+    private function formHotelAlternatif(AlternatifPaket $alternatif, $hotelTersedia): array
+    {
+        return $alternatif->detailHotel
+            ->map(function ($detail) use ($hotelTersedia) {
+                $hotel = collect($hotelTersedia)->firstWhere(
+                    'id',
+                    $detail->id_penawaran_hotel
+                );
+
+                $periodeIndex = collect($hotel['data_periode_harga'] ?? [])
+                    ->search(function ($periode) use ($detail) {
+                        $label = ($periode['mulai'] ?? '-') . ' - '
+                            . ($periode['akhir'] ?? '-');
+
+                        return $label === $detail->periode_harga;
+                    });
+
+                $periode = $periodeIndex === false
+                    ? null
+                    : ($hotel['data_periode_harga'][$periodeIndex] ?? null);
+
+                return [
+                    'id_penawaran_hotel' => $detail->id_penawaran_hotel ?? '',
+                    'jenis_lokasi' => $detail->jenis_lokasi,
+                    'periode_index' => $periode['periode_index'] ?? '',
+                    'jumlah_malam' => (int) $detail->jumlah_malam,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    public function revisiHarga($id, $alternatif)
+    {
+        abort_unless(
+            in_array(Auth::user()->role, ['admin', 'owner'], true),
+            403
+        );
+
+        $perencanaan = PerencanaanPaket::with('penerbangan')
+            ->findOrFail($id);
+        $data = $this->cariAlternatif(
+            $id,
+            $alternatif,
+            ['detailHotel', 'detailKomponen', 'revisiHarga.pengguna', 'revisiHarga.penyetuju']
+        );
+
+        abort_unless(
+            $data->status_persetujuan === 'disetujui',
+            403,
+            'Revisi harga hanya tersedia untuk alternatif yang sudah disetujui.'
+        );
+
+        $revisi = $data->revisiHarga;
+        $idHotelTerpakai = $data->detailHotel
+            ->pluck('id_penawaran_hotel')
+            ->filter()
+            ->all();
+
+        foreach ($revisi as $item) {
+            $idHotelTerpakai = array_merge(
+                $idHotelTerpakai,
+                collect($item->data_revisi['hotel'] ?? [])
+                    ->pluck('id_penawaran_hotel')
+                    ->filter()
+                    ->all()
+            );
+        }
+
+        $hotelTersedia = $this->ambilHotelTersedia(
+            array_values(array_unique($idHotelTerpakai))
+        );
+        $aktif = $revisi->firstWhere('status', 'aktif');
+        $snapshotAwal = $this->snapshotHargaAlternatif($data, $perencanaan);
+        $snapshotAktif = $aktif?->data_revisi ?? $snapshotAwal;
+        $draft = $revisi->firstWhere('status', 'draft');
+        $diajukan = $revisi->firstWhere('status', 'diajukan');
+
+        $riwayat = $revisi
+            ->map(fn($item) => [
+                'id' => $item->id,
+                'versi' => $item->versi,
+                'status' => $item->status,
+                'kategori_revisi' => $item->kategori_revisi,
+                'tanggal_berlaku' => $item->tanggal_berlaku?->toDateString(),
+                'alasan' => $item->alasan,
+                'harga_jual_quad' => (float) $item->harga_jual_quad,
+                'harga_jual_triple' => (float) $item->harga_jual_triple,
+                'harga_jual_double' => (float) $item->harga_jual_double,
+                'data_revisi' => $item->data_revisi,
+                'catatan_keputusan' => $item->catatan_keputusan,
+                'pengguna' => $item->pengguna?->name,
+                'penyetuju' => $item->penyetuju?->name,
+                'created_at' => $item->created_at?->toDateTimeString(),
+            ])
+            ->values()
+            ->all();
+
+        if (!collect($riwayat)->contains('versi', 1)) {
+            array_unshift($riwayat, [
+                'id' => null,
+                'versi' => 1,
+                'status' => $aktif ? 'arsip' : 'aktif',
+                'kategori_revisi' => 'Versi awal',
+                'tanggal_berlaku' => $snapshotAwal['tanggal_berlaku'],
+                'alasan' => $snapshotAwal['alasan'],
+                'harga_jual_quad' => $snapshotAwal['harga_jual']['quad'],
+                'harga_jual_triple' => $snapshotAwal['harga_jual']['triple'],
+                'harga_jual_double' => $snapshotAwal['harga_jual']['double'],
+                'data_revisi' => $snapshotAwal,
+                'catatan_keputusan' => null,
+                'pengguna' => null,
+                'penyetuju' => null,
+                'created_at' => null,
+            ]);
+        }
+
+        $riwayat = collect($riwayat)
+            ->sortByDesc('versi')
+            ->values()
+            ->all();
+
+        return Inertia::render('Paket/RevisiHarga', [
+            'perencanaan' => $perencanaan,
+            'alternatif' => $data,
+            'snapshotAktif' => $snapshotAktif,
+            'riwayat' => $riwayat,
+            'draft' => $draft,
+            'diajukan' => $diajukan,
+            'hotelTersedia' => $hotelTersedia,
+            'hotelFormAwal' => $this->formHotelAlternatif($data, $hotelTersedia),
+        ]);
+    }
+
+    public function simpanRevisiHarga(Request $request, $id, $alternatif)
+    {
+        $perencanaan = PerencanaanPaket::with('penerbangan')
+            ->findOrFail($id);
+        $data = $this->cariAlternatif(
+            $id,
+            $alternatif,
+            ['detailHotel', 'detailKomponen']
+        );
+
+        abort_unless($data->status_persetujuan === 'disetujui', 403);
+
+        $validated = $request->validate([
+            'aksi' => ['required', 'in:draft,ajukan'],
+            'kategori_revisi' => ['required', 'string', 'max:100'],
+            'tanggal_berlaku' => ['required', 'date'],
+            'alasan' => ['required', 'string', 'max:2000'],
+            'harga_tiket' => ['required', 'numeric', 'gt:0'],
+            'kurs_sar' => ['required', 'numeric', 'gt:0'],
+            'hotel' => ['required', 'array', 'size:2'],
+            'hotel.*.id_penawaran_hotel' => ['required', 'integer', 'exists:penawaran_hotel,id'],
+            'hotel.*.jenis_lokasi' => ['required', 'in:Makkah,Madinah'],
+            'hotel.*.periode_index' => ['required', 'integer', 'min:0'],
+            'hotel.*.jumlah_malam' => ['required', 'integer', 'min:1'],
+        ], [
+            'kategori_revisi.required' => 'Kategori revisi wajib dipilih.',
+            'tanggal_berlaku.required' => 'Tanggal berlaku wajib diisi.',
+            'alasan.required' => 'Alasan revisi wajib diisi.',
+            'hotel.size' => 'Pilih tepat satu hotel Makkah dan satu hotel Madinah.',
+        ]);
+
+        $lokasi = collect($validated['hotel'])
+            ->pluck('jenis_lokasi')
+            ->countBy();
+
+        if (
+            $lokasi->get('Makkah', 0) !== 1 ||
+            $lokasi->get('Madinah', 0) !== 1
+        ) {
+            throw ValidationException::withMessages([
+                'hotel' => 'Pilih tepat satu hotel Makkah dan satu hotel Madinah.',
+            ]);
+        }
+
+        $idHotelTerpakai = $data->detailHotel
+            ->pluck('id_penawaran_hotel')
+            ->filter()
+            ->all();
+        $detailHotel = collect($validated['hotel'])
+            ->map(fn($item) => $this->siapkanDataDetailHotel($item, $idHotelTerpakai))
+            ->values()
+            ->all();
+
+        $alternatifSimulasi = new AlternatifPaket([
+            'harga_tiket' => $validated['harga_tiket'],
+            'kurs_sar' => $validated['kurs_sar'],
+        ]);
+        $alternatifSimulasi->setRelation(
+            'detailHotel',
+            collect($detailHotel)->map(fn($item) => new DetailHotelAlternatif($item))
+        );
+        $alternatifSimulasi->setRelation('detailKomponen', $data->detailKomponen);
+        $hasil = $this->hitungBiayaAlternatif($alternatifSimulasi, $perencanaan);
+        $komponen = $data->detailKomponen
+            ->map(fn($item) => [
+                'nama_komponen' => $item->nama_komponen,
+                'kategori' => $item->kategori,
+                'mata_uang' => $item->mata_uang,
+                'nominal' => (float) $item->nominal,
+                'keterangan' => $item->keterangan,
+            ])
+            ->values()
+            ->all();
+        $payload = array_merge($validated, [
+            'hotel_form' => $validated['hotel'],
+            'hotel' => $detailHotel,
+            'komponen' => $komponen,
+            'total_biaya' => $hasil['biaya'],
+            'harga_jual' => $hasil['jual'],
+        ]);
+        $aksi = $validated['aksi'];
+
+        $revisi = DB::transaction(function () use ($data, $payload, $aksi) {
+            AlternatifPaket::whereKey($data->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $draft = RevisiHargaPaket::where('id_alternatif', $data->id)
+                ->where('status', 'draft')
+                ->lockForUpdate()
+                ->first();
+
+            $diajukan = RevisiHargaPaket::where('id_alternatif', $data->id)
+                ->where('status', 'diajukan')
+                ->exists();
+
+            if ($diajukan && !$draft) {
+                throw ValidationException::withMessages([
+                    'aksi' => 'Tunggu keputusan Owner sebelum mengajukan revisi berikutnya.',
+                ]);
+            }
+
+            if ($draft && (int) $draft->id_pengguna !== (int) Auth::id()) {
+                abort(403, 'Draft revisi ini dibuat oleh pengguna lain.');
+            }
+
+            $revisi = $draft ?? new RevisiHargaPaket([
+                'id_alternatif' => $data->id,
+                'versi' => max(
+                    1,
+                    (int) RevisiHargaPaket::where('id_alternatif', $data->id)->max('versi')
+                ) + 1,
+                'id_pengguna' => Auth::id(),
+            ]);
+
+            $revisi->fill([
+                'status' => $aksi === 'ajukan' ? 'diajukan' : 'draft',
+                'kategori_revisi' => $payload['kategori_revisi'],
+                'tanggal_berlaku' => $payload['tanggal_berlaku'],
+                'alasan' => $payload['alasan'],
+                'data_revisi' => $payload,
+                'total_biaya_quad' => $payload['total_biaya']['quad'],
+                'total_biaya_triple' => $payload['total_biaya']['triple'],
+                'total_biaya_double' => $payload['total_biaya']['double'],
+                'harga_jual_quad' => $payload['harga_jual']['quad'],
+                'harga_jual_triple' => $payload['harga_jual']['triple'],
+                'harga_jual_double' => $payload['harga_jual']['double'],
+                'diajukan_at' => $aksi === 'ajukan' ? now() : null,
+                'diputuskan_at' => null,
+                'id_penyetuju' => null,
+                'catatan_keputusan' => null,
+            ]);
+            $revisi->save();
+
+            return $revisi;
+        });
+
+        if ($aksi === 'ajukan') {
+            Notification::send(
+                User::where('role', 'owner')->get(),
+                new NotifikasiSistem([
+                    'judul' => 'Revisi Harga Paket Menunggu Persetujuan',
+                    'pesan' => "Revisi v{$revisi->versi} untuk {$data->nama_alternatif} perlu ditinjau.",
+                    'jenis' => 'pengajuan',
+                    'url' => route('paket.alternatif.revisi-harga', [$id, $alternatif]),
+                    'alternatif_id' => $data->id,
+                ])
+            );
+        }
+
+        return redirect()
+            ->route('paket.alternatif.revisi-harga', [$id, $alternatif])
+            ->with(
+                'success',
+                $aksi === 'ajukan'
+                    ? 'Revisi harga berhasil diajukan kepada Owner.'
+                    : 'Draft revisi harga berhasil disimpan.'
+            );
+    }
+
+    public function setujuiRevisiHarga($id, $alternatif, $revisi)
+    {
+        $perencanaan = PerencanaanPaket::with('penerbangan')
+            ->findOrFail($id);
+
+        DB::transaction(function () use ($id, $alternatif, $revisi, $perencanaan) {
+            $data = AlternatifPaket::where('id_perencanaan', $id)
+                ->whereKey($alternatif)
+                ->lockForUpdate()
+                ->with(['detailHotel', 'detailKomponen'])
+                ->firstOrFail();
+            $item = RevisiHargaPaket::where('id_alternatif', $data->id)
+                ->where('status', 'diajukan')
+                ->lockForUpdate()
+                ->findOrFail($revisi);
+
+            $aktif = RevisiHargaPaket::where('id_alternatif', $data->id)
+                ->where('status', 'aktif')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$aktif) {
+                $awal = $this->snapshotHargaAlternatif($data, $perencanaan);
+                RevisiHargaPaket::firstOrCreate(
+                    [
+                        'id_alternatif' => $data->id,
+                        'versi' => 1,
+                    ],
+                    [
+                        'status' => 'arsip',
+                        'kategori_revisi' => 'Versi awal',
+                        'tanggal_berlaku' => $awal['tanggal_berlaku'],
+                        'alasan' => $awal['alasan'],
+                        'data_revisi' => $awal,
+                        'total_biaya_quad' => $awal['total_biaya']['quad'],
+                        'total_biaya_triple' => $awal['total_biaya']['triple'],
+                        'total_biaya_double' => $awal['total_biaya']['double'],
+                        'harga_jual_quad' => $awal['harga_jual']['quad'],
+                        'harga_jual_triple' => $awal['harga_jual']['triple'],
+                        'harga_jual_double' => $awal['harga_jual']['double'],
+                        'id_pengguna' => $perencanaan->id_pengguna,
+                        'id_penyetuju' => Auth::id(),
+                        'diputuskan_at' => now(),
+                    ]
+                );
+            } else {
+                $aktif->update(['status' => 'arsip']);
+            }
+
+            $payload = $item->data_revisi;
+            $data->update([
+                'harga_tiket' => $payload['harga_tiket'],
+                'kurs_sar' => $payload['kurs_sar'],
+            ]);
+            $data->detailHotel()->delete();
+
+            foreach ($payload['hotel'] as $hotel) {
+                $hotelSnapshot = collect($hotel)
+                    ->only([
+                        'jenis_lokasi',
+                        'nama_hotel',
+                        'nama_vendor',
+                        'lokasi_hotel',
+                        'periode_harga',
+                        'jumlah_malam',
+                        'mata_uang',
+                        'harga_quad',
+                        'harga_triple',
+                        'harga_double',
+                    ])
+                    ->all();
+                $idHotel = $hotel['id_penawaran_hotel'] ?? null;
+                $hotelSnapshot['id_penawaran_hotel'] = $idHotel
+                    && PenawaranHotel::whereKey($idHotel)->exists()
+                    ? $idHotel
+                    : null;
+
+                $data->detailHotel()->create($hotelSnapshot);
+            }
+
+            $data->load(['detailHotel', 'detailKomponen']);
+            $hasil = $this->hitungBiayaAlternatif($data, $perencanaan);
+            $data->update([
+                'total_biaya_quad' => $hasil['biaya']['quad'],
+                'total_biaya_triple' => $hasil['biaya']['triple'],
+                'total_biaya_double' => $hasil['biaya']['double'],
+                'harga_jual_quad' => $hasil['jual']['quad'],
+                'harga_jual_triple' => $hasil['jual']['triple'],
+                'harga_jual_double' => $hasil['jual']['double'],
+            ]);
+
+            $snapshot = $this->snapshotHargaAlternatif(
+                $data,
+                $perencanaan,
+                [
+                    'kategori_revisi' => $item->kategori_revisi,
+                    'tanggal_berlaku' => $item->tanggal_berlaku->toDateString(),
+                    'alasan' => $item->alasan,
+                    'hotel_form' => $payload['hotel_form'] ?? [],
+                ]
+            );
+
+            $item->update([
+                'status' => 'aktif',
+                'data_revisi' => $snapshot,
+                'total_biaya_quad' => $hasil['biaya']['quad'],
+                'total_biaya_triple' => $hasil['biaya']['triple'],
+                'total_biaya_double' => $hasil['biaya']['double'],
+                'harga_jual_quad' => $hasil['jual']['quad'],
+                'harga_jual_triple' => $hasil['jual']['triple'],
+                'harga_jual_double' => $hasil['jual']['double'],
+                'id_penyetuju' => Auth::id(),
+                'diputuskan_at' => now(),
+                'catatan_keputusan' => null,
+            ]);
+        });
+
+        $data = $this->cariAlternatif($id, $alternatif);
+        Notification::send(
+            User::where('role', 'admin')->get(),
+            new NotifikasiSistem([
+                'judul' => 'Revisi Harga Paket Disetujui',
+                'pesan' => "Revisi v{$data->revisiHarga()->where('status', 'aktif')->value('versi')} untuk {$data->nama_alternatif} telah disetujui.",
+                'jenis' => 'disetujui',
+                'url' => route('paket.alternatif.revisi-harga', [$id, $alternatif]),
+                'alternatif_id' => $data->id,
+            ])
+        );
+
+        return back()->with('success', 'Revisi harga paket berhasil disetujui.');
+    }
+
+    public function tolakRevisiHarga(Request $request, $id, $alternatif, $revisi)
+    {
+        $validated = $request->validate([
+            'catatan_keputusan' => ['required', 'string', 'max:2000'],
+        ], [
+            'catatan_keputusan.required' => 'Catatan penolakan wajib diisi.',
+        ]);
+
+        $item = DB::transaction(function () use ($id, $alternatif, $revisi, $validated) {
+            AlternatifPaket::where('id_perencanaan', $id)
+                ->whereKey($alternatif)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $item = RevisiHargaPaket::where('id_alternatif', $alternatif)
+                ->where('status', 'diajukan')
+                ->lockForUpdate()
+                ->findOrFail($revisi);
+
+            $item->update([
+                'status' => 'ditolak',
+                'catatan_keputusan' => $validated['catatan_keputusan'],
+                'id_penyetuju' => Auth::id(),
+                'diputuskan_at' => now(),
+            ]);
+
+            return $item;
+        });
+
+        $data = $item->alternatif;
+        if ($item->pengguna) {
+            Notification::send(
+                collect([$item->pengguna]),
+                new NotifikasiSistem([
+                    'judul' => 'Revisi Harga Paket Perlu Diperbaiki',
+                    'pesan' => "Revisi v{$item->versi} untuk {$data->nama_alternatif} ditolak Owner.",
+                    'jenis' => 'revisi',
+                    'url' => route('paket.alternatif.revisi-harga', [$id, $alternatif]),
+                    'alternatif_id' => $data->id,
+                ])
+            );
+        }
+
+        return back()->with('success', 'Revisi harga ditolak dan catatan tersimpan.');
     }
 }

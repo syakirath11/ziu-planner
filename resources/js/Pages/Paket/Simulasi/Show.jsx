@@ -8,8 +8,6 @@ import {
     Hotel,
     Wallet,
     RotateCcw,
-    TrendingUp,
-    TrendingDown,
     Calculator,
     Info,
     CheckCircle2,
@@ -67,7 +65,7 @@ const InputNominal = ({
     prefix = "Rp",
     step = "any",
 }) => (
-    <div className="flex min-w-[130px] items-center rounded-lg border border-slate-200 bg-white focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-100">
+    <div className="flex min-w-[130px] items-center rounded-lg border border-slate-200 bg-white transition focus-within:border-[#17365D] focus-within:ring-2 focus-within:ring-[#17365D]/10">
         <span className="border-r border-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-400">
             {prefix}
         </span>
@@ -90,7 +88,7 @@ const SelectField = ({ label, value, onChange, children, hint }) => (
         <select
             value={value ?? ""}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-[#10243A] focus:ring-2 focus:ring-slate-200"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
         >
             {children}
         </select>
@@ -99,12 +97,16 @@ const SelectField = ({ label, value, onChange, children, hint }) => (
 );
 
 const SectionHeader = ({ title, description, icon: Icon }) => (
-    <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <Icon size={16} className="text-[#10243A]" />
-        <h2 className="text-sm font-bold text-slate-800">{title}</h2>
-        {description && (
-            <p className="text-xs text-slate-400">{description}</p>
-        )}
+    <div className="mb-4 flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#17365D]">
+            <Icon size={16} />
+        </span>
+        <div>
+            <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+            {description && (
+                <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            )}
+        </div>
     </div>
 );
 
@@ -115,7 +117,7 @@ const TableShell = ({ children }) => (
 );
 
 const TableHead = ({ children }) => (
-    <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+    <thead className="bg-[#EEF4FA] text-xs font-semibold text-slate-600">
         {children}
     </thead>
 );
@@ -417,71 +419,74 @@ export default function Show({
               ? "text-emerald-600"
               : "text-slate-500";
 
-    const IkonSelisih = ({ nilai }) =>
-        Number(nilai) > 0 ? (
-            <TrendingUp size={14} className="mr-1 inline" />
-        ) : Number(nilai) < 0 ? (
-            <TrendingDown size={14} className="mr-1 inline" />
-        ) : null;
-
     const labelMataUang = (mu) => (mu === "IDR" ? "Rp" : mu || "SAR");
 
     return (
         <AdminLayout>
             <Head title={`Simulasi ${alternatif.nama_alternatif}`} />
 
-            <div className="mx-auto max-w-7xl space-y-3 pb-8">
-                <header className="rounded-xl bg-[#10243A] p-4 text-white">
-                    <Link
-                        href="/paket/simulasi"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-white"
-                    >
-                        <ArrowLeft size={14} />
-                        Daftar simulasi
-                    </Link>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <h1 className="text-lg font-bold sm:text-xl">
-                            Simulasi Biaya Paket
-                        </h1>
-
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                            <CheckCircle2 size={12} />
-                            Telah disetujui
-                        </span>
+            <div className="mx-auto max-w-7xl space-y-4 pb-8">
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/paket/simulasi"
+                            aria-label="Kembali ke daftar simulasi"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
+                        >
+                            <ArrowLeft size={16} />
+                        </Link>
+                        <div>
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                Simulasi What-If
+                            </p>
+                            <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                                Simulasi Biaya Paket
+                            </h1>
+                        </div>
                     </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700">
+                        <CheckCircle2 size={13} />
+                        Alternatif Disetujui
+                    </span>
+                </header>
 
-                    <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
-                        <span className="font-semibold text-white">
+                <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+                    <Info size={15} className="mt-0.5 shrink-0 text-sky-700" />
+                    <p className="text-[11px] leading-relaxed text-sky-900">
+                        Simulasi ini hanya menguji skenario biaya. Alternatif
+                        paket yang telah disetujui Owner tidak akan berubah.
+                    </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 border-l-4 border-l-[#D5A447] bg-white px-4 py-3 shadow-sm">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                        <span className="font-bold text-slate-900">
                             {perencanaan.nama_perencanaan ||
                                 perencanaan.nama_paket ||
                                 "-"}
                         </span>
-                        <span>
+                        <span className="text-slate-500">
+                            {alternatif.nama_alternatif ||
+                                alternatif.label ||
+                                "-"}
+                        </span>
+                        <span className="text-slate-500">
                             {formatTanggal(perencanaan.tanggal_keberangkatan)}
-                            {perencanaan.jumlah_jamaah
-                                ? ` · ${perencanaan.jumlah_jamaah} jamaah`
-                                : ""}
                         </span>
-                        <span>
-                            Alternatif:{" "}
-                            <span className="font-semibold text-[#E5BD70]">
-                                {alternatif.nama_alternatif ||
-                                    alternatif.label ||
-                                    "-"}
+                        {perencanaan.jumlah_jamaah && (
+                            <span className="text-slate-500">
+                                {perencanaan.jumlah_jamaah} jamaah
                             </span>
-                        </span>
-                    </p>
+                        )}
+                    </div>
+                </div>
 
-                    <p className="mt-1 text-xs text-slate-400">
-                        Hanya skenario. Alternatif yang disetujui tidak berubah.
-                    </p>
-                </header>
-
+                <form onSubmit={jalankanSimulasi} className="space-y-4">
+                    <div className="grid items-start gap-3 lg:grid-cols-2">
                 <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                     <SectionHeader
                         icon={Calculator}
-                        title="Kondisi awal"
+                        title="Kondisi Awal (Disetujui)"
                         description="Per jamaah, sebelum perubahan"
                     />
 
@@ -517,13 +522,13 @@ export default function Show({
                                     ))}
                                 </tr>
                                 <tr className="bg-slate-50">
-                                    <TableCell className="font-bold text-[#10243A]">
+                                    <TableCell className="font-bold text-[#17365D]">
                                         Harga jual
                                     </TableCell>
                                     {tipeKamar.map((t) => (
                                         <TableCell
                                             key={t.key}
-                                            className="text-right font-bold text-[#10243A]"
+                                            className="text-right font-bold text-[#17365D]"
                                         >
                                             {formatRupiah(hasilAwal.jual?.[t.key])}
                                         </TableCell>
@@ -534,14 +539,38 @@ export default function Show({
                     </TableShell>
                 </section>
 
-                <form onSubmit={jalankanSimulasi} className="space-y-3">
                     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <SectionHeader icon={FileText} title="Skenario" />
+                        <SectionHeader
+                            icon={FileText}
+                            title="1. Identitas & Alasan Simulasi"
+                            description="Beri nama skenario agar mudah ditemukan di riwayat."
+                        />
+                        <div className="mb-3 flex flex-wrap gap-1.5">
+                            {[
+                                "Fluktuasi Kurs & Tiket",
+                                "Upgrade Hotel Makkah",
+                                "Penyesuaian Komponen",
+                                "Permintaan Khusus Jamaah",
+                            ].map((judul) => (
+                                <button
+                                    key={judul}
+                                    type="button"
+                                    onClick={() => setData("judul_skenario", judul)}
+                                    className={`rounded-full border px-2.5 py-1 text-[9px] font-semibold transition ${
+                                        data.judul_skenario === judul
+                                            ? "border-[#17365D] bg-[#EEF4FA] text-[#17365D]"
+                                            : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                    }`}
+                                >
+                                    {judul}
+                                </button>
+                            ))}
+                        </div>
 
                         <div className="grid gap-3 md:grid-cols-2">
                             <div>
                                 <label className="mb-1 block text-xs font-semibold text-slate-600">
-                                    Judul paket
+                                    Nama Skenario
                                 </label>
                                 <input
                                     type="text"
@@ -549,8 +578,8 @@ export default function Show({
                                     onChange={(e) =>
                                         setData("judul_skenario", e.target.value)
                                     }
-                                    placeholder="Contoh: Paket Request Jamaah"
-                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#10243A] focus:ring-2 focus:ring-slate-200"
+                                    placeholder="Contoh: Fluktuasi Kurs SAR"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                                 />
                             </div>
 
@@ -564,15 +593,26 @@ export default function Show({
                                     onChange={(e) =>
                                         setData("nama_paket", e.target.value)
                                     }
-                                    placeholder="Contoh: Paket Katrin"
-                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#10243A] focus:ring-2 focus:ring-slate-200"
+                                    placeholder="Contoh: Paket Request Jamaah"
+                                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                                 />
                             </div>
                         </div>
                     </section>
+                    </div>
 
                     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                        <SectionHeader icon={Plane} title="Penerbangan" />
+                        <SectionHeader
+                            icon={Calculator}
+                            title="2. Parameter Perubahan Biaya"
+                            description="Ubah data tiket, kurs SAR, hotel, atau komponen sesuai skenario."
+                        />
+                        <div className="space-y-4">
+                    <div className="border-b border-slate-100 pb-4">
+                        <SectionHeader
+                            icon={Plane}
+                            title="A. Tiket Pesawat & Kurs SAR"
+                        />
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div>
@@ -603,12 +643,12 @@ export default function Show({
                                 </p>
                             </div>
                         </div>
-                    </section>
+                    </div>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="border-b border-slate-100 pb-4">
                         <SectionHeader
                             icon={Hotel}
-                            title="Hotel"
+                            title="B. Akomodasi Hotel (Makkah & Madinah)"
                             description="Pilih penawaran lain atau ubah harga langsung"
                         />
 
@@ -715,13 +755,13 @@ export default function Show({
                                 </p>
                             )}
                         </div>
-                    </section>
+                    </div>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <SectionHeader
                                 icon={Wallet}
-                                title="Komponen biaya"
+                                title="C. Komponen Biaya Operasional"
                                 description={`${data.komponen.length} komponen · tambah atau hapus hanya berlaku di simulasi`}
                             />
                         </div>
@@ -741,7 +781,7 @@ export default function Show({
                                         })
                                     }
                                     placeholder="Contoh: Transportasi tambahan"
-                                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#10243A] focus:ring-2 focus:ring-slate-200"
+                                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                                 />
                             </div>
 
@@ -756,7 +796,7 @@ export default function Show({
                             <button
                                 type="button"
                                 onClick={tambahKomponen}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#10243A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#193954]"
+                                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#17365D] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#244B78]"
                             >
                                 <Plus size={15} />
                                 Tambah
@@ -838,6 +878,8 @@ export default function Show({
                                 </p>
                             )}
                         </div>
+                    </div>
+                        </div>
                     </section>
 
                     {Object.keys(errors).length > 0 && (
@@ -875,13 +917,13 @@ export default function Show({
                                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
                             >
                                 <RotateCcw size={15} />
-                                Reset
+                                Reset ke Awal
                             </button>
 
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="inline-flex items-center gap-2 rounded-lg bg-[#10243A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#193954] disabled:opacity-60"
+                                className="inline-flex items-center gap-2 rounded-lg bg-[#17365D] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-60"
                             >
                                 {processing ? (
                                     <>
@@ -891,7 +933,7 @@ export default function Show({
                                 ) : (
                                     <>
                                         <Calculator size={15} />
-                                        Jalankan Simulasi
+                                        Jalankan & Simpan Simulasi
                                     </>
                                 )}
                             </button>
@@ -902,25 +944,29 @@ export default function Show({
                 {hasilTersedia && (
                     <section
                         id="hasil-simulasi"
-                        className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                        className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
                     >
-                        <SectionHeader
-                            icon={Activity}
-                            title="Hasil simulasi"
-                            description="Per jamaah, dibanding kondisi awal"
-                        />
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                            <SectionHeader
+                                icon={Activity}
+                                title="3. Hasil Simulasi"
+                                description="Ringkasan biaya dan harga jual per jamaah."
+                            />
+                            {riwayatId && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[9px] font-semibold text-emerald-700">
+                                    <CheckCircle2 size={11} />
+                                    Tersimpan di Riwayat
+                                </span>
+                            )}
+                        </div>
 
                         <TableShell>
-                            <table className="w-full min-w-[720px] text-sm">
+                            <table className="w-full min-w-[560px] text-sm">
                                 <TableHead>
                                     <tr>
-                                        <th className="px-3 py-2 text-left">Tipe kamar</th>
-                                        <th className="px-3 py-2 text-right">Biaya awal</th>
-                                        <th className="px-3 py-2 text-right">Biaya simulasi</th>
-                                        <th className="px-3 py-2 text-right">Selisih</th>
-                                        <th className="px-3 py-2 text-right">Harga jual awal</th>
-                                        <th className="px-3 py-2 text-right">Harga jual simulasi</th>
-                                        <th className="px-3 py-2 text-right">Selisih</th>
+                                        <th className="px-3 py-2 text-left">Tipe Kamar</th>
+                                        <th className="px-3 py-2 text-right">Total Biaya Simulasi</th>
+                                        <th className="px-3 py-2 text-right">Harga Jual Simulasi</th>
                                     </tr>
                                 </TableHead>
                                 <tbody>
@@ -929,35 +975,35 @@ export default function Show({
 
                                         return (
                                             <tr key={t.key} className="hover:bg-slate-50">
-                                                <TableCell className="font-bold text-slate-700">
-                                                    {t.label}
-                                                    <span className="ml-1 text-[11px] font-normal text-slate-400">
-                                                        ({t.kapasitas} jamaah)
-                                                    </span>
+                                                <TableCell>
+                                                    <p className="font-bold text-slate-700">
+                                                        {t.label}
+                                                    </p>
+                                                    <p className="text-[10px] text-slate-400">
+                                                        {t.kapasitas} jamaah per kamar
+                                                    </p>
                                                 </TableCell>
-                                                <TableCell className="text-right text-slate-600">
-                                                    {formatRupiah(h.biaya_awal)}
+                                                <TableCell className="text-right">
+                                                    <p className="font-bold text-slate-800">
+                                                        {formatRupiah(h.biaya_simulasi)}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[9px] text-slate-400">
+                                                        Awal {formatRupiah(h.biaya_awal)} ·{" "}
+                                                        <span className={warnaSelisih(h.selisih_biaya)}>
+                                                            Selisih {formatSelisih(h.selisih_biaya)}
+                                                        </span>
+                                                    </p>
                                                 </TableCell>
-                                                <TableCell className="text-right font-semibold">
-                                                    {formatRupiah(h.biaya_simulasi)}
-                                                </TableCell>
-                                                <TableCell
-                                                    className={`text-right font-bold ${warnaSelisih(h.selisih_biaya)}`}
-                                                >
-                                                    <IkonSelisih nilai={h.selisih_biaya} />
-                                                    {formatSelisih(h.selisih_biaya)}
-                                                </TableCell>
-                                                <TableCell className="text-right text-slate-600">
-                                                    {formatRupiah(h.harga_jual_awal)}
-                                                </TableCell>
-                                                <TableCell className="text-right font-bold text-[#10243A]">
-                                                    {formatRupiah(h.harga_jual_simulasi)}
-                                                </TableCell>
-                                                <TableCell
-                                                    className={`text-right font-bold ${warnaSelisih(h.selisih_harga_jual)}`}
-                                                >
-                                                    <IkonSelisih nilai={h.selisih_harga_jual} />
-                                                    {formatSelisih(h.selisih_harga_jual)}
+                                                <TableCell className="text-right">
+                                                    <p className="font-bold text-[#17365D]">
+                                                        {formatRupiah(h.harga_jual_simulasi)}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[9px] text-slate-400">
+                                                        Awal {formatRupiah(h.harga_jual_awal)} ·{" "}
+                                                        <span className={warnaSelisih(h.selisih_harga_jual)}>
+                                                            Selisih {formatSelisih(h.selisih_harga_jual)}
+                                                        </span>
+                                                    </p>
                                                 </TableCell>
                                             </tr>
                                         );
@@ -966,30 +1012,38 @@ export default function Show({
                             </table>
                         </TableShell>
 
-                        <div className="mt-3 flex flex-col justify-between gap-3 rounded-lg bg-slate-50 p-3 sm:flex-row sm:items-center">
+                        <div className="mt-3 flex flex-col justify-between gap-3 rounded-lg bg-[#EEF4FA] p-3 sm:flex-row sm:items-center">
                             <div>
-                                <p className="text-sm font-bold text-slate-800">
-                                    Brosur dari hasil simulasi
+                                <p className="text-sm font-bold text-[#17365D]">
+                                    Hasil simulasi sudah tersimpan
                                 </p>
                                 <p className="mt-0.5 text-xs text-slate-500">
-                                    Memakai harga dan komponen hasil simulasi yang tersimpan di riwayat.
+                                    Buka riwayat untuk melihat skenario ini kembali atau buat brosur.
                                 </p>
                             </div>
 
                             {riwayatId ? (
-                                <a
-                                    href={`/paket/riwayat-simulasi/${riwayatId}/brosur`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#10243A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#193954]"
-                                >
-                                    <Download size={15} />
-                                    Buat dan Lihat Brosur
-                                </a>
+                                <div className="flex flex-wrap gap-2">
+                                    <Link
+                                        href="/paket/riwayat-simulasi"
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-[#17365D]/20 bg-white px-3 py-2 text-xs font-semibold text-[#17365D] transition hover:bg-slate-50"
+                                    >
+                                        Lihat Riwayat
+                                    </Link>
+                                    <a
+                                        href={`/paket/riwayat-simulasi/${riwayatId}/brosur`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17365D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                                    >
+                                        <Download size={14} />
+                                        Buat Brosur
+                                    </a>
+                                </div>
                             ) : (
                                 <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-400">
                                     <Info size={15} />
-                                    Simpan hasil simulasi dulu
+                                    Jalankan simulasi untuk menyimpan
                                 </span>
                             )}
                         </div>

@@ -1,6 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Head } from "@inertiajs/react";
+import { Head, Link } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
 import {
     PackageCheck,
@@ -13,8 +13,6 @@ import {
     CheckCircle2,
     X,
     Palette,
-    ArrowUpRight,
-    Sparkles,
     Plus,
     Trash2,
     Clock,
@@ -41,18 +39,6 @@ const formatRupiah = (nilai) =>
         currency: "IDR",
         maximumFractionDigits: 0,
     }).format(Number(nilai || 0));
-
-const formatJuta = (nilai) => {
-    const n = Number(nilai || 0);
-
-    if (n >= 1_000_000) {
-        return `Rp ${(n / 1_000_000).toLocaleString("id-ID", {
-            maximumFractionDigits: 1,
-        })} jt`;
-    }
-
-    return formatRupiah(n);
-};
 
 const keTanggal = (value) => {
     if (!value) return null;
@@ -138,37 +124,45 @@ const pilihanDesain = [
         value: "minimalis",
         nama: "Minimalis",
         deskripsi: "Sederhana, bersih, dan elegan.",
-        warna: "bg-slate-100",
-        aksen: "bg-slate-700",
+        preview: "bg-white",
+        previewAccent: "bg-slate-800",
     },
     {
         value: "editorial",
         nama: "Editorial",
         deskripsi: "Tampilan seperti majalah perjalanan.",
-        warna: "bg-orange-50",
-        aksen: "bg-orange-700",
+        preview: "bg-[#F7F1E7]",
+        previewAccent: "bg-[#17365D]",
     },
     {
         value: "luxury",
         nama: "Luxury",
         deskripsi: "Kesan eksklusif dengan nuansa premium.",
-        warna: "bg-amber-50",
-        aksen: "bg-amber-700",
+        preview: "bg-[#151715]",
+        previewAccent: "bg-[#D5A447]",
     },
     {
         value: "modern",
         nama: "Modern",
         deskripsi: "Kontemporer, dinamis, dan profesional.",
-        warna: "bg-blue-50",
-        aksen: "bg-blue-700",
+        preview: "bg-slate-100",
+        previewAccent: "bg-sky-700",
     },
     {
         value: "islamic",
         nama: "Islami",
         deskripsi: "Nuansa Islami yang hangat dan elegan.",
-        warna: "bg-emerald-50",
-        aksen: "bg-emerald-700",
+        preview: "bg-[#F7F2E6]",
+        previewAccent: "bg-emerald-800",
     },
+];
+
+const PILIHAN_WARNA = [
+    { value: "navy", nama: "Navy Elegance", swatch: "#17365D" },
+    { value: "zamzam", nama: "Zamzam", swatch: "#0F684F" },
+    { value: "emas", nama: "Emas", swatch: "#8A6335" },
+    { value: "teal", nama: "Teal", swatch: "#087E8B" },
+    { value: "mono", nama: "Mono", swatch: "#292D32" },
 ];
 
 const JENIS_PROMO = [
@@ -196,7 +190,7 @@ const PROMO_KOSONG = {
 // HALAMAN KATALOG OWNER
 // ==========================================
 
-export default function Index({ alternatifList = [] }) {
+export default function Index({ alternatifList = [], fotoKatalog = [] }) {
     const [search, setSearch] = useState("");
     const [urutan, setUrutan] = useState("terdekat");
 
@@ -204,6 +198,8 @@ export default function Index({ alternatifList = [] }) {
     const [elemenPromosi, setElemenPromosi] = useState([]);
     const [promosiBaru, setPromosiBaru] = useState(PROMO_KOSONG);
     const [errorPromosi, setErrorPromosi] = useState("");
+    const [desainTerpilih, setDesainTerpilih] = useState("editorial");
+    const [warnaTerpilih, setWarnaTerpilih] = useState("navy");
 
     // ==========================================
     // PENCARIAN DAN PENGURUTAN
@@ -259,33 +255,6 @@ export default function Index({ alternatifList = [] }) {
     }, [alternatifList, search, urutan]);
 
     // ==========================================
-    // RINGKASAN KATALOG
-    // ==========================================
-
-    const ringkasan = useMemo(() => {
-        const hariIni = new Date().setHours(0, 0, 0, 0);
-
-        const mendatang = alternatifList
-            .map((item) => keTanggal(tanggalBerangkat(item)))
-            .filter((t) => t && t.getTime() >= hariIni)
-            .sort((a, b) => a - b);
-
-        const termurah = alternatifList
-            .map(hargaTermurah)
-            .filter((n) => n > 0);
-
-        return {
-            terdekat: mendatang[0]
-                ? formatTanggal(mendatang[0])
-                : "-",
-
-            hargaMulai: termurah.length
-                ? Math.min(...termurah)
-                : 0,
-        };
-    }, [alternatifList]);
-
-    // ==========================================
     // MODAL
     // ==========================================
 
@@ -294,6 +263,8 @@ export default function Index({ alternatifList = [] }) {
         setElemenPromosi([]);
         setPromosiBaru(PROMO_KOSONG);
         setErrorPromosi("");
+        setDesainTerpilih("editorial");
+        setWarnaTerpilih("navy");
     };
 
     const tutupModal = () => {
@@ -364,11 +335,12 @@ export default function Index({ alternatifList = [] }) {
     // BUKA BROSUR
     // ==========================================
 
-    const bukaBrosur = (tema) => {
+    const bukaBrosur = () => {
         if (!paketTerpilih) return;
 
         const params = new URLSearchParams({
-            tema_brosur: tema,
+            tema_brosur: desainTerpilih,
+            warna_brosur: warnaTerpilih,
         });
 
         if (elemenPromosi.length > 0) {
@@ -404,65 +376,30 @@ export default function Index({ alternatifList = [] }) {
         <AdminLayout>
             <Head title="Katalog Paket Umroh" />
 
-            <div className="mx-auto max-w-7xl space-y-6 pb-10">
-
-                {/* HEADER OWNER */}
-                <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white shadow-sm">
-                    <div className="flex flex-col gap-6 p-6 sm:p-8 lg:flex-row lg:items-end lg:justify-between">
-
-                        <div className="max-w-xl">
-                            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-                                <PackageCheck size={14} />
-                                Area Owner
-                            </div>
-
-                            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                                Katalog Paket Umroh
-                            </h1>
-
-                            <p className="mt-2 text-sm leading-6 text-emerald-100/80">
-                                Daftar alternatif paket yang telah disetujui
-                                dan siap ditawarkan kepada calon jamaah.
-                            </p>
-                        </div>
-
-                        {/* RINGKASAN */}
-                        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-
-                            <div className="rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
-                                <p className="text-xl font-bold leading-none">
-                                    {alternatifList.length}
-                                </p>
-
-                                <p className="mt-1.5 text-[11px] text-emerald-100/80">
-                                    Paket disetujui
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
-                                <p className="text-sm font-bold leading-none sm:text-base">
-                                    {ringkasan.terdekat}
-                                </p>
-
-                                <p className="mt-1.5 text-[11px] text-emerald-100/80">
-                                    Berangkat terdekat
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm">
-                                <p className="text-sm font-bold leading-none text-amber-300 sm:text-base">
-                                    {ringkasan.hargaMulai
-                                        ? formatJuta(ringkasan.hargaMulai)
-                                        : "-"}
-                                </p>
-
-                                <p className="mt-1.5 text-[11px] text-emerald-100/80">
-                                    Harga mulai dari
-                                </p>
-                            </div>
-                        </div>
+            <div className="mx-auto max-w-7xl space-y-4 pb-8">
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                            Publikasi
+                        </p>
+                        <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                            Katalog Paket Umroh
+                        </h1>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                            Pilih paket yang sudah disetujui untuk melihat detail
+                            atau menyiapkan brosur.
+                        </p>
                     </div>
-                </div>
+                    <button
+                        type="button"
+                        onClick={() => bukaModal(daftar[0] || alternatifList[0])}
+                        disabled={alternatifList.length === 0}
+                        className="inline-flex items-center gap-2 rounded-lg border border-[#17365D]/20 bg-white px-3 py-2 text-xs font-semibold text-[#17365D] shadow-sm transition hover:bg-[#EEF4FA] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <Palette size={14} />
+                        Atur Desain Brosur
+                    </button>
+                </header>
 
                 {/* TOOLBAR */}
                 <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
@@ -478,7 +415,7 @@ export default function Index({ alternatifList = [] }) {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama paket, kode, atau alternatif..."
-                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/10"
+                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                         />
                     </div>
 
@@ -486,7 +423,7 @@ export default function Index({ alternatifList = [] }) {
                         value={urutan}
                         onChange={(e) => setUrutan(e.target.value)}
                         aria-label="Urutkan paket"
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/10"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                     >
                         {PILIHAN_URUTAN.map((p) => (
                             <option key={p.value} value={p.value}>
@@ -502,7 +439,7 @@ export default function Index({ alternatifList = [] }) {
 
                 {/* DAFTAR PAKET */}
                 {daftar.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
 
                         {daftar.map((item) => {
                             const perencanaan = item.perencanaan || {};
@@ -510,6 +447,11 @@ export default function Index({ alternatifList = [] }) {
                                 perencanaan.penerbangan || {};
 
                             const hotel = item.detail_hotel || [];
+                            const foto = fotoKatalog.length
+                                ? fotoKatalog[
+                                      Number(item.id || 0) % fotoKatalog.length
+                                  ]
+                                : null;
 
                             const mundur = hitungMundur(
                                 tanggalBerangkat(item)
@@ -526,41 +468,47 @@ export default function Index({ alternatifList = [] }) {
                             return (
                                 <article
                                     key={item.id}
-                                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-200 hover:shadow-lg"
+                                    className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-[#17365D]/30 hover:shadow-md"
                                 >
-                                    <div className="flex-1 p-5 sm:p-6">
+                                    <div className="relative h-36 overflow-hidden bg-slate-100">
+                                        {foto && (
+                                            <img
+                                                src={foto}
+                                                alt={`Foto perjalanan umroh untuk ${perencanaan.nama_perencanaan || "paket"}`}
+                                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                            />
+                                        )}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/15" />
+                                        <span className="absolute left-3 top-3 rounded bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-700">
+                                            {perencanaan.kode_perencanaan ||
+                                                "Perencanaan Paket"}
+                                        </span>
+                                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-semibold text-emerald-700">
+                                            <CheckCircle2 size={11} />
+                                            Disetujui
+                                        </span>
+                                    </div>
+
+                                    <div className="flex-1 p-3.5">
 
                                         {/* IDENTITAS + STATUS */}
-                                        <div className="flex items-start justify-between gap-3">
-
-                                            <div className="min-w-0">
-                                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                                    {perencanaan.kode_perencanaan ||
-                                                        "Perencanaan Paket"}
-                                                </p>
-
-                                                <h2 className="mt-1 text-lg font-bold leading-snug text-[#064E3B]">
-                                                    {perencanaan.nama_perencanaan ||
-                                                        "-"}
-                                                </h2>
-
-                                                <p className="mt-1 text-sm text-slate-500">
-                                                    Alternatif {item.nama_alternatif}
-                                                </p>
-                                            </div>
-
-                                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
-                                                <CheckCircle2 size={12} />
-                                                Disetujui
-                                            </span>
+                                        <div className="min-w-0">
+                                            <h2 className="truncate text-sm font-bold text-slate-900">
+                                                {perencanaan.nama_perencanaan ||
+                                                    "-"}
+                                            </h2>
+                                            <p className="mt-0.5 truncate text-[10px] text-slate-500">
+                                                {item.nama_alternatif ||
+                                                    "Alternatif paket"}
+                                            </p>
                                         </div>
 
                                         {/* JADWAL, JAMAAH, MASKAPAI */}
-                                        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs text-slate-600">
+                                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[10px] text-slate-600">
 
                                             <span className="inline-flex items-center gap-1.5">
                                                 <CalendarDays
-                                                    size={15}
+                                                    size={13}
                                                     className="text-slate-400"
                                                 />
 
@@ -582,7 +530,7 @@ export default function Index({ alternatifList = [] }) {
 
                                             <span className="inline-flex items-center gap-1.5">
                                                 <Users
-                                                    size={15}
+                                                    size={13}
                                                     className="text-slate-400"
                                                 />
 
@@ -592,7 +540,7 @@ export default function Index({ alternatifList = [] }) {
                                             {penerbangan.nama_maskapai && (
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <Plane
-                                                        size={15}
+                                                        size={13}
                                                         className="text-slate-400"
                                                     />
 
@@ -602,19 +550,19 @@ export default function Index({ alternatifList = [] }) {
                                         </div>
 
                                         {/* HOTEL */}
-                                        <div className="mt-5 border-t border-slate-100 pt-4">
+                                        <div className="mt-2.5 border-t border-slate-100 pt-2.5">
 
-                                            <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                                <Hotel size={13} />
+                                            <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                                                <Hotel size={12} />
                                                 Akomodasi
                                             </p>
 
                                             {hotel.length > 0 ? (
-                                                <ul className="space-y-2">
-                                                    {hotel.map((h, index) => (
+                                                <ul className="space-y-1">
+                                                    {hotel.slice(0, 2).map((h, index) => (
                                                         <li
                                                             key={h.id || index}
-                                                            className="flex items-baseline justify-between gap-3 text-xs"
+                                                            className="flex items-baseline justify-between gap-2 text-[10px]"
                                                         >
                                                             <span className="shrink-0 text-slate-400">
                                                                 {h.jenis_lokasi ||
@@ -636,28 +584,28 @@ export default function Index({ alternatifList = [] }) {
                                         </div>
 
                                         {/* HARGA */}
-                                        <div className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
+                                        <div className="mt-2.5 rounded-lg border border-[#17365D]/10 bg-[#EEF4FA] p-2.5">
 
                                             <div className="flex items-end justify-between gap-3">
                                                 <div>
                                                     <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                                                        <Tag size={12} />
+                                                        <Tag size={11} />
                                                         Mulai dari
                                                     </p>
 
-                                                    <p className="mt-1 text-xl font-bold text-[#064E3B] sm:text-2xl">
+                                                    <p className="mt-0.5 text-base font-bold text-[#17365D]">
                                                         {termurah
                                                             ? formatRupiah(termurah)
                                                             : "-"}
                                                     </p>
                                                 </div>
 
-                                                <p className="pb-1 text-[11px] text-slate-400">
+                                                <p className="pb-0.5 text-[9px] text-slate-400">
                                                     per jamaah
                                                 </p>
                                             </div>
 
-                                            <div className="mt-3 grid grid-cols-3 divide-x divide-emerald-100 border-t border-emerald-100 pt-3">
+                                            <div className="mt-2 grid grid-cols-3 divide-x divide-[#17365D]/10 border-t border-[#17365D]/10 pt-2">
                                                 {hargaKamar.map(([label, harga]) => {
                                                     const termurahIni =
                                                         Number(harga) > 0 &&
@@ -666,16 +614,16 @@ export default function Index({ alternatifList = [] }) {
                                                     return (
                                                         <div
                                                             key={label}
-                                                            className="min-w-0 px-3 first:pl-0 last:pr-0"
+                                                            className="min-w-0 px-2 first:pl-0 last:pr-0"
                                                         >
-                                                            <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                                                            <p className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
                                                                 {label}
                                                             </p>
 
                                                             <p
-                                                                className={`mt-1 break-words text-xs font-bold tabular-nums ${
+                                                                className={`mt-0.5 truncate text-[10px] font-bold tabular-nums ${
                                                                     termurahIni
-                                                                        ? "text-emerald-700"
+                                                                        ? "text-[#17365D]"
                                                                         : "text-slate-700"
                                                                 }`}
                                                             >
@@ -689,13 +637,19 @@ export default function Index({ alternatifList = [] }) {
                                     </div>
 
                                     {/* AKSI BROSUR */}
-                                    <div className="flex justify-end border-t border-slate-100 bg-emerald-50/30 px-5 py-3 sm:px-6">
+                                    <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                                        <Link
+                                            href={`/paket/${perencanaan.id}`}
+                                            className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                                        >
+                                            Lihat Detail
+                                        </Link>
                                         <button
                                             type="button"
                                             onClick={() => bukaModal(item)}
-                                            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#D5A447] px-4 py-2.5 text-xs font-bold text-[#064E3B] transition hover:bg-[#E3B85E]"
+                                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#17365D] px-2 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
                                         >
-                                            <FileDown size={15} />
+                                            <FileDown size={13} />
                                             Unduh Brosur
                                         </button>
                                     </div>
@@ -741,31 +695,25 @@ export default function Index({ alternatifList = [] }) {
 
             {paketTerpilih && (
                 <div
-                    className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+                    className="fixed inset-0 z-[100] flex justify-end bg-slate-950/40 backdrop-blur-sm"
                     onClick={tutupModal}
                 >
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Pilih desain brosur"
-                        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+                        className="flex h-full max-h-[100dvh] w-full max-w-[420px] flex-col overflow-hidden bg-white shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     >
 
                         {/* HEADER MODAL */}
-                        <div className="flex shrink-0 items-start justify-between border-b border-slate-100 px-6 py-5">
+                        <div className="flex shrink-0 items-start justify-between border-b border-slate-100 px-5 py-4">
 
                             <div className="min-w-0">
-                                <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-                                    <Palette size={15} />
-                                    Brosur Paket
-                                </div>
-
-                                <h2 className="text-lg font-bold text-[#064E3B]">
+                                <h2 className="text-sm font-bold text-slate-900">
                                     Atur dan Pilih Desain Brosur
                                 </h2>
-
-                                <p className="mt-1 truncate text-sm text-slate-500">
+                                <p className="mt-1 truncate text-[10px] text-slate-500">
                                     {paketTerpilih.perencanaan?.nama_perencanaan ||
                                         "Paket Umroh"}
                                     {" · "}
@@ -776,10 +724,10 @@ export default function Index({ alternatifList = [] }) {
                             <button
                                 type="button"
                                 onClick={tutupModal}
-                                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                                 aria-label="Tutup"
                             >
-                                <X size={20} />
+                                <X size={17} />
                             </button>
                         </div>
 
@@ -787,29 +735,23 @@ export default function Index({ alternatifList = [] }) {
                         <div className="flex-1 overflow-y-auto">
 
                             {/* LANGKAH 1: PROMOSI */}
-                            <div className="border-b border-slate-100 bg-emerald-50/30 p-6">
+                            <div className="border-b border-slate-100 p-4">
 
                                 <div className="flex items-center gap-2">
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#064E3B] text-[10px] font-bold text-white">
-                                        1
-                                    </span>
-
-                                    <h3 className="text-sm font-bold text-[#064E3B]">
+                                    <h3 className="text-xs font-bold text-slate-900">
                                         Elemen Promosi
                                     </h3>
 
-                                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] text-slate-600">
+                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] text-slate-500">
                                         Opsional
                                     </span>
                                 </div>
 
-                                <p className="mt-1.5 text-xs text-slate-500">
-                                    Tambahkan tagline, diskon, atau bonus
-                                    yang ingin tampil di brosur. Dikosongkan
-                                    untuk menggunakan tampilan standar.
+                                <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+                                    Tambahkan promo yang akan ditampilkan pada brosur.
                                 </p>
 
-                                <div className="mt-4 flex flex-wrap gap-1.5">
+                                <div className="mt-2.5 flex flex-wrap gap-1">
                                     {JENIS_PROMO.map((jenis) => (
                                         <button
                                             key={jenis}
@@ -820,9 +762,9 @@ export default function Index({ alternatifList = [] }) {
                                                     jenis,
                                                 }))
                                             }
-                                            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                                            className={`rounded-full px-2.5 py-1 text-[9px] font-semibold transition ${
                                                 promosiBaru.jenis === jenis
-                                                    ? "bg-[#064E3B] text-white"
+                                                    ? "bg-[#17365D] text-white"
                                                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
                                             }`}
                                         >
@@ -831,7 +773,7 @@ export default function Index({ alternatifList = [] }) {
                                     ))}
                                 </div>
 
-                                <div className="mt-3 flex gap-2">
+                                <div className="mt-2.5 flex gap-2">
                                     <input
                                         type="text"
                                         value={promosiBaru.teks}
@@ -851,32 +793,32 @@ export default function Index({ alternatifList = [] }) {
                                         }}
                                         maxLength={150}
                                         placeholder="Contoh: Gratis Perlengkapan Umroh"
-                                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/10"
+                                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
                                     />
 
                                     <button
                                         type="button"
                                         onClick={tambahPromosi}
-                                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#064E3B] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#065F46]"
+                                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
                                     >
-                                        <Plus size={14} />
+                                        <Plus size={13} />
                                         Tambah
                                     </button>
                                 </div>
 
                                 {errorPromosi && (
-                                    <p className="mt-2 text-xs font-medium text-rose-600">
+                                    <p className="mt-2 text-[10px] font-medium text-rose-600">
                                         {errorPromosi}
                                     </p>
                                 )}
 
                                 {/* DAFTAR PROMOSI */}
                                 {elemenPromosi.length > 0 && (
-                                    <ul className="mt-4 space-y-2">
+                                    <ul className="mt-3 space-y-1.5">
                                         {elemenPromosi.map((item) => (
                                             <li
                                                 key={item.id}
-                                                className="flex flex-col gap-2 rounded-lg border border-emerald-200 bg-white p-3 sm:flex-row sm:items-center"
+                                                className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white p-2 sm:flex-row sm:items-center"
                                             >
                                                 <select
                                                     value={item.jenis}
@@ -886,7 +828,7 @@ export default function Index({ alternatifList = [] }) {
                                                         })
                                                     }
                                                     aria-label="Jenis promosi"
-                                                    className="w-fit shrink-0 rounded-md border border-emerald-200 bg-white px-2 py-2 text-[11px] font-bold text-emerald-800 outline-none focus:border-emerald-400"
+                                                    className="w-fit shrink-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[9px] font-bold text-slate-700 outline-none focus:border-[#17365D]"
                                                 >
                                                     {JENIS_PROMO.map((j) => (
                                                         <option key={j} value={j}>
@@ -904,7 +846,7 @@ export default function Index({ alternatifList = [] }) {
                                                             teks: e.target.value,
                                                         })
                                                     }
-                                                    className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none focus:border-emerald-400"
+                                                    className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] text-slate-700 outline-none focus:border-[#17365D]"
                                                 />
 
                                                 <button
@@ -925,56 +867,107 @@ export default function Index({ alternatifList = [] }) {
                             </div>
 
                             {/* LANGKAH 2: PILIH DESAIN */}
-                            <div className="p-6">
-
-                                <div className="mb-4 flex items-center gap-2">
-                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#064E3B] text-[10px] font-bold text-white">
-                                        2
-                                    </span>
-
-                                    <h3 className="text-sm font-bold text-[#064E3B]">
-                                        Pilih Desain
+                            <div className="border-b border-slate-100 p-4">
+                                <div className="mb-3">
+                                    <h3 className="text-xs font-bold text-slate-900">
+                                        Pilih Desain Brosur
                                     </h3>
-
-                                    <span className="text-[11px] text-slate-400">
-                                        Klik untuk membuka brosur
-                                    </span>
+                                    <p className="mt-0.5 text-[10px] text-slate-500">
+                                        Pilih layout untuk pratinjau unduhan gambar 3:4.
+                                    </p>
                                 </div>
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-2 gap-2">
                                     {pilihanDesain.map((desain) => (
                                         <button
                                             key={desain.value}
                                             type="button"
                                             onClick={() =>
-                                                bukaBrosur(desain.value)
+                                                setDesainTerpilih(desain.value)
                                             }
-                                            className="group flex items-center gap-4 rounded-xl border border-slate-200 p-4 text-left transition hover:border-emerald-400 hover:bg-emerald-50/30"
+                                            aria-pressed={
+                                                desainTerpilih === desain.value
+                                            }
+                                            className={`rounded-lg border p-2 text-left transition ${
+                                                desainTerpilih === desain.value
+                                                    ? "border-[#17365D] bg-[#EEF4FA] ring-1 ring-[#17365D]"
+                                                    : "border-slate-200 hover:border-slate-300"
+                                            }`}
                                         >
                                             <div
-                                                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ${desain.warna}`}
+                                                className={`relative h-16 overflow-hidden rounded-md border border-black/5 p-2 ${desain.preview}`}
                                             >
-                                                <div
-                                                    className={`flex h-8 w-8 items-center justify-center rounded-lg text-white ${desain.aksen}`}
-                                                >
-                                                    <FileDown size={17} />
+                                                <div className="flex h-full gap-1">
+                                                    <div className="flex flex-1 flex-col justify-center">
+                                                        <span
+                                                            className={`mb-1 h-1 w-4/5 rounded ${desain.previewAccent}`}
+                                                        />
+                                                        <span className="h-1 w-3/5 rounded bg-slate-300" />
+                                                        <span className="mt-1.5 h-1 w-full rounded bg-slate-200" />
+                                                        <span className="mt-1 h-1 w-4/5 rounded bg-slate-200" />
+                                                    </div>
+                                                    <div
+                                                        className={`w-2/5 rounded-sm ${
+                                                            desain.value === "luxury"
+                                                                ? "bg-[linear-gradient(145deg,#4b4d45,#171817)]"
+                                                                : "bg-[linear-gradient(145deg,#d9e3ec,#9eafbf)]"
+                                                        }`}
+                                                    />
                                                 </div>
                                             </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <p className="font-bold text-[#064E3B]">
+                                            <div className="mt-1.5">
+                                                <p className="text-[10px] font-bold text-slate-800">
                                                     {desain.nama}
                                                 </p>
-
-                                                <p className="mt-1 text-xs leading-5 text-slate-500">
+                                                <p className="mt-0.5 line-clamp-1 text-[9px] text-slate-500">
                                                     {desain.deskripsi}
                                                 </p>
                                             </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
 
-                                            <ArrowUpRight
-                                                size={17}
-                                                className="shrink-0 text-slate-300 transition group-hover:text-emerald-700"
-                                            />
+                            <div className="p-4">
+                                <div className="mb-2">
+                                    <h3 className="text-xs font-bold text-slate-900">
+                                        Pilih Warna Tema Brosur
+                                    </h3>
+                                    <p className="mt-0.5 text-[10px] text-slate-500">
+                                        Warna aksen bisa dipilih untuk semua desain.
+                                    </p>
+                                </div>
+                                <div className="grid grid-cols-5 gap-1.5">
+                                    {PILIHAN_WARNA.map((warna) => (
+                                        <button
+                                            key={warna.value}
+                                            type="button"
+                                            onClick={() =>
+                                                setWarnaTerpilih(warna.value)
+                                            }
+                                            aria-pressed={
+                                                warnaTerpilih === warna.value
+                                            }
+                                            aria-label={warna.nama}
+                                            className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-1.5 transition ${
+                                                warnaTerpilih === warna.value
+                                                    ? "border-[#17365D] bg-[#EEF4FA]"
+                                                    : "border-transparent hover:bg-slate-50"
+                                            }`}
+                                        >
+                                            <span
+                                                className="flex h-5 w-5 items-center justify-center rounded-full border border-black/10 text-[10px] font-bold text-white"
+                                                style={{
+                                                    backgroundColor: warna.swatch,
+                                                }}
+                                            >
+                                                {warnaTerpilih === warna.value
+                                                    ? "✓"
+                                                    : ""}
+                                            </span>
+                                            <span className="text-center text-[8px] font-medium leading-tight text-slate-600">
+                                                {warna.nama}
+                                            </span>
                                         </button>
                                     ))}
                                 </div>
@@ -982,15 +975,32 @@ export default function Index({ alternatifList = [] }) {
                         </div>
 
                         {/* FOOTER MODAL */}
-                        <div className="flex shrink-0 items-center gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3.5 text-xs text-slate-500">
-                            <Sparkles
-                                size={15}
-                                className="shrink-0 text-amber-600"
-                            />
-
-                            {elemenPromosi.length > 0
-                                ? `${elemenPromosi.length} elemen promosi akan ditampilkan di brosur.`
-                                : "Brosur akan memakai tampilan standar tanpa elemen promosi."}
+                        <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-3">
+                            <p className="mb-2 text-center text-[9px] text-slate-500">
+                                Desain:{" "}
+                                <span className="font-semibold text-slate-700">
+                                    {pilihanDesain.find(
+                                        (item) => item.value === desainTerpilih
+                                    )?.nama}
+                                </span>
+                                {" · "}
+                                Warna:{" "}
+                                <span className="font-semibold text-slate-700">
+                                    {PILIHAN_WARNA.find(
+                                        (item) => item.value === warnaTerpilih
+                                    )?.nama}
+                                </span>
+                                {elemenPromosi.length > 0 &&
+                                    ` · ${elemenPromosi.length} promo`}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={bukaBrosur}
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                            >
+                                <FileDown size={14} />
+                                Unduh Brosur Gambar 3:4
+                            </button>
                         </div>
                     </div>
                 </div>
