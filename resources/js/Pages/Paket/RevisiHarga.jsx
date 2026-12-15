@@ -1,12 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
+import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
 import {
     AlertCircle,
     ArrowLeft,
     CalendarDays,
-    CheckCircle2,
-    Clock3,
     FileText,
     Hotel,
     Plane,
@@ -144,7 +142,6 @@ export default function RevisiHarga({
     snapshotAktif,
     riwayat = [],
     draft,
-    diajukan,
     hotelTersedia = [],
     hotelFormAwal = [],
 }) {
@@ -181,7 +178,6 @@ export default function RevisiHarga({
         kurs_sar: existing.kurs_sar ?? snapshotAktif?.kurs_sar ?? 4900,
         hotel: hotelAwal,
     });
-    const [catatanKeputusan, setCatatanKeputusan] = useState("");
     const [filterRiwayat, setFilterRiwayat] = useState("semua");
 
     const hitungHarga = (tipe, kapasitas) => {
@@ -236,6 +232,15 @@ export default function RevisiHarga({
     );
 
     const submit = (aksi) => {
+        if (
+            aksi === "terapkan" &&
+            !window.confirm(
+                `Terapkan revisi v${versiForm}? Harga jual paket langsung diganti dengan harga baru, versi lama disimpan di riwayat.`
+            )
+        ) {
+            return;
+        }
+
         form.transform((data) => ({ ...data, aksi }));
         form.post(baseUrl, { preserveScroll: true });
     };
@@ -261,21 +266,6 @@ export default function RevisiHarga({
         }
 
         form.setData("hotel", hotel);
-    };
-
-    const putuskan = (aksi) => {
-        if (aksi === "tolak" && !catatanKeputusan.trim()) return;
-
-        const endpoint =
-            aksi === "setujui"
-                ? `${baseUrl}/${diajukan.id}/setujui`
-                : `${baseUrl}/${diajukan.id}/tolak`;
-
-        router.post(
-            endpoint,
-            { catatan_keputusan: catatanKeputusan },
-            { preserveScroll: true }
-        );
     };
 
     const versiAktif =
@@ -389,80 +379,11 @@ export default function RevisiHarga({
                     </div>
                 </section>
 
-                {isOwner && diajukan && (
-                    <section className="rounded-xl border border-amber-200 bg-white p-4 shadow-sm sm:p-5">
-                        <div className="flex items-start gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                                <Clock3 size={19} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h2 className="text-sm font-bold text-slate-900">
-                                        Tinjau Revisi v{diajukan.versi}
-                                    </h2>
-                                    <StatusBadge status="diajukan" />
-                                </div>
-                                <p className="mt-1 text-xs text-slate-500">
-                                    {diajukan.kategori_revisi} · berlaku{" "}
-                                    {formatTanggal(diajukan.tanggal_berlaku)}
-                                </p>
-                                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                                    {diajukan.alasan}
-                                </p>
-                                <div className="mt-4">
-                                    <HargaCards
-                                        harga={diajukan.data_revisi?.harga_jual}
-                                        aktif={hargaAktif}
-                                    />
-                                </div>
-                                <textarea
-                                    rows={2}
-                                    value={catatanKeputusan}
-                                    onChange={(event) =>
-                                        setCatatanKeputusan(event.target.value)
-                                    }
-                                    placeholder="Catatan keputusan. Wajib diisi jika revisi ditolak."
-                                    className={`${inputClass} mt-4`}
-                                />
-                                <p className="mt-1 text-[9px] text-slate-400">
-                                    Berikan alasan yang jelas agar Admin tahu apa yang perlu diperbaiki.
-                                </p>
-                                <div className="mt-3 flex flex-wrap justify-end gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => putuskan("tolak")}
-                                        disabled={!catatanKeputusan.trim()}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        <AlertCircle size={14} />
-                                        Tolak &amp; Beri Catatan
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => putuskan("setujui")}
-                                        className="inline-flex items-center gap-2 rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
-                                    >
-                                        <CheckCircle2 size={14} />
-                                        Setujui Revisi
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-                )}
-
-                {isAdmin && diajukan && (
-                    <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-4 text-xs text-blue-800">
-                        <Clock3 size={15} className="mt-0.5 shrink-0" />
-                        Revisi v{diajukan.versi} sedang menunggu persetujuan Owner.
-                    </div>
-                )}
-
-                {isAdmin && !diajukan && (
+                {isAdmin && (
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
-                            submit("ajukan");
+                            submit("terapkan");
                         }}
                         className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]"
                     >
@@ -471,7 +392,7 @@ export default function RevisiHarga({
                                 <SectionTitle
                                     icon={FileText}
                                     title={`Buat Revisi Paket (v${versiForm})`}
-                                    description="Isi perubahan dan alasannya. Harga versi aktif tetap berlaku sampai Owner menyetujui revisi ini."
+                                    description="Isi perubahan dan alasannya. Setelah diterapkan, harga jual paket langsung diperbarui."
                                 />
                                 <div className="mb-4 flex items-center gap-2 rounded-lg bg-[#EEF4FA] px-3 py-2 text-[10px] text-[#17365D]">
                                     <FileText size={13} className="shrink-0" />
@@ -846,8 +767,8 @@ export default function RevisiHarga({
                                             >
                                                 <Send size={14} />
                                                 {form.processing
-                                                    ? "Mengirim..."
-                                                    : "Ajukan Revisi ke Owner"}
+                                                    ? "Menyimpan..."
+                                                    : "Simpan & Terapkan Harga"}
                                             </button>
                                             {form.errors.aksi && (
                                                 <p className="text-xs text-rose-600">
@@ -868,10 +789,10 @@ export default function RevisiHarga({
                     </form>
                 )}
 
-                {isOwner && !diajukan && (
+                {isOwner && (
                     <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">
                         <AlertCircle size={15} className="mt-0.5 shrink-0" />
-                        Belum ada revisi harga yang menunggu persetujuan.
+                        Revisi harga diterapkan langsung oleh Admin. Anda menerima notifikasi setiap kali harga paket berubah, dan semua perubahan tercatat di riwayat di bawah.
                     </div>
                 )}
 
@@ -888,7 +809,7 @@ export default function RevisiHarga({
                         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
                             {[
                                 ["semua", "Semua"],
-                                ["disetujui", "Disetujui"],
+                                ["disetujui", "Pernah Berlaku"],
                                 ["draft", "Belum Aktif"],
                             ].map(([value, label]) => (
                                 <button
@@ -944,12 +865,12 @@ export default function RevisiHarga({
                                             <p className="mt-1 text-[9px] text-slate-400">
                                                 Oleh {item.pengguna || "—"}
                                                 {item.penyetuju
-                                                    ? ` · Disetujui ${item.penyetuju}`
+                                                    ? ` · Diterapkan ${item.penyetuju}`
                                                     : ""}
                                             </p>
                                             {item.catatan_keputusan && (
                                                 <p className="mt-1 text-[10px] text-rose-600">
-                                                    Catatan Owner: {item.catatan_keputusan}
+                                                    Catatan: {item.catatan_keputusan}
                                                 </p>
                                             )}
                                         </td>

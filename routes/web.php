@@ -366,27 +366,6 @@ Route::middleware('auth')->group(function () {
                 ->middleware('role:admin')
                 ->name('alternatif.revisi-harga.simpan');
 
-            Route::post('/{id}/alternatif/{alternatif}/revisi-harga/{revisi}/setujui', [
-                PerencanaanPaketController::class,
-                'setujuiRevisiHarga'
-            ])
-                ->whereNumber('id')
-                ->whereNumber('alternatif')
-                ->whereNumber('revisi')
-                ->middleware('role:owner')
-                ->name('alternatif.revisi-harga.setujui');
-
-            Route::post('/{id}/alternatif/{alternatif}/revisi-harga/{revisi}/tolak', [
-                PerencanaanPaketController::class,
-                'tolakRevisiHarga'
-            ])
-                ->whereNumber('id')
-                ->whereNumber('alternatif')
-                ->whereNumber('revisi')
-                ->middleware('role:owner')
-                ->name('alternatif.revisi-harga.tolak');
-
-
             // =========================================
             // AJUKAN ALTERNATIF KE OWNER
             // KHUSUS ADMIN
