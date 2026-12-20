@@ -341,6 +341,136 @@ class DashboardController extends Controller
             'pengingat' => $pengingat,
 
             'aktivitas' => $aktivitas,
+
+            'owner' => $isOwner ? $this->ringkasanOwner() : null,
         ]);
+    }
+
+    /**
+     * Data dashboard owner: fokus pada keputusan yang harus diambil,
+     * nilai bisnis tiap pengajuan, dan hal yang segera jatuh tempo.
+     */
+    private function ringkasanOwner(): array
+    {
+        $hariIni = now()->startOfDay();
+
+        $antrean = AlternatifPaket::with([
+            'perencanaan:id,nama_perencanaan,tanggal_keberangkatan,jumlah_jamaah,id_penawaran_penerbangan',
+            'perencanaan.penerbangan:id,nama_maskapai',
+        ])
+            ->where('status_persetujuan', 'diajukan')
+            ->get()
+            ->map(function ($alt) use ($hariIni) {
+                $p = $alt->perencanaan;
+                $jual = (float) ($alt->harga_jual_quad ?? 0);
+                $jamaah = (int) ($p?->jumlah_jamaah ?? 0);
+                $berangkat = $p?->tanggal_keberangkatan
+                    ? \Carbon\Carbon::parse($p->tanggal_keberangkatan)->startOfDay()
+                    : null;
+                $sisaHari = $berangkat ? (int) $hariIni->diffInDays($berangkat, false) : null;
+                $menungguHari = $alt->diajukan_at
+                    ? (int) $alt->diajukan_at->copy()->startOfDay()->diffInDays($hariIni)
+                    : null;
+
+                return [
+                    'id' => $alt->id,
+                    'id_perencanaan' => $alt->id_perencanaan,
+                    'nama_alternatif' => $alt->nama_alternatif,
+                    'nama_perencanaan' => $p?->nama_perencanaan,
+                    'maskapai' => $p?->penerbangan?->nama_maskapai,
+                    'tanggal_keberangkatan' => $p?->tanggal_keberangkatan,
+                    'jumlah_jamaah' => $jamaah,
+                    'harga_jual' => $jual,
+                    'sisa_hari' => $sisaHari,
+                    'menunggu_hari' => $menungguHari,
+                    // "Mendesak" murni soal waktu (berangkat ≤ 45 hari), bukan penilaian alternatif.
+                    'mendesak' => $sisaHari !== null && $sisaHari <= 45,
+                ];
+            })
+            ->sortBy(fn ($r) => $r['sisa_hari'] ?? 9999)
+            ->values();
+
+
+        $keputusan30 = Schema::hasTable('riwayat_keputusan_alternatif')
+            ? \App\Models\RiwayatKeputusanAlternatif::where('created_at', '>=', now()->subDays(30))
+                ->selectRaw('keputusan, count(*) as jumlah')
+                ->groupBy('keputusan')
+                ->pluck('jumlah', 'keputusan')
+            : collect();
+
+        $keberangkatan = PerencanaanPaket::with([
+            'alternatif:id,id_perencanaan,status_persetujuan',
+            'penerbangan:id,nama_maskapai',
+        ])
+            ->whereDate('tanggal_keberangkatan', '>=', $hariIni)
+            ->orderBy('tanggal_keberangkatan')
+            ->limit(5)
+            ->get()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'nama' => $p->nama_perencanaan,
+                'tanggal' => $p->tanggal_keberangkatan,
+                'maskapai' => $p->penerbangan?->nama_maskapai,
+                'jumlah_jamaah' => (int) $p->jumlah_jamaah,
+                'sisa_hari' => (int) $hariIni->diffInDays(\Carbon\Carbon::parse($p->tanggal_keberangkatan)->startOfDay(), false),
+                'disetujui' => $p->alternatif->where('status_persetujuan', 'disetujui')->count(),
+                'menunggu' => $p->alternatif->where('status_persetujuan', 'diajukan')->count(),
+            ]);
+
+        $batas = $hariIni->copy()->addDays(14);
+        $kedaluwarsa = collect();
+
+        if (Schema::hasColumn('penawaran_hotel', 'berlaku_sampai')) {
+            $kedaluwarsa = $kedaluwarsa->merge(
+                PenawaranHotel::whereBetween('berlaku_sampai', [$hariIni, $batas])
+                    ->get(['id', 'nama_hotel', 'nama_vendor', 'berlaku_sampai'])
+                    ->map(fn ($h) => [
+                        'jenis' => 'Hotel',
+                        'nama' => $h->nama_hotel,
+                        'detail' => $h->nama_vendor,
+                        'berlaku_sampai' => $h->berlaku_sampai,
+                        'href' => '/penawaran-hotel/' . $h->id,
+                    ])
+            );
+        }
+
+        if (Schema::hasColumn('penawaran_penerbangan', 'berlaku_sampai')) {
+            $kedaluwarsa = $kedaluwarsa->merge(
+                PenawaranPenerbangan::whereBetween('berlaku_sampai', [$hariIni, $batas])
+                    ->get(['id', 'nama_maskapai', 'kode_penawaran', 'berlaku_sampai'])
+                    ->map(fn ($f) => [
+                        'jenis' => 'Penerbangan',
+                        'nama' => $f->nama_maskapai,
+                        'detail' => $f->kode_penawaran,
+                        'berlaku_sampai' => $f->berlaku_sampai,
+                        'href' => '/penawaran-penerbangan/' . $f->id,
+                    ])
+            );
+        }
+
+        // Rencana yang berangkat dalam 45 hari, dan berapa yang belum punya
+        // alternatif disetujui (perlu perhatian Owner).
+        $rencana45 = PerencanaanPaket::with('alternatif:id,id_perencanaan,status_persetujuan')
+            ->whereBetween('tanggal_keberangkatan', [$hariIni, $hariIni->copy()->addDays(45)])
+            ->get(['id', 'tanggal_keberangkatan']);
+
+        return [
+            'berangkat45' => [
+                'jumlah' => $rencana45->count(),
+                'belumSiap' => $rencana45->filter(
+                    fn ($p) => $p->alternatif->where('status_persetujuan', 'disetujui')->isEmpty()
+                )->count(),
+            ],
+            'antrean' => $antrean->take(6)->all(),
+            'jumlahAntrean' => $antrean->count(),
+            'jumlahMendesak' => $antrean->where('mendesak', true)->count(),
+            'keputusan30' => [
+                'disetujui' => (int) ($keputusan30['disetujui'] ?? 0),
+                'revisi' => (int) ($keputusan30['perlu_revisi'] ?? 0),
+                'ditolak' => (int) ($keputusan30['ditolak'] ?? 0),
+            ],
+            'keberangkatan' => $keberangkatan->all(),
+            'kedaluwarsa' => $kedaluwarsa->sortBy('berlaku_sampai')->values()->take(5)->all(),
+        ];
     }
 }

@@ -119,7 +119,7 @@ export default function Index({ perencanaan = [] }) {
             <Head title="Perencanaan Paket" />
 
             <div className="space-y-4 pb-8">
-                <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
+                <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:flex-row lg:items-center">
                     <div className="relative min-w-0 flex-1">
                         <Search
                             size={15}
@@ -130,7 +130,7 @@ export default function Index({ perencanaan = [] }) {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari kode atau nama paket..."
-                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-100"
+                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-100)]"
                         />
                     </div>
 
@@ -147,7 +147,7 @@ export default function Index({ perencanaan = [] }) {
                                 onClick={() => setFilterStatus(value)}
                                 className={`rounded-md px-3 py-2 text-[10px] font-semibold transition ${
                                     filterStatus === value
-                                        ? "bg-[#17365D] text-white shadow-sm"
+                                        ? "bg-[var(--brand)] text-white"
                                         : "text-slate-600 hover:bg-white"
                                 }`}
                             >
@@ -159,7 +159,7 @@ export default function Index({ perencanaan = [] }) {
                     {isAdmin && (
                         <Link
                             href="/paket/tambah"
-                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#244B78]"
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-600)]"
                         >
                             <Plus size={15} />
                             Buat Perencanaan
@@ -202,7 +202,7 @@ export default function Index({ perencanaan = [] }) {
                             return (
                                 <article
                                     key={item.id}
-                                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                                    className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-300"
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <p className="text-[9px] font-semibold tracking-wide text-slate-400">
@@ -263,7 +263,7 @@ export default function Index({ perencanaan = [] }) {
                                         )}
                                         <Link
                                             href={`/paket/${item.id}`}
-                                            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[#17365D]/30 px-3 py-2 text-[10px] font-semibold text-[#17365D] transition hover:bg-blue-50"
+                                            className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-[var(--brand)]/30 px-3 py-2 text-[10px] font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-50)]"
                                         >
                                             Lihat Detail
                                             <ArrowUpRight size={13} />
@@ -284,7 +284,7 @@ export default function Index({ perencanaan = [] }) {
                         })}
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center">
+                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white py-12 text-center">
                         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                             {search || filterStatus !== "semua" ? (
                                 <Search size={22} />
@@ -309,7 +309,7 @@ export default function Index({ perencanaan = [] }) {
                                     setSearch("");
                                     setFilterStatus("semua");
                                 }}
-                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#17365D] hover:text-[#244B78]"
+                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand)] hover:text-[var(--brand-600)]"
                             >
                                 <X size={14} />
                                 Reset pencarian
@@ -317,7 +317,7 @@ export default function Index({ perencanaan = [] }) {
                         ) : isAdmin ? (
                             <Link
                                 href="/paket/tambah"
-                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)]"
                             >
                                 <Plus size={14} />
                                 Buat Perencanaan

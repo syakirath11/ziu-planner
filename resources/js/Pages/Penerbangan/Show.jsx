@@ -209,7 +209,7 @@ const hitungTransit = (tiba, berangkat, kodeBandara) => {
 
 const statusConfig = {
     belum_dp: "bg-amber-50 text-amber-700 border-amber-200",
-    dp: "bg-blue-50 text-blue-700 border-blue-200",
+    dp: "bg-[var(--brand-50)] text-[var(--brand)] border-[var(--brand-200)]",
     lunas: "bg-emerald-50 text-emerald-700 border-emerald-200",
 };
 
@@ -234,15 +234,15 @@ export default function Show({ penawaran }) {
 
     const tema = isAdmin
         ? {
-              header: "bg-[#17365D]",
-              primary: "text-[#17365D]",
-              primaryBg: "bg-[#17365D]",
-              primaryHover: "hover:bg-[#244B78]",
+              header: "bg-[var(--brand)]",
+              primary: "text-[var(--brand)]",
+              primaryBg: "bg-[var(--brand)]",
+              primaryHover: "hover:bg-[var(--brand-600)]",
               accent: "text-[#7892B5]",
               soft: "bg-[#EAF1F8]",
               softText: "text-[#42658D]",
-              line: "bg-[#17365D]",
-              editText: "text-[#17365D]",
+              line: "bg-[var(--brand)]",
+              editText: "text-[var(--brand)]",
           }
         : {
               header: "bg-[#123B39]",
@@ -299,28 +299,21 @@ export default function Show({ penawaran }) {
             <Head title="Detail Penawaran Penerbangan" />
 
             <div className="space-y-4 pb-8">
-                <header className={`relative overflow-hidden rounded-2xl ${tema.header} px-4 py-4 text-white shadow-md sm:px-5`}>
-                    <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
-                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header className="border-b border-slate-200 pb-4 text-slate-900">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
                             <Link
                                 href="/penawaran-penerbangan"
                                 aria-label="Kembali ke daftar penawaran"
-                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-white"
                             >
                                 <ArrowLeft size={16} />
                             </Link>
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
-                                <Plane size={21} />
-                            </span>
                             <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                    Data Penerbangan
-                                </p>
-                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                <h1 className="text-xl font-semibold">
                                     Detail Penawaran Penerbangan
                                 </h1>
-                                <p className="mt-1 text-xs text-white/70">
+                                <p className="mt-1 text-xs text-slate-500">
                                     Rincian harga, jadwal, dan rute maskapai.
                                 </p>
                             </div>
@@ -329,7 +322,7 @@ export default function Show({ penawaran }) {
                         {isAdmin && (
                             <Link
                                 href={`/penawaran-penerbangan/${penawaran.id}/edit`}
-                                className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-accent px-3.5 text-xs font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md sm:self-auto"
+                                className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-[var(--brand)] px-3.5 text-xs font-semibold text-white transition sm:self-auto"
                             >
                                 Edit Penawaran
                             </Link>
@@ -338,11 +331,11 @@ export default function Show({ penawaran }) {
                 </header>
 
                 {/* INFORMASI PENAWARAN */}
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-                    <div className="flex flex-col gap-3 border-b border-slate-100 bg-gradient-to-r from-white to-slate-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tema.soft} ${tema.primary}`}>
+                                <span className={`flex items-center justify-center ${tema.primary}`}>
                                     <Plane size={18} />
                                 </span>
                                 <h2 className="text-base font-bold text-slate-900">
@@ -363,7 +356,7 @@ export default function Show({ penawaran }) {
                                 Kapasitas: {penawaran.jumlah_seat || 0} Seat
                             </p>
                         </div>
-                        <div className={`shrink-0 rounded-xl ${tema.soft} px-4 py-2.5 sm:text-right`}>
+                        <div className={`shrink-0 rounded-lg ${tema.soft} px-4 py-2.5 sm:text-right`}>
                             <p className="text-[10px] text-slate-500">
                                 Harga Tiket per Jamaah
                             </p>
@@ -410,9 +403,9 @@ export default function Show({ penawaran }) {
                 </section>
 
                 {/* RUTE PENERBANGAN */}
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                     <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3.5">
-                        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${tema.soft} ${tema.primary}`}>
+                        <span className={`flex items-center justify-center ${tema.primary}`}>
                             <PlaneTakeoff size={17} />
                         </span>
                         <div>
@@ -487,7 +480,7 @@ export default function Show({ penawaran }) {
 
 function DetailItem({ label, value, highlight = false, tema }) {
     return (
-        <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/60 p-3 transition-colors hover:bg-white">
+        <div className="min-w-0 rounded-lg border border-slate-100 bg-slate-50/60 p-3 transition-colors hover:bg-white">
             <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
                 {label}
             </p>
@@ -513,14 +506,14 @@ function BagianPerjalanan({ judul, keterangan, segmen, tema }) {
         : PlaneTakeoff;
 
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200 shadow-sm transition-shadow hover:shadow-md">
+        <div className="overflow-hidden rounded-lg border border-slate-200">
 
             {/* HEADER CARD */}
             <div
                 className={`flex items-center justify-between gap-2 px-3 py-2 ${tema.soft}`}
             >
                 <div className="flex items-center gap-2">
-                    <span className={`flex h-8 w-8 items-center justify-center rounded-lg bg-white ${tema.primary}`}>
+                    <span className={`flex items-center justify-center ${tema.primary}`}>
                         <Icon size={15} />
                     </span>
                     <div>

@@ -260,7 +260,11 @@ class PerencanaanPaketController extends Controller
         ]);
     }
 
-    public function perbandingan($id)
+    /**
+     * Tinjau Alternatif: menampilkan data semua alternatif secara berdampingan
+     * untuk ditinjau Admin dan Owner. Tidak ada penilaian atau peringkat.
+     */
+    public function tinjauAlternatif($id)
     {
         $perencanaan = PerencanaanPaket::with([
             'penerbangan.segmenPenerbangan',
@@ -268,7 +272,7 @@ class PerencanaanPaketController extends Controller
             'alternatif.detailKomponen',
         ])->findOrFail($id);
 
-        return Inertia::render('Paket/Perbandingan', [
+        return Inertia::render('Paket/TinjauAlternatif', [
             'perencanaan' => $perencanaan,
         ]);
     }
@@ -336,6 +340,8 @@ class PerencanaanPaketController extends Controller
     }
     public function katalog()
     {
+        $simulasi = app(SimulasiController::class);
+
         $alternatifList = AlternatifPaket::with([
             'perencanaan.penerbangan',
             'detailHotel',
@@ -344,16 +350,149 @@ class PerencanaanPaketController extends Controller
             ->where('status_persetujuan', 'disetujui')
             ->whereHas('perencanaan')
             ->orderByDesc('diputuskan_at')
-            ->get();
+            ->get()
+            ->each(function ($alt) use ($simulasi) {
+                // Harga yang akan tercetak di brosur dihitung ulang dari rincian
+                // biaya. Dikirim ke halaman supaya admin bisa mencocokkan dengan
+                // harga yang disetujui owner sebelum brosur diunduh.
+                $alt->setAttribute(
+                    'harga_brosur',
+                    $simulasi->hitungAwal($alt, $alt->perencanaan)['jual']
+                );
+            });
 
         return Inertia::render('Katalog/Index', [
             'alternatifList' => $alternatifList,
-            'fotoKatalog' => [
-                asset('images/makkah-login.jpg'),
-                asset('images/galeri/tour.jpeg'),
-                asset('images/galeri/makkah-jamaah.jpg'),
+            'fotoKatalog' => collect($this->bankFoto())->pluck('url')->take(3)->values(),
+            'bankFoto' => $this->bankFoto(),
+        ]);
+    }
+
+    /** Folder foto yang boleh dipakai brosur, relatif ke public/. */
+    private const FOLDER_FOTO = ['images/brosur', 'images/galeri', 'images/bank-foto'];
+    private const FOLDER_UNGGAHAN = 'images/bank-foto';
+
+    private function bankFoto(): array
+    {
+        $daftar = [[
+            'path' => 'images/makkah-login.jpg',
+            'url' => asset('images/makkah-login.jpg'),
+            'nama' => 'Ka\'bah',
+            'unggahan' => false,
+        ]];
+
+        foreach (self::FOLDER_FOTO as $folder) {
+            $dir = public_path($folder);
+            if (!is_dir($dir)) {
+                continue;
+            }
+
+            $file = collect(glob($dir . '/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', GLOB_BRACE) ?: [])
+                ->sortByDesc(fn ($f) => filemtime($f));
+
+            foreach ($file as $f) {
+                $path = $folder . '/' . basename($f);
+                $daftar[] = [
+                    'path' => $path,
+                    'url' => asset($path),
+                    'nama' => Str::of(pathinfo($f, PATHINFO_FILENAME))
+                        ->replaceMatches('/^\d{10,}-/', '')
+                        ->replace(['-', '_'], ' ')
+                        ->title()
+                        ->toString(),
+                    'unggahan' => $folder === self::FOLDER_UNGGAHAN,
+                ];
+            }
+        }
+
+        return $daftar;
+    }
+
+    public function unggahFotoKatalog(Request $request)
+    {
+        $request->validate([
+            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ], [
+            'foto.required' => 'Pilih foto terlebih dahulu.',
+            'foto.image' => 'File harus berupa gambar.',
+            'foto.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'foto.max' => 'Ukuran foto maksimal 5 MB.',
+        ]);
+
+        $file = $request->file('foto');
+        $nama = now()->timestamp . '-' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'foto')
+            . '.' . strtolower($file->getClientOriginalExtension());
+
+        if (!is_dir(public_path(self::FOLDER_UNGGAHAN))) {
+            mkdir(public_path(self::FOLDER_UNGGAHAN), 0755, true);
+        }
+
+        $file->move(public_path(self::FOLDER_UNGGAHAN), $nama);
+
+        return back()->with([
+            'success' => 'Foto ditambahkan ke bank foto.',
+            'fotoBaru' => self::FOLDER_UNGGAHAN . '/' . $nama,
+        ]);
+    }
+
+    /**
+     * Menyimpan desain brosur yang dipakai halaman publik (pembaruan brosur).
+     * Paket yang disetujui Owner tetap langsung tampil di halaman publik;
+     * tanpa pengaturan ini, brosur memakai desain bawaan.
+     */
+    public function terbitkanBrosur(Request $request, $alternatif)
+    {
+        $alt = AlternatifPaket::where('status_persetujuan', 'disetujui')->findOrFail($alternatif);
+
+        $validated = $request->validate([
+            'tema_brosur' => 'required|in:minimalis,editorial,luxury,modern,islamic',
+            'warna_brosur' => 'required|in:navy,zamzam,emas,teal,mono',
+            'foto' => 'nullable|string|max:255',
+            'elemen_promosi' => 'nullable|array|max:10',
+            'elemen_promosi.*.jenis' => 'required|string|max:30',
+            'elemen_promosi.*.teks' => 'required|string|max:150',
+            'fokus_x' => 'nullable|numeric|between:0,100',
+            'fokus_y' => 'nullable|numeric|between:0,100',
+            'zoom' => 'nullable|numeric|between:1,3',
+        ]);
+
+        $foto = $validated['foto'] ?? null;
+        if ($foto && (!Str::startsWith($foto, 'images/') || Str::contains($foto, '..') || !is_file(public_path($foto)))) {
+            $foto = null;
+        }
+
+        $alt->update([
+            'pengaturan_brosur' => [
+                'tema_brosur' => $validated['tema_brosur'],
+                'warna_brosur' => $validated['warna_brosur'],
+                'foto' => $foto,
+                'elemen_promosi' => array_values($validated['elemen_promosi'] ?? []),
+                'fokus_x' => isset($validated['fokus_x']) ? (float) $validated['fokus_x'] : null,
+                'fokus_y' => isset($validated['fokus_y']) ? (float) $validated['fokus_y'] : null,
+                'zoom' => isset($validated['fokus_x']) ? (float) ($validated['zoom'] ?? 1) : null,
+                'diterbitkan_at' => now()->toIso8601String(),
+                'diterbitkan_oleh' => Auth::user()?->username,
             ],
         ]);
+
+        return back()->with('success', 'Desain brosur website disimpan.');
+    }
+
+    public function hapusFotoKatalog(Request $request)
+    {
+        $path = (string) $request->input('path');
+
+        // Hanya foto unggahan yang boleh dihapus; foto bawaan tetap aman.
+        if (!Str::startsWith($path, self::FOLDER_UNGGAHAN . '/') || Str::contains($path, '..')) {
+            abort(403);
+        }
+
+        $lokasi = public_path($path);
+        if (is_file($lokasi)) {
+            unlink($lokasi);
+        }
+
+        return back()->with('success', 'Foto dihapus dari bank foto.');
     }
 
     /* =====================================================

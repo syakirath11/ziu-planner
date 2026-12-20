@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, Link, router, usePage } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
 import {
     ArrowLeft,
@@ -69,6 +69,10 @@ export default function Riwayat({ riwayat = [] }) {
         ? daftarRiwayat
         : daftarRiwayat.filter((item) => item.daftar_perubahan?.length > 0);
 
+    // Owner hanya melihat riwayat dan brosurnya; menjalankan & menghapus khusus Admin.
+    const { auth } = usePage().props;
+    const isAdmin = String(auth?.user?.role || "").toLowerCase() === "admin";
+
     const hapusRiwayat = (item) => {
         const yakin = window.confirm(
             `Hapus riwayat simulasi "${item.nama_skenario || "Simulasi Paket Umroh"}"?\n\nData yang dihapus tidak dapat dikembalikan.`
@@ -88,13 +92,15 @@ export default function Riwayat({ riwayat = [] }) {
             <main className="mx-auto max-w-7xl space-y-4 pb-8">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <Link
-                            href="/paket/simulasi"
-                            aria-label="Kembali ke simulasi What-If"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
-                        >
-                            <ArrowLeft size={16} />
-                        </Link>
+                        {isAdmin && (
+                            <Link
+                                href="/paket/simulasi"
+                                aria-label="Kembali ke simulasi What-If"
+                                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+                            >
+                                <ArrowLeft size={16} />
+                            </Link>
+                        )}
                         <div>
                             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                 Simulasi What-If
@@ -104,19 +110,21 @@ export default function Riwayat({ riwayat = [] }) {
                             </h1>
                         </div>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF4FA] px-3 py-1.5 text-[10px] font-semibold text-[#17365D]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-50)] px-3 py-1.5 text-[10px] font-semibold text-[var(--brand)]">
                         <History size={13} />
                         {daftarRiwayat.length} riwayat tersimpan
                     </span>
                 </header>
 
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
                     <div>
                         <h2 className="text-xs font-bold text-slate-800">
                             Skenario simulasi tersimpan
                         </h2>
                         <p className="mt-0.5 text-[10px] text-slate-500">
-                            Lihat hasil harga, buat brosur, atau hapus riwayat.
+                            {isAdmin
+                                ? "Lihat hasil harga, buat brosur, atau hapus riwayat."
+                                : "Lihat hasil harga simulasi dan brosurnya."}
                         </p>
                     </div>
                     {adaTanpaPerubahan && (
@@ -125,7 +133,7 @@ export default function Riwayat({ riwayat = [] }) {
                             onClick={() =>
                                 setTampilkanTanpaPerubahan((current) => !current)
                             }
-                            className="shrink-0 text-right text-[10px] font-semibold text-[#17365D] hover:underline"
+                            className="shrink-0 text-right text-[10px] font-semibold text-[var(--brand)] hover:underline"
                         >
                             {tampilkanTanpaPerubahan
                                 ? "Sembunyikan simulasi tanpa perubahan"
@@ -143,11 +151,11 @@ export default function Riwayat({ riwayat = [] }) {
                             return (
                                 <article
                                     key={item.id}
-                                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md"
+                                    className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-300"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <p className="text-[10px] font-semibold text-[#17365D]">
+                                            <p className="text-[10px] font-semibold text-[var(--brand)]">
                                                 {item.nama_skenario ||
                                                     "Simulasi Paket Umroh"}
                                             </p>
@@ -218,7 +226,7 @@ export default function Riwayat({ riwayat = [] }) {
                                         <div className="mb-1.5 flex items-center gap-1.5">
                                             <Wallet
                                                 size={13}
-                                                className="text-[#17365D]"
+                                                className="text-[var(--brand)]"
                                             />
                                             <p className="text-[10px] font-bold text-slate-700">
                                                 Harga Jual Simulasi · per jamaah
@@ -237,7 +245,7 @@ export default function Riwayat({ riwayat = [] }) {
                                                     <p className="text-[9px] text-slate-500">
                                                         {label}
                                                     </p>
-                                                    <p className="mt-0.5 truncate text-[10px] font-bold text-[#17365D]">
+                                                    <p className="mt-0.5 truncate text-[10px] font-bold text-[var(--brand)]">
                                                         {formatRupiah(harga)}
                                                     </p>
                                                 </div>
@@ -246,19 +254,21 @@ export default function Riwayat({ riwayat = [] }) {
                                     </div>
 
                                     <div className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => hapusRiwayat(item)}
-                                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
-                                        >
-                                            <Trash2 size={13} />
-                                            Hapus
-                                        </button>
+                                        {isAdmin && (
+                                            <button
+                                                type="button"
+                                                onClick={() => hapusRiwayat(item)}
+                                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                                            >
+                                                <Trash2 size={13} />
+                                                Hapus
+                                            </button>
+                                        )}
                                         <Link
                                             href={`/paket/riwayat-simulasi/${item.id}/brosur`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
+                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
                                         >
                                             <FileText size={13} />
                                             Lihat Brosur
@@ -269,8 +279,8 @@ export default function Riwayat({ riwayat = [] }) {
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-slate-200 bg-white px-5 py-14 text-center shadow-sm">
-                        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF4FA] text-[#17365D]">
+                    <div className="rounded-lg border border-slate-200 bg-white px-5 py-14 text-center">
+                        <span className="mx-auto flex items-center justify-center text-slate-300">
                             <ClipboardList size={23} />
                         </span>
                         <h2 className="mt-3 text-sm font-bold text-slate-900">
@@ -283,13 +293,15 @@ export default function Riwayat({ riwayat = [] }) {
                                 ? "Aktifkan tampilan simulasi tanpa perubahan untuk melihat seluruh riwayat."
                                 : "Hasil yang sudah disimpan dari simulasi akan muncul di halaman ini."}
                         </p>
-                        <Link
-                            href="/paket/simulasi"
-                            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
-                        >
-                            <History size={14} />
-                            Mulai Simulasi
-                        </Link>
+                        {isAdmin && (
+                            <Link
+                                href="/paket/simulasi"
+                                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)]"
+                            >
+                                <History size={14} />
+                                Mulai Simulasi
+                            </Link>
+                        )}
                     </div>
                 )}
             </main>

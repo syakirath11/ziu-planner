@@ -164,10 +164,17 @@
             'islamic'   => ['hero' => $fotoKaabah, 'foto1' => $fotoNabawi, 'foto2' => $fotoKaabah, 'pos' => 'center 42%'],
         ];
 
-        $fotoHero    = $gambarDesain[$desain]['hero'];
+        $fotoHero    = $fotoUtama ?: $gambarDesain[$desain]['hero'];
         $fotoHaram   = $gambarDesain[$desain]['foto1'];
         $fotoMasjid  = $gambarDesain[$desain]['foto2'];
         $posisiFoto  = $gambarDesain[$desain]['pos'];
+        $gayaFoto    = 'object-position: ' . $posisiFoto;
+        if (!empty($fokusFoto)) {
+            // Titik fokus & zoom dari studio brosur (x, y dalam persen).
+            $titik    = $fokusFoto['x'] . '% ' . $fokusFoto['y'] . '%';
+            $gayaFoto = 'object-position: ' . $titik . ' !important; transform-origin: ' . $titik
+                . '; transform: scale(' . $fokusFoto['zoom'] . ')';
+        }
 
         $tanggalCetakFinal = now()->format('d/m/Y H:i');
     @endphp
@@ -256,6 +263,8 @@
                     width: 100% !important;
                     height: 100% !important;
                     object-fit: cover !important;
+                    /* Zoom diatur untuk bingkai brosur; kartu memakai titik fokus saja. */
+                    transform: none !important;
                 }
             @endif
         </style>
@@ -276,7 +285,7 @@
         <i class="deco deco-b"></i>
 
         <section class="hero">
-            <img class="hero-photo" src="{{ $fotoHero }}" style="object-position: {{ $posisiFoto }}" alt="Foto utama perjalanan umroh ZIU">
+            <img class="hero-photo" src="{{ $fotoHero }}" style="{{ $gayaFoto }}" alt="Foto utama perjalanan umroh ZIU">
             <div class="hero-shade"></div>
 
             <div class="brand">
@@ -411,7 +420,7 @@
             <div class="cta">
                 <div>
                     <strong>Wujudkan niat ibadah Anda</strong>
-                    <p>Segera hubungi tim ZIU Tour &amp; Travel untuk informasi, konsultasi, dan pendaftaran.</p>
+                    <p>Segera hubungi tim ZIU Tour &amp; Travel untuk informasi dan konsultasi paket.</p>
                 </div>
                 <div class="phone">0821 8622 7662</div>
             </div>

@@ -8,8 +8,8 @@ const KATEGORI = ["Hemat", "Nyaman", "Premium"];
 const STATUS = {
     draft: ["Draft", "bg-slate-100 text-slate-600"],
     diajukan: ["Diajukan", "bg-amber-100 text-amber-800"],
-    disetujui: ["Disetujui", "bg-emerald-100 text-emerald-800"],
-    perlu_revisi: ["Perlu Revisi", "bg-orange-100 text-orange-800"],
+    disetujui: ["Disetujui", "bg-emerald-100 text-[var(--brand)]"],
+    perlu_revisi: ["Perlu Revisi", "bg-amber-100 text-amber-800"],
     ditolak: ["Ditolak", "bg-rose-100 text-rose-800"],
 };
 
@@ -63,7 +63,7 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
     const menunggu = alternatif.status_persetujuan === "diajukan";
 
     return (
-        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+        <section className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
             <header>
                 <div className="flex items-center justify-between gap-3">
                     <p className="font-mono text-[11px] text-slate-500">
@@ -87,12 +87,12 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
                 <h3 className="mb-3 text-sm font-bold text-slate-900">Rincian Biaya dan Harga Jual</h3>
                 <div className="grid gap-3 sm:grid-cols-3">
                     {["quad", "triple", "double"].map((tipe) => (
-                        <div key={tipe} className="rounded-lg border border-slate-200 bg-[#F1F5F3] p-3">
+                        <div key={tipe} className="rounded-lg border border-slate-200 bg-[var(--brand-50)] p-3">
                             <p className="text-[11px] font-bold uppercase text-slate-500">{tipe}</p>
                             <p className="text-xs text-slate-500">
                                 Biaya: {rupiah(alternatif[`total_biaya_${tipe}`])}
                             </p>
-                            <p className="mt-0.5 text-lg font-bold text-emerald-950">
+                            <p className="mt-0.5 text-lg font-bold text-[var(--brand-darker)]">
                                 {rupiah(alternatif[`harga_jual_${tipe}`])}
                             </p>
                         </div>
@@ -120,7 +120,7 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
             <div>
                 <h3 className="mb-2 text-sm font-bold text-slate-900">Komponen Biaya</h3>
                 <table className="w-full overflow-hidden rounded-lg border border-slate-200 text-xs">
-                    <thead className="bg-[#F1F5F3] text-slate-600">
+                    <thead className="bg-[var(--brand-50)] text-slate-600">
                         <tr>
                             <th className="px-3 py-2 text-left font-semibold">Komponen</th>
                             <th className="px-3 py-2 text-right font-semibold">Nominal</th>
@@ -148,7 +148,7 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
             </div>
 
             {catatanLama && (
-                <div className="rounded-lg border border-slate-200 bg-[#F1F5F3] p-3 text-xs text-slate-600">
+                <div className="rounded-lg border border-slate-200 bg-[var(--brand-50)] p-3 text-xs text-slate-600">
                     <p className="font-bold text-slate-900">Catatan Revisi Sebelumnya</p>
                     <p className="mt-1 whitespace-pre-line">
                         {tanggal(catatanLama.created_at)}: “{catatanLama.catatan}”
@@ -170,7 +170,7 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
                         value={data.catatan}
                         onChange={(e) => setData("catatan", e.target.value)}
                         placeholder="Tuliskan catatan evaluasi atau alasan keputusan..."
-                        className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-emerald-700"
+                        className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm outline-none focus:border-[var(--brand)]"
                     />
                     {errors.catatan && <p className="text-xs text-red-600">{errors.catatan}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -193,6 +193,73 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
                     </div>
                 </div>
             )}
+        </section>
+    );
+}
+
+// Tinjau Alternatif: sistem menampilkan data semua alternatif dari satu
+// perencanaan secara berdampingan (urutan sesuai susunan Admin, tanpa skor
+// atau peringkat). Owner yang meninjau dan memutuskan setiap alternatif.
+function TinjauAlternatif({ perencanaan, terpilihId, onPilih }) {
+    const alternatif = perencanaan.alternatif || [];
+    const hotel = (a, lokasi) =>
+        (a.detail_hotel || [])
+            .filter((h) => String(h.jenis_lokasi || "").toLowerCase() === lokasi)
+            .map((h) => `${h.nama_hotel} (${h.jumlah_malam} mlm)`)
+            .join(", ") || "-";
+    const baris = [
+        ["Status", (a) => {
+            const [label, warna] = STATUS[a.status_persetujuan] || STATUS.draft;
+            return <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${warna}`}>{label}</span>;
+        }],
+        ["Hotel Makkah", (a) => hotel(a, "makkah")],
+        ["Hotel Madinah", (a) => hotel(a, "madinah")],
+        ["Harga jual quad", (a) => rupiah(a.harga_jual_quad), true],
+        ["Harga jual triple", (a) => rupiah(a.harga_jual_triple), true],
+        ["Harga jual double", (a) => rupiah(a.harga_jual_double), true],
+        ["Total biaya quad", (a) => rupiah(a.total_biaya_quad), true],
+    ];
+
+    return (
+        <section className="rounded-lg border border-slate-200 bg-white">
+            <div className="border-b border-slate-100 px-4 py-3">
+                <h2 className="text-sm font-bold text-slate-900">Tinjau Alternatif — {perencanaan.nama_perencanaan}</h2>
+                <p className="text-[11px] text-slate-500">
+                    Data setiap alternatif ditampilkan berdampingan. Klik nama alternatif untuk melihat rincian dan memberi keputusan.
+                </p>
+            </div>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-xs">
+                    <thead>
+                        <tr className="border-b border-slate-100">
+                            <th className="w-36 px-4 py-2" />
+                            {alternatif.map((a) => (
+                                <th key={a.id} className="px-3 py-2 text-left">
+                                    <button
+                                        type="button"
+                                        onClick={() => onPilih(a.id)}
+                                        className={`font-bold hover:underline ${a.id === terpilihId ? "text-[var(--brand)]" : "text-slate-900"}`}
+                                    >
+                                        {a.nama_alternatif}
+                                    </button>
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {baris.map(([label, isi, angka]) => (
+                            <tr key={label} className="border-b border-slate-50 last:border-0">
+                                <td className="px-4 py-2 text-slate-500">{label}</td>
+                                {alternatif.map((a) => (
+                                    <td key={a.id} className={`px-3 py-2 text-slate-800 ${angka ? "whitespace-nowrap tabular-nums" : ""}`}>
+                                        {isi(a)}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </section>
     );
 }
@@ -226,7 +293,7 @@ export function RuangEvaluasi({ perencanaan = [], revisiHarga = [], statistik })
                 {kartu && (
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         {kartu.map(([judul, jumlah]) => (
-                            <div key={judul} className="rounded-xl border border-slate-200 bg-white p-4">
+                            <div key={judul} className="rounded-lg border border-slate-200 bg-white p-4">
                                 <p className="text-xs text-slate-500">{judul}</p>
                                 <p className="mt-1 text-2xl font-bold text-slate-900">{jumlah}</p>
                             </div>
@@ -235,7 +302,7 @@ export function RuangEvaluasi({ perencanaan = [], revisiHarga = [], statistik })
                 )}
 
                 {pesan && (
-                    <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+                    <p role="status" className="rounded-lg border border-emerald-200 bg-[var(--brand-50)] px-4 py-2 text-sm text-[var(--brand)]">
                         {pesan}
                     </p>
                 )}
@@ -256,7 +323,7 @@ export function RuangEvaluasi({ perencanaan = [], revisiHarga = [], statistik })
                 )}
 
                 <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
-                    <aside className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <aside className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                         <div className="flex items-center justify-between gap-2 border-b border-slate-100 p-3">
                             <h2 className="text-sm font-bold text-slate-900">Daftar Pengajuan</h2>
                             <select
@@ -289,7 +356,7 @@ export function RuangEvaluasi({ perencanaan = [], revisiHarga = [], statistik })
                                         setPesan("");
                                     }}
                                     className={`block w-full border-b border-l-4 border-b-slate-100 p-3 text-left ${
-                                        dipilih ? "border-l-emerald-800 bg-[#F1F5F3]" : "border-l-transparent hover:bg-slate-50"
+                                        dipilih ? "border-l-[var(--brand)] bg-[var(--brand-50)]" : "border-l-transparent hover:bg-slate-50"
                                     }`}
                                 >
                                     <span className="flex items-center justify-between gap-2">
@@ -308,9 +375,22 @@ export function RuangEvaluasi({ perencanaan = [], revisiHarga = [], statistik })
                     </aside>
 
                     {aktif ? (
-                        <DetailPengajuan key={aktif.alternatif.id} {...aktif} onBerhasil={setPesan} />
+                        <div className="min-w-0 space-y-4">
+                            {(aktif.perencanaan.alternatif || []).length > 1 && (
+                                <TinjauAlternatif
+                                    perencanaan={aktif.perencanaan}
+                                    terpilihId={aktif.alternatif.id}
+                                    onPilih={(id) => {
+                                        setTerpilih(id);
+                                        setFilter("");
+                                        setPesan("");
+                                    }}
+                                />
+                            )}
+                            <DetailPengajuan key={aktif.alternatif.id} {...aktif} onBerhasil={setPesan} />
+                        </div>
                     ) : (
-                        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-400">
+                        <p className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-400">
                             Belum ada pengajuan yang perlu dievaluasi.
                         </p>
                     )}

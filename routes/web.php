@@ -42,9 +42,8 @@ Route::get(
 // WEBSITE PUBLIK ZIU
 // =====================================================
 
-Route::get('/', function () {
-    return Inertia::render('Public/Beranda');
-})->name('beranda');
+// Alamat utama langsung menampilkan daftar paket yang sudah disetujui Owner.
+Route::redirect('/', '/paket-umroh')->name('beranda');
 
 Route::get('/paket-umroh', [PaketUmrohController::class, 'index'])
     ->name('public.paket');
@@ -53,17 +52,6 @@ Route::get('/paket-umroh', [PaketUmrohController::class, 'index'])
     ->whereNumber('alternatif')
     ->name('public.paket.detail');
 
-Route::get('/tentang-kami', function () {
-    return Inertia::render('Public/TentangKami');
-})->name('public.tentang');
-
-Route::get('/galeri', function () {
-    return Inertia::render('Public/Galeri');
-})->name('public.galeri');
-
-Route::get('/kontak', function () {
-    return Inertia::render('Public/Kontak');
-})->name('public.kontak');
 // =====================================================
 // MODUL INTERNAL
 // =====================================================
@@ -87,6 +75,21 @@ Route::middleware('auth')->group(function () {
         PerencanaanPaketController::class,
         'katalog',
     ])->name('katalog.index');
+
+    Route::post('/katalog-paket/foto', [
+        PerencanaanPaketController::class,
+        'unggahFotoKatalog',
+    ])->middleware('role:admin')->name('katalog.foto.store');
+
+    Route::post('/katalog-paket/{alternatif}/terbitkan', [
+        PerencanaanPaketController::class,
+        'terbitkanBrosur',
+    ])->whereNumber('alternatif')->middleware('role:admin')->name('katalog.terbitkan');
+
+    Route::delete('/katalog-paket/foto', [
+        PerencanaanPaketController::class,
+        'hapusFotoKatalog',
+    ])->middleware('role:admin')->name('katalog.foto.destroy');
 
 
     // =================================================
@@ -415,7 +418,7 @@ Route::delete('/riwayat-simulasi/{id}', [SimulasiController::class, 'hapusRiwaya
             Route::get(
                 '/riwayat-simulasi',
                 [SimulasiController::class, 'indexRiwayatSimulasi']
-            )->middleware('role:admin')->name('riwayat-simulasi.index');
+            )->middleware('role:admin,owner')->name('riwayat-simulasi.index'); // Owner: lihat saja
 
 
             // =========================================
@@ -427,19 +430,20 @@ Route::delete('/riwayat-simulasi/{id}', [SimulasiController::class, 'hapusRiwaya
                 [SimulasiController::class, 'brosurRiwayat']
             )
                 ->whereNumber('id')
-                ->middleware('role:admin')
+                ->middleware('role:admin,owner') // Owner: lihat & unduh brosur
                 ->name('riwayat-simulasi.brosur');
 
             // =========================================
-            // PERBANDINGAN ALTERNATIF
+            // TINJAU ALTERNATIF (sistem menampilkan data
+            // berdampingan; Admin/Owner yang meninjau)
             // =========================================
 
-            Route::get('/{id}/perbandingan', [
+            Route::get('/{id}/tinjau-alternatif', [
                 PerencanaanPaketController::class,
-                'perbandingan'
+                'tinjauAlternatif'
             ])
                 ->whereNumber('id')
-                ->name('perbandingan');
+                ->name('tinjau-alternatif');
 
 
             // =========================================

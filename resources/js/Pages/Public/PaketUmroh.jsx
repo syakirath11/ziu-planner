@@ -120,7 +120,7 @@ function KartuPaket({ item }) {
     return (
         <Link
             href={`/paket-umroh/${item.id}`}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69A4B] focus-visible:ring-offset-2"
+            className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition duration-300 hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69A4B] focus-visible:ring-offset-2"
         >
             <div className="relative h-56 overflow-hidden bg-slate-200 sm:h-60">
                 {item.brosur_url ? (
@@ -136,10 +136,10 @@ function KartuPaket({ item }) {
                         src="images/makkah-login.jpg"
                         alt={`Suasana Masjidil Haram untuk ${perencanaan.nama_perencanaan || "paket umroh"}`}
                         loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        className="h-full w-full object-cover transition duration-500"
                     />
                 )}
-                <span className="absolute left-5 top-5 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-emerald-800 shadow-sm">
+                <span className="absolute left-5 top-5 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-[#17365D]">
                     {item.nama_alternatif || "Paket Umroh"}
                 </span>
             </div>
@@ -172,13 +172,13 @@ function KartuPaket({ item }) {
                         <p className="text-[11px] font-medium text-slate-500">
                             Mulai dari
                         </p>
-                        <p className="mt-1 truncate text-lg font-bold tracking-tight text-emerald-800 sm:text-xl">
+                        <p className="mt-1 truncate text-lg font-bold tracking-tight text-[#17365D] sm:text-xl">
                             {hargaTerendah
                                 ? formatRupiah(hargaTerendah)
                                 : "Hubungi kami"}
                         </p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center justify-center rounded-xl border border-[#DCE5E1] px-3.5 py-2.5 text-sm font-semibold text-emerald-800 transition group-hover:border-emerald-700 group-hover:bg-emerald-800 group-hover:text-white">
+                    <span className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#DCE5E1] px-3.5 py-2.5 text-sm font-semibold text-[#17365D] transition group-hover:border-[#17365D] group-hover:bg-[#17365D] group-hover:text-white">
                         Lihat Detail
                     </span>
                 </div>
@@ -344,7 +344,7 @@ export default function PaketUmroh({ paket = [] }) {
                         </div>
 
                         {paket.length > 0 && (
-                            <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+                            <div className="mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
                                 <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
                                     {/* Pencarian */}
                                     <label className="relative block">
@@ -362,7 +362,7 @@ export default function PaketUmroh({ paket = [] }) {
                                                 setKata(e.target.value)
                                             }
                                             placeholder="Cari nama paket, maskapai, atau hotel"
-                                            className="h-11 w-full rounded-xl border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
+                                            className="h-11 w-full rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
                                         />
                                     </label>
 
@@ -380,7 +380,7 @@ export default function PaketUmroh({ paket = [] }) {
                                             onChange={(e) =>
                                                 setBulan(e.target.value)
                                             }
-                                            className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
+                                            className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
                                         >
                                             <option value="semua">
                                                 Semua bulan
@@ -407,7 +407,7 @@ export default function PaketUmroh({ paket = [] }) {
                                             onChange={(e) =>
                                                 setUrutan(e.target.value)
                                             }
-                                            className="h-11 w-full appearance-none rounded-xl border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
+                                            className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
                                         >
                                             {URUTAN.map((u) => (
                                                 <option
@@ -445,7 +445,7 @@ export default function PaketUmroh({ paket = [] }) {
                         )}
 
                         {paket.length > 0 && (
-                            <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-800">
+                            <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-800">
                                 Informasi paket dan harga dapat berubah. Silakan
                                 hubungi tim ZIU untuk konfirmasi jadwal dan
                                 ketersediaan.
@@ -453,7 +453,7 @@ export default function PaketUmroh({ paket = [] }) {
                         )}
 
                         {paket.length === 0 ? (
-                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
+                            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
                                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F3E9]">
                                     <MapPin
                                         size={22}
@@ -468,19 +468,21 @@ export default function PaketUmroh({ paket = [] }) {
                                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
                                     Saat ini belum ada paket umroh yang bisa
                                     ditampilkan. Silakan hubungi tim ZIU Tour &
-                                    Travel untuk informasi perjalanan.
+                                    Travel melalui WhatsApp.
                                 </p>
 
-                                <Link
-                                    href="/kontak"
+                                <a
+                                    href={WA_LINK}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C69A4B]"
                                 >
-                                    Hubungi Kami
+                                    Tanya via WhatsApp
                                     <ArrowRight size={14} />
-                                </Link>
+                                </a>
                             </div>
                         ) : hasil.length === 0 ? (
-                            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
+                            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
                                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F3E9]">
                                     <Search
                                         size={22}
@@ -522,7 +524,7 @@ export default function PaketUmroh({ paket = [] }) {
                 {/* CTA */}
                 <section className="bg-white py-12">
                     <div className="mx-auto max-w-5xl px-5">
-                        <div className="rounded-3xl bg-[#10243A] px-6 py-10 text-center sm:px-10">
+                        <div className="rounded-lg bg-[#10243A] px-6 py-10 text-center sm:px-10">
                             <MapPin
                                 size={26}
                                 className="mx-auto text-[#D6B36F]"
@@ -549,13 +551,6 @@ export default function PaketUmroh({ paket = [] }) {
                                     Chat WhatsApp
                                 </a>
 
-                                <Link
-                                    href="/kontak"
-                                    className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-                                >
-                                    Hubungi Kami
-                                    <ArrowRight size={15} />
-                                </Link>
                             </div>
                         </div>
                     </div>

@@ -125,28 +125,21 @@ export default function Show({ hotel }) {
         <AdminLayout title="Detail Penawaran Hotel">
             <Head title={`Detail ${name}`} />
             <div className="space-y-4 pb-8">
-                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:px-5">
-                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
-                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <header className="border-b border-slate-200 pb-4 text-slate-900">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-3">
                                 <Link
                                     href="/penawaran-hotel"
                                     aria-label="Kembali ke daftar penawaran hotel"
-                                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-white"
                                 >
                                     <ArrowLeft size={16} />
                                 </Link>
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
-                                    <Hotel size={21} />
-                                </span>
                                 <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                        Data Akomodasi
-                                    </p>
-                                    <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                    <h1 className="text-xl font-semibold">
                                         Detail Penawaran Hotel
                                     </h1>
-                                    <p className="mt-1 text-xs text-white/70">
+                                    <p className="mt-1 text-xs text-slate-500">
                                         Rincian hotel, vendor, dan tarif kamar.
                                     </p>
                                 </div>
@@ -154,7 +147,7 @@ export default function Show({ hotel }) {
                             {isAdmin && (
                                 <Link
                                     href={`/penawaran-hotel/${hotel.id}/edit`}
-                                    className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-accent px-3.5 text-xs font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md sm:self-auto"
+                                    className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-lg bg-[var(--brand)] px-3.5 text-xs font-semibold text-white transition sm:self-auto"
                                 >
                                     <Pencil size={14} />
                                     Edit Penawaran
@@ -163,7 +156,7 @@ export default function Show({ hotel }) {
                         </div>
                     </header>
 
-                    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +194,7 @@ export default function Show({ hotel }) {
                                     href={fileUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-[#17365D] transition hover:bg-blue-100"
+                                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--brand-50)] px-3.5 py-2.5 text-xs font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-100)]"
                                 >
                                     <FileText size={13} />
                                     Lihat File Penawaran (PDF)
@@ -232,7 +225,7 @@ export default function Show({ hotel }) {
                                 {vendor.nomor_telepon ? (
                                     <a
                                         href={`tel:${vendor.nomor_telepon}`}
-                                        className="mt-1 block text-xs font-semibold text-slate-800 hover:text-blue-700"
+                                        className="mt-1 block text-xs font-semibold text-slate-800 hover:text-[var(--brand)]"
                                     >
                                         {vendor.nomor_telepon}
                                     </a>
@@ -253,14 +246,14 @@ export default function Show({ hotel }) {
                         </div>
                     </section>
 
-                    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                    <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                         <div className="flex gap-5 border-b border-slate-200 px-4 sm:px-5">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('periode')}
                                 className={`border-b-2 px-1 py-3 text-[10px] font-semibold transition ${
                                     activeTab === 'periode'
-                                        ? 'border-[#17365D] text-[#17365D]'
+                                        ? 'border-[var(--brand)] text-[var(--brand)]'
                                         : 'border-transparent text-slate-500 hover:text-slate-800'
                                 }`}
                             >
@@ -271,7 +264,7 @@ export default function Show({ hotel }) {
                                 onClick={() => setActiveTab('riwayat')}
                                 className={`border-b-2 px-1 py-3 text-[10px] font-semibold transition ${
                                     activeTab === 'riwayat'
-                                        ? 'border-[#17365D] text-[#17365D]'
+                                        ? 'border-[var(--brand)] text-[var(--brand)]'
                                         : 'border-transparent text-slate-500 hover:text-slate-800'
                                 }`}
                             >
@@ -326,7 +319,7 @@ export default function Show({ hotel }) {
                                             key={entry.id}
                                             className="flex items-start gap-3 px-4 py-4 sm:px-5"
                                         >
-                                            <div className="mt-0.5 rounded-full bg-blue-50 p-2 text-[#17365D]">
+                                            <div className="mt-0.5 text-[var(--brand)]">
                                                 <Clock size={13} />
                                             </div>
                                             <div className="min-w-0 flex-1">

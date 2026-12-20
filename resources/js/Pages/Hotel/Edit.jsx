@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 
 const inputClass =
-    'h-10 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 text-sm text-slate-700 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10';
+    'h-10 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 text-sm text-slate-700 outline-none transition focus:border-[var(--banner,#17365D)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#17365D)]/10';
 const labelClass = 'mb-1.5 block text-[11px] font-medium text-slate-700';
 const periodeKosong = () => ({
     mulai: '',
@@ -89,29 +89,22 @@ export default function Edit({ hotel }) {
         <AdminLayout title="Edit Penawaran Hotel">
             <Head title="Edit Penawaran Hotel" />
             <div className="mx-auto max-w-7xl space-y-4 pb-8">
-                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:p-5">
-                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
-                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <header className="border-b border-slate-200 pb-4 text-slate-900">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                             <Link
                                 href={`/penawaran-hotel/${hotel.id}`}
                                 aria-label="Kembali ke detail penawaran"
-                                className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                                className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-white"
                             >
                                 <ArrowLeft size={14} />
                                 Kembali
                             </Link>
-                            <span className="hidden h-10 w-px bg-white/15 sm:block" />
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
-                                <Hotel size={21} />
-                            </span>
+                            <span className="hidden h-10 w-px bg-white sm:block" />
                             <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                    Data Akomodasi
-                                </p>
-                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                <h1 className="text-xl font-semibold">
                                     Edit Penawaran Hotel
                                 </h1>
-                                <p className="mt-1 text-xs text-white/70">
+                                <p className="mt-1 text-xs text-slate-500">
                                     Perbarui informasi hotel, vendor, dan tarif kamar.
                                 </p>
                             </div>
@@ -119,7 +112,7 @@ export default function Edit({ hotel }) {
                     </header>
 
                     <form onSubmit={submit} className="space-y-4">
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                             <h2 className="mb-4 text-sm font-bold text-slate-900">
                                 1. Hotel &amp; Detail Penawaran
                             </h2>
@@ -261,7 +254,7 @@ export default function Edit({ hotel }) {
                                         Upload File Penawaran (PDF)
                                     </label>
                                     <div className="flex min-h-[54px] items-center gap-3 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2">
-                                        <FileText size={17} className="shrink-0 text-[#17365D]" />
+                                        <FileText size={17} className="shrink-0 text-[var(--brand)]" />
                                         <div className="min-w-0 flex-1">
                                             {data.file_penawaran?.name ? (
                                                 <p className="truncate text-[11px] font-medium text-slate-700">
@@ -272,7 +265,7 @@ export default function Edit({ hotel }) {
                                                     href={fileUrl}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="block truncate text-[11px] font-medium text-blue-700 hover:underline"
+                                                    className="block truncate text-[11px] font-medium text-[var(--brand)] hover:underline"
                                                 >
                                                     {fileName}
                                                 </a>
@@ -304,7 +297,7 @@ export default function Edit({ hotel }) {
                             </div>
                         </section>
 
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <h2 className="text-sm font-bold text-slate-900">
@@ -437,7 +430,7 @@ export default function Edit({ hotel }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="inline-flex items-center gap-2 rounded-md bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-60"
+                                className="inline-flex items-center gap-2 rounded-md bg-[var(--brand)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)] disabled:opacity-60"
                             >
                                 <Save size={14} />
                                 {processing ? 'Menyimpan...' : 'Simpan Perubahan'}

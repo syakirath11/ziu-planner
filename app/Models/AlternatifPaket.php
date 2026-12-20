@@ -28,6 +28,7 @@ class AlternatifPaket extends Model
         'catatan_revisi',
         'diajukan_at',
         'diputuskan_at',
+        'pengaturan_brosur',
     ];
 
     protected $casts = [
@@ -41,6 +42,7 @@ class AlternatifPaket extends Model
         'harga_jual_double' => 'decimal:2',
         'diajukan_at' => 'datetime',
         'diputuskan_at' => 'datetime',
+        'pengaturan_brosur' => 'array',
     ];
 
     public function perencanaan(): BelongsTo

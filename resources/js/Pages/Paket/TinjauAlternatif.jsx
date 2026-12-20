@@ -49,11 +49,11 @@ const status = {
     },
     ditolak: {
         label: "Perlu Revisi",
-        className: "bg-orange-100 text-orange-800",
+        className: "bg-amber-100 text-amber-800",
     },
     perlu_revisi: {
         label: "Perlu Revisi",
-        className: "bg-orange-100 text-orange-800",
+        className: "bg-amber-100 text-amber-800",
     },
 };
 
@@ -71,7 +71,7 @@ function Status({ value }) {
 
 function Panel({ children, className = "" }) {
     return (
-        <section className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
+        <section className={`rounded-lg border border-slate-200 bg-white p-4 sm:p-5 ${className}`}>
             {children}
         </section>
     );
@@ -111,14 +111,14 @@ function KartuHarga({
                             key={key}
                             className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 ${
                                 key === fokusKamar
-                                    ? "bg-[#EEF4FA]"
+                                    ? "bg-[var(--brand-50)]"
                                     : "bg-white"
                             }`}
                         >
                             <span
                                 className={`text-[9px] font-bold ${
                                     key === fokusKamar
-                                        ? "text-[#17365D]"
+                                        ? "text-[var(--brand)]"
                                         : "text-slate-600"
                                 }`}
                             >
@@ -131,7 +131,7 @@ function KartuHarga({
                                 <span className="block text-[9px] text-slate-500">
                                     Biaya {rupiah(item[`total_biaya_${key}`])}
                                 </span>
-                                <span className="block text-[10px] font-bold text-[#17365D]">
+                                <span className="block text-[10px] font-bold text-[var(--brand)]">
                                     Jual {rupiah(item[`harga_jual_${key}`])}
                                 </span>
                             </span>
@@ -147,7 +147,10 @@ function KartuHarga({
     );
 }
 
-export default function Perbandingan({ perencanaan }) {
+// Halaman Tinjau Alternatif: sistem hanya menampilkan data alternatif secara
+// berdampingan (urutan sesuai susunan Admin, tanpa skor atau peringkat).
+// Admin dan Owner yang meninjau; keputusan diberikan Owner.
+export default function TinjauAlternatif({ perencanaan }) {
     const { auth } = usePage().props;
     const isAdmin = String(auth?.user?.role || "").toLowerCase() === "admin";
     const baseUrl = `/paket/${perencanaan?.id}`;
@@ -174,15 +177,15 @@ export default function Perbandingan({ perencanaan }) {
 
     const hotelBerbeda = (hotel) => {
         const nilai = alternatif.map((item) => {
-            const pembanding = (item.detail_hotel || []).find(
+            const hotelAlt = (item.detail_hotel || []).find(
                 (detail) => detail.jenis_lokasi === hotel.jenis_lokasi
             );
 
-            return pembanding
+            return hotelAlt
                 ? [
-                      pembanding.nama_hotel,
-                      pembanding[`harga_${fokusKamar}`],
-                      pembanding.jumlah_malam,
+                      hotelAlt.nama_hotel,
+                      hotelAlt[`harga_${fokusKamar}`],
+                      hotelAlt.jumlah_malam,
                   ].join("|")
                 : "tidak-ada";
         });
@@ -193,33 +196,27 @@ export default function Perbandingan({ perencanaan }) {
     const komponenBerbeda = (komponen) => {
         const nama = String(komponen.nama_komponen || "").toLowerCase();
         const nilai = alternatif.map((item) => {
-            const pembanding = (item.detail_komponen || []).find(
+            const komponenAlt = (item.detail_komponen || []).find(
                 (detail) =>
                     String(detail.nama_komponen || "").toLowerCase() === nama
             );
 
-            return pembanding
-                ? `${pembanding.nominal}|${pembanding.mata_uang}`
+            return komponenAlt
+                ? `${komponenAlt.nominal}|${komponenAlt.mata_uang}`
                 : "tidak-ada";
         });
 
         return new Set(nilai).size > 1;
     };
 
-    const hargaDasar = Math.min(
-        ...alternatif.map((item) =>
-            Number(item[`harga_jual_${fokusKamar}`] || 0)
-        )
-    );
-    const namaHargaDasar =
-        alternatif.find(
-            (item) =>
-                Number(item[`harga_jual_${fokusKamar}`] || 0) === hargaDasar
-        )?.nama_alternatif || "alternatif termurah";
+    // Selisih harga dihitung terhadap alternatif pertama sesuai susunan Admin,
+    // bukan terhadap yang termurah, supaya tidak ada kesan peringkat.
+    const altAcuan = alternatif[0];
+    const hargaAcuan = Number(altAcuan?.[`harga_jual_${fokusKamar}`] || 0);
 
     return (
-        <AdminLayout title="Perbandingan Alternatif Paket">
-            <Head title="Perbandingan Alternatif Paket" />
+        <AdminLayout title="Tinjau Alternatif">
+            <Head title="Tinjau Alternatif" />
             <div className="mx-auto w-full max-w-7xl space-y-3 pb-8">
                 <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
@@ -232,10 +229,10 @@ export default function Perbandingan({ perencanaan }) {
                         </Link>
                         <div>
                             <h1 className="text-lg font-bold text-slate-900">
-                                Perbandingan Alternatif
+                                Tinjau Alternatif
                             </h1>
                             <p className="mt-0.5 text-xs text-slate-500">
-                                Bandingkan harga dan hotel dari setiap alternatif paket.
+                                Data hotel, komponen biaya, dan harga setiap alternatif ditampilkan berdampingan.
                             </p>
                         </div>
                     </div>
@@ -243,7 +240,7 @@ export default function Perbandingan({ perencanaan }) {
                     {isAdmin && (
                         <Link
                             href={`${baseUrl}/alternatif/create`}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#244B78]"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[var(--brand-600)]"
                         >
                             <Plus size={15} />
                             Buat Alternatif
@@ -251,7 +248,7 @@ export default function Perbandingan({ perencanaan }) {
                     )}
                 </header>
 
-                <section className="rounded-xl border border-slate-200 border-l-4 border-l-[#D5A447] bg-white p-4 shadow-sm sm:p-5">
+                <section className="rounded-lg border border-slate-200 border-l-4 border-l-[#D5A447] bg-white p-4 sm:p-5">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
@@ -283,7 +280,7 @@ export default function Perbandingan({ perencanaan }) {
                                 <p className="text-[10px] text-slate-400">
                                     Harga Tiket
                                 </p>
-                                <p className="mt-1 text-base font-bold text-[#17365D]">
+                                <p className="mt-1 text-base font-bold text-[var(--brand)]">
                                     {rupiah(penerbangan.harga_tiket)} / jamaah
                                 </p>
                             </div>
@@ -291,7 +288,7 @@ export default function Perbandingan({ perencanaan }) {
                     </div>
                 </section>
 
-                <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <section className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="mr-1 text-[10px] font-semibold text-slate-600">
                             Fokus Tipe Kamar:
@@ -303,7 +300,7 @@ export default function Perbandingan({ perencanaan }) {
                                 onClick={() => setFokusKamar(key)}
                                 className={`rounded-md px-3 py-1.5 text-[10px] font-semibold transition ${
                                     fokusKamar === key
-                                        ? "bg-[#17365D] text-white shadow-sm"
+                                        ? "bg-[var(--brand)] text-white"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                 }`}
                             >
@@ -318,7 +315,7 @@ export default function Perbandingan({ perencanaan }) {
                             onChange={(event) =>
                                 setHanyaPerbedaan(event.target.checked)
                             }
-                            className="h-4 w-4 rounded border-slate-300 text-[#17365D] focus:ring-[#17365D]"
+                            className="h-4 w-4 rounded border-slate-300 text-[var(--brand)] focus:ring-[var(--brand)]"
                         />
                         Tampilkan Perbedaan Saja
                     </label>
@@ -328,7 +325,7 @@ export default function Perbandingan({ perencanaan }) {
                     <div className="mb-3 flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-sm font-bold text-slate-800">
-                                Perbandingan Alternatif Paket
+                                Rincian per Alternatif
                             </h2>
                             <p className="mt-1 text-[10px] text-slate-400">
                                 Hotel dan harga per jamaah untuk setiap tipe kamar.
@@ -368,7 +365,7 @@ export default function Perbandingan({ perencanaan }) {
                                 return (
                                     <div
                                         key={item.id}
-                                        className="flex h-full min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 hover:shadow-md"
+                                        className="flex h-full min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-4 transition hover:border-slate-300"
                                     >
                                         <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                                             <div className="min-w-0">
@@ -473,16 +470,10 @@ export default function Perbandingan({ perencanaan }) {
                                         </div>
 
                                         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                                            <span
-                                                className={`rounded-full px-2 py-1 text-[9px] font-semibold ${
-                                                    hargaJual === hargaDasar
-                                                        ? "bg-slate-100 text-slate-600"
-                                                        : "bg-amber-50 text-amber-800"
-                                                }`}
-                                            >
-                                                {hargaJual === hargaDasar
-                                                    ? "Harga Dasar"
-                                                    : `+ ${rupiah(hargaJual - hargaDasar)} vs ${namaHargaDasar}`}
+                                            <span className="text-[10px] text-slate-500">
+                                                {item.id === altAcuan?.id || !hargaAcuan || !hargaJual
+                                                    ? ""
+                                                    : `Selisih dari ${altAcuan.nama_alternatif}: ${hargaJual - hargaAcuan >= 0 ? "+" : "−"} ${rupiah(Math.abs(hargaJual - hargaAcuan))}`}
                                             </span>
                                             <div className="flex gap-1.5">
                                                 {bisaEdit && (
@@ -495,7 +486,7 @@ export default function Perbandingan({ perencanaan }) {
                                                 )}
                                                 <Link
                                                     href={baseUrl}
-                                                    className="rounded-md border border-[#17365D]/30 px-2.5 py-1.5 text-[9px] font-semibold text-[#17365D] transition hover:bg-blue-50"
+                                                    className="rounded-md border border-[var(--brand)]/30 px-2.5 py-1.5 text-[9px] font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-50)]"
                                                 >
                                                     Lihat Detail
                                                 </Link>
@@ -512,6 +503,11 @@ export default function Perbandingan({ perencanaan }) {
                             </p>
                         </Panel>
                     )}
+
+                    <p className="mt-3 text-[11px] text-slate-500">
+                        Data ditampilkan sesuai urutan susunan Admin, tanpa skor atau peringkat.
+                        Keputusan atas setiap alternatif diberikan oleh Owner.
+                    </p>
                 </section>
             </div>
         </AdminLayout>

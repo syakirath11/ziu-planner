@@ -67,9 +67,9 @@ const btn =
     "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50";
 
 const button = {
-    primary: `${btn} bg-[#10243A] text-white hover:bg-[#1b3856]`,
+    primary: `${btn} bg-[var(--brand-dark)] text-white hover:bg-[#1b3856]`,
     secondary: `${btn} border border-slate-200 bg-white text-slate-600 hover:bg-slate-50`,
-    blue: `${btn} bg-blue-600 text-white hover:bg-blue-700`,
+    blue: `${btn} bg-[var(--brand-600)] text-white hover:bg-[var(--brand)]`,
     red: `${btn} bg-rose-600 text-white hover:bg-rose-700`,
 };
 
@@ -81,7 +81,7 @@ const STATUS = {
     },
     diajukan: {
         label: "Menunggu Persetujuan",
-        color: "bg-blue-100 text-blue-700",
+        color: "bg-[var(--brand-100)] text-[var(--brand)]",
         icon: Clock,
     },
     disetujui: {
@@ -96,7 +96,7 @@ const STATUS = {
     },
     perlu_revisi: {
         label: "Perlu Revisi",
-        color: "bg-orange-100 text-orange-700",
+        color: "bg-amber-100 text-amber-700",
         icon: FileText,
     },
 };
@@ -235,13 +235,13 @@ function ConfirmModal({
                 role="dialog"
                 aria-modal="true"
                 onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl"
+                className="w-full max-w-sm rounded-lg bg-white p-6 text-center shadow-xl"
             >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                <div className="mx-auto flex items-center justify-center text-[var(--brand-600)]">
                     <Send size={22} />
                 </div>
 
-                <h3 className="mt-4 text-base font-bold text-[#10243A]">
+                <h3 className="mt-4 text-base font-bold text-[var(--brand-dark)]">
                     Ajukan ke Owner?
                 </h3>
 
@@ -306,14 +306,14 @@ export default function Show({
               judul: "text-emerald-900",
           }
         : {
-              header: "bg-[#10243A]",
+              header: "bg-[var(--brand-dark)]",
               headerText: "text-slate-300",
-              teks: "text-[#10243A]",
-              tombol: "bg-[#10243A] hover:bg-[#1b3856]",
+              teks: "text-[var(--brand-dark)]",
+              tombol: "bg-[var(--brand-dark)] hover:bg-[#1b3856]",
               tombolRingan:
                   "border-slate-200 text-slate-600 hover:bg-slate-50",
               ikon: "text-slate-500",
-              judul: "text-[#10243A]",
+              judul: "text-[var(--brand-dark)]",
           };
 
     const [alternatifTerbuka, setAlternatifTerbuka] = useState(null);
@@ -455,7 +455,7 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => ajukan(item)}
-                        className="inline-flex items-center gap-1 rounded-md bg-[#17365D] px-2.5 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
+                        className="inline-flex items-center gap-1 rounded-md bg-[var(--brand)] px-2.5 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
                     >
                         <Send size={11} />
                         Ajukan ke Owner
@@ -482,7 +482,7 @@ export default function Show({
                     className={`${btn} ${
                         isOwner
                             ? "bg-[#047857] text-white hover:bg-[#065F46]"
-                            : "bg-[#10243A] text-white hover:bg-[#1b3856]"
+                            : "bg-[var(--brand-dark)] text-white hover:bg-[#1b3856]"
                     }`}
                 >
                     {terbuka ? "Tutup" : "Rincian"}
@@ -520,7 +520,7 @@ export default function Show({
         return (
             <div
                 key={item.id}
-                className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
+                className="space-y-3 rounded-lg border border-slate-200 bg-white p-3.5"
             >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
@@ -545,7 +545,7 @@ export default function Show({
                 </div>
 
                 {butuhRevisi && (
-                    <div className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-800">
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                         <span className="font-bold">
                             Catatan revisi Owner:
                         </span>{" "}
@@ -712,13 +712,13 @@ export default function Show({
                 <div>
                     <Link
                         href="/paket"
-                        className="mb-2 inline-flex items-center gap-1.5 text-xs text-slate-500 transition hover:text-[#17365D]"
+                        className="mb-2 inline-flex items-center gap-1.5 text-xs text-slate-500 transition hover:text-[var(--brand)]"
                     >
                         <ArrowLeft size={14} />
                         Kembali
                     </Link>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -766,16 +766,16 @@ export default function Show({
 
                             <div className="flex shrink-0 flex-wrap gap-2">
                                 <Link
-                                    href={`${baseUrl}/perbandingan`}
+                                    href={`${baseUrl}/tinjau-alternatif`}
                                     className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
                                 >
                                     <Calculator size={13} />
-                                    Bandingkan
+                                    Tinjau
                                 </Link>
                                 {bisaKelolaAlternatif && (
                                     <Link
                                         href={urlBuatAlternatif}
-                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
                                     >
                                         <Plus size={13} />
                                         Alternatif Baru
@@ -807,7 +807,7 @@ export default function Show({
                                 {daftarAlternatif.map(renderAlternatif)}
                             </div>
                         ) : (
-                            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-9 text-center">
+                            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-9 text-center">
                                 <Package
                                     size={25}
                                     className="mx-auto text-slate-300"
@@ -817,13 +817,13 @@ export default function Show({
                                 </p>
                                 <p className="mt-1 text-xs text-slate-400">
                                     {isAdmin
-                                        ? "Buat alternatif untuk mulai membandingkan pilihan paket."
+                                        ? "Buat alternatif untuk mulai menyusun pilihan paket."
                                         : "Admin belum menambahkan alternatif paket."}
                                 </p>
                                 {bisaKelolaAlternatif && (
                                     <Link
                                         href={urlBuatAlternatif}
-                                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78]"
+                                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)]"
                                     >
                                         <Plus size={14} />
                                         Buat Alternatif Pertama
@@ -834,7 +834,7 @@ export default function Show({
                     </section>
 
                     <aside className="lg:sticky lg:top-14">
-                        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                                 <div>
                                     <h2 className="text-xs font-bold text-slate-800">
@@ -848,7 +848,7 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => bukaEditorKomponen()}
-                                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#17365D] px-2.5 py-1.5 text-[9px] font-semibold text-white transition hover:bg-[#244B78]"
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--brand)] px-2.5 py-1.5 text-[9px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
                                     >
                                         <Plus size={11} />
                                         Tambah
@@ -878,7 +878,7 @@ export default function Show({
                                                                     : "Per Jamaah"
                                                             }`}
                                                     </p>
-                                                    <p className="mt-1 text-[10px] font-semibold text-[#17365D]">
+                                                    <p className="mt-1 text-[10px] font-semibold text-[var(--brand)]">
                                                         {formatAngka(komponen.nominal_default)}{" "}
                                                         {komponen.mata_uang}
                                                     </p>
@@ -901,7 +901,7 @@ export default function Show({
                                                                     bukaEditorKomponen(komponen)
                                                                 }
                                                                 aria-label={`Edit ${komponen.nama_komponen}`}
-                                                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[#17365D]"
+                                                                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-[var(--brand)]"
                                                             >
                                                                 <Pencil size={12} />
                                                             </button>
@@ -961,7 +961,7 @@ export default function Show({
                         aria-modal="true"
                         aria-labelledby="komponen-editor-title"
                         onSubmit={simpanKomponen}
-                        className="w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-2xl"
+                        className="w-full max-w-lg overflow-hidden rounded-lg bg-white shadow-2xl"
                     >
                         <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
                             <div>
@@ -1006,7 +1006,7 @@ export default function Show({
                                                 event.target.value
                                             )
                                         }
-                                        className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                        className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-50)]"
                                     />
                                     {komponenForm.errors[field] && (
                                         <span className="mt-1 block text-[9px] font-normal text-rose-600">
@@ -1029,7 +1029,7 @@ export default function Show({
                                             event.target.value
                                         )
                                     }
-                                    className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-50)]"
                                 />
                                 {komponenForm.errors.nominal_default && (
                                     <span className="mt-1 block text-[9px] font-normal text-rose-600">
@@ -1048,7 +1048,7 @@ export default function Show({
                                             event.target.value
                                         )
                                     }
-                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[#17365D]"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[var(--brand)]"
                                 >
                                     <option value="IDR">IDR</option>
                                     <option value="SAR">SAR</option>
@@ -1066,7 +1066,7 @@ export default function Show({
                                             event.target.value
                                         )
                                     }
-                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[#17365D]"
+                                    className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-normal outline-none focus:border-[var(--brand)]"
                                 >
                                     <option value="per_jamaah">Per Jamaah</option>
                                     <option value="per_grup">Per Grup</option>
@@ -1084,7 +1084,7 @@ export default function Show({
                                             event.target.value
                                         )
                                     }
-                                    className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-blue-50"
+                                    className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand-50)]"
                                 />
                             </label>
                         </div>
@@ -1100,7 +1100,7 @@ export default function Show({
                             <button
                                 type="submit"
                                 disabled={komponenForm.processing}
-                                className="rounded-lg bg-[#17365D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-50"
+                                className="rounded-lg bg-[var(--brand)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)] disabled:opacity-50"
                             >
                                 {komponenForm.processing
                                     ? "Menyimpan..."

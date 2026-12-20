@@ -1,0 +1,112 @@
+diff --git a/app/Http/Controllers/DashboardController.php b/app/Http/Controllers/DashboardController.php
+index 807c64b..66d47ce 100644
+--- a/app/Http/Controllers/DashboardController.php
++++ b/app/Http/Controllers/DashboardController.php
+@@ -363,9 +363,7 @@ private function ringkasanOwner(): array
+             ->map(function ($alt) use ($hariIni) {
+                 $p = $alt->perencanaan;
+                 $jual = (float) ($alt->harga_jual_quad ?? 0);
+-                $biaya = (float) ($alt->total_biaya_quad ?? 0);
+                 $jamaah = (int) ($p?->jumlah_jamaah ?? 0);
+-                $margin = $jual > 0 && $biaya > 0 ? $jual - $biaya : null;
+                 $berangkat = $p?->tanggal_keberangkatan
+                     ? \Carbon\Carbon::parse($p->tanggal_keberangkatan)->startOfDay()
+                     : null;
+@@ -383,8 +381,6 @@ private function ringkasanOwner(): array
+                     'tanggal_keberangkatan' => $p?->tanggal_keberangkatan,
+                     'jumlah_jamaah' => $jamaah,
+                     'harga_jual' => $jual,
+-                    'margin' => $margin,
+-                    'margin_persen' => $margin !== null && $jual > 0 ? round($margin / $jual * 100, 1) : null,
+                     'sisa_hari' => $sisaHari,
+                     'menunggu_hari' => $menungguHari,
+                     // "Mendesak" murni soal waktu (berangkat ≤ 45 hari), bukan penilaian alternatif.
+diff --git a/resources/js/Components/OwnerDashboard.jsx b/resources/js/Components/OwnerDashboard.jsx
+index ba4894d..c13f438 100644
+--- a/resources/js/Components/OwnerDashboard.jsx
++++ b/resources/js/Components/OwnerDashboard.jsx
+@@ -18,13 +18,6 @@ const rupiah = (n) =>
+ const tanggal = (v, opsi = { day: "numeric", month: "short", year: "numeric" }) =>
+     v ? new Date(v).toLocaleDateString("id-ID", opsi) : "-";
+ 
+-// Margin hanya ditampilkan apa adanya. Merah dipakai untuk fakta "rugi"
+-// (harga jual di bawah biaya), bukan penilaian baik/buruk sebuah alternatif.
+-const nadaMargin = (persen) => {
+-    if (persen === null || persen === undefined) return "text-slate-400";
+-    return persen < 0 ? "text-rose-600" : "text-slate-500";
+-};
+-
+ function Metrik({ label, nilai, catatan, nada = "text-slate-900" }) {
+     return (
+         <article className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+@@ -103,10 +96,6 @@ function DialogKeputusan({ item, jenis, onClose, onSelesai }) {
+                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                         <dt className="text-slate-500">Harga jual quad</dt>
+                         <dd className="text-right tabular-nums text-slate-900">{item.harga_jual ? rupiah(item.harga_jual) : "-"}</dd>
+-                        <dt className="text-slate-500">Margin per jamaah</dt>
+-                        <dd className="text-right tabular-nums text-slate-900">
+-                            {item.margin === null ? "-" : `${rupiah(item.margin)} (${item.margin_persen.toLocaleString("id-ID")}%)`}
+-                        </dd>
+                         <dt className="text-slate-500">Keberangkatan</dt>
+                         <dd className="text-right text-slate-900">{tanggal(item.tanggal_keberangkatan)}</dd>
+                     </dl>
+@@ -252,7 +241,6 @@ export default function OwnerDashboard({ owner, aktivitas = [] }) {
+                                             <th className="px-5 py-2 font-medium">Paket</th>
+                                             <th className="px-3 py-2 font-medium">Berangkat</th>
+                                             <th className="px-3 py-2 text-right font-medium">Harga quad</th>
+-                                            <th className="px-3 py-2 text-right font-medium">Margin / jamaah</th>
+                                             <th className="px-5 py-2" />
+                                         </tr>
+                                     </thead>
+@@ -286,18 +274,6 @@ export default function OwnerDashboard({ owner, aktivitas = [] }) {
+                                                 <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-slate-900">
+                                                     {item.harga_jual ? rupiah(item.harga_jual) : "-"}
+                                                 </td>
+-                                                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+-                                                    {item.margin === null ? (
+-                                                        <span className="text-xs text-slate-400">Biaya belum lengkap</span>
+-                                                    ) : (
+-                                                        <>
+-                                                            <span className="text-slate-900">{rupiah(item.margin)}</span>
+-                                                            <span className={`ml-1 text-xs font-semibold ${nadaMargin(item.margin_persen)}`}>
+-                                                                {item.margin_persen.toLocaleString("id-ID")}%
+-                                                            </span>
+-                                                        </>
+-                                                    )}
+-                                                </td>
+                                                 <td className="whitespace-nowrap px-5 py-3 text-right">
+                                                     <div className="inline-flex gap-1.5">
+                                                         <button
+diff --git a/resources/js/Pages/EvaluasiPersetujuan/Index.jsx b/resources/js/Pages/EvaluasiPersetujuan/Index.jsx
+index 58a481c..27722c8 100644
+--- a/resources/js/Pages/EvaluasiPersetujuan/Index.jsx
++++ b/resources/js/Pages/EvaluasiPersetujuan/Index.jsx
+@@ -207,20 +207,6 @@ function TinjauAlternatif({ perencanaan, terpilihId, onPilih }) {
+             .filter((h) => String(h.jenis_lokasi || "").toLowerCase() === lokasi)
+             .map((h) => `${h.nama_hotel} (${h.jumlah_malam} mlm)`)
+             .join(", ") || "-";
+-    const margin = (a) => {
+-        const jual = Number(a.harga_jual_quad) || 0;
+-        const biaya = Number(a.total_biaya_quad) || 0;
+-        if (!jual || !biaya) return "-";
+-        const nilai = jual - biaya;
+-        return (
+-            <span className={nilai < 0 ? "text-rose-600" : ""}>
+-                {rupiah(nilai)}{" "}
+-                <span className="text-[11px] text-slate-500">
+-                    ({((nilai / jual) * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%)
+-                </span>
+-            </span>
+-        );
+-    };
+     const baris = [
+         ["Status", (a) => {
+             const [label, warna] = STATUS[a.status_persetujuan] || STATUS.draft;
+@@ -232,7 +218,6 @@ function TinjauAlternatif({ perencanaan, terpilihId, onPilih }) {
+         ["Harga jual triple", (a) => rupiah(a.harga_jual_triple), true],
+         ["Harga jual double", (a) => rupiah(a.harga_jual_double), true],
+         ["Total biaya quad", (a) => rupiah(a.total_biaya_quad), true],
+-        ["Margin quad", margin, true],
+     ];
+ 
+     return (

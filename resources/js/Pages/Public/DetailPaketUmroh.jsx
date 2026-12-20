@@ -71,7 +71,7 @@ const getRuteUmroh = (segments) => {
 function InfoBaris({ ikon: Icon, judul, children }) {
     return (
         <div className="flex items-start gap-3">
-            <Icon size={19} className="mt-0.5 shrink-0 text-emerald-700" />
+            <Icon size={19} className="mt-0.5 shrink-0 text-[#17365D]" />
             <div className="min-w-0">
                 <p className="text-xs text-slate-500">{judul}</p>
                 <div className="mt-0.5 text-sm font-medium text-slate-800">
@@ -93,6 +93,16 @@ export default function DetailPaketUmroh({ item = {} }) {
     const ruteUmroh = getRuteUmroh(flightSegments);
     const rutePergi = getRute(flightSegments, "pergi");
     const rutePulang = getRute(flightSegments, "pulang");
+    // Pesan WhatsApp sudah berisi nama paket, supaya tim langsung tahu
+    // paket mana yang ditanyakan calon jamaah.
+    const tglBerangkat = perencanaan.tanggal_keberangkatan
+        ? new Date(perencanaan.tanggal_keberangkatan).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+        : null;
+    const pesanWa =
+        `Assalamu'alaikum, saya ingin bertanya tentang paket *${namaPaket}` +
+        `${item.nama_alternatif ? ` – ${item.nama_alternatif}` : ""}*` +
+        `${tglBerangkat ? ` (berangkat ${tglBerangkat})` : ""}. Apakah masih tersedia?`;
+    const linkWaPaket = `${WA_LINK}?text=${encodeURIComponent(pesanWa)}`;
     const urlBrosur = item.brosur_url
         ? `${item.brosur_url}?preview=1&thumbnail=1`
         : null;
@@ -106,7 +116,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                         <Link
                             href="/paket-umroh"
-                            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-emerald-800"
+                            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-[#17365D]"
                         >
                             <ArrowLeft size={17} />
                             Kembali ke daftar paket
@@ -114,7 +124,7 @@ export default function DetailPaketUmroh({ item = {} }) {
 
                         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,0.8fr)]">
                             <div className="space-y-6">
-                                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                                     <div className="relative aspect-[16/9] overflow-hidden bg-slate-200">
                                         {urlBrosur ? (
                                             <iframe
@@ -132,7 +142,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                     </div>
 
                                     <div className="p-5 sm:p-7">
-                                        <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-[#17365D]">
                                             {item.nama_alternatif || "Paket Umroh"}
                                         </p>
                                         <h1 className="mt-2 text-2xl font-bold text-[#10243A] sm:text-3xl">
@@ -146,21 +156,21 @@ export default function DetailPaketUmroh({ item = {} }) {
                                     </div>
                                 </section>
 
-                                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                                <section className="rounded-lg border border-slate-200 bg-white p-5 sm:p-7">
                                     <h2 className="text-lg font-semibold text-[#10243A]">
                                         Rute Perjalanan
                                     </h2>
                                     {ruteUmroh || rutePergi || rutePulang ? (
                                         <div className="mt-4 space-y-3">
                                             {ruteUmroh && (
-                                                <div className="rounded-xl bg-emerald-50 p-4">
-                                                    <p className="text-xs font-medium text-emerald-800">
+                                                <div className="rounded-lg bg-[#EEF4FA] p-4">
+                                                    <p className="text-xs font-medium text-[#17365D]">
                                                         Rute kota tujuan
                                                     </p>
                                                     <p className="mt-2 flex items-center gap-2 text-lg font-bold tracking-wide text-[#10243A]">
                                                         <Plane
                                                             size={18}
-                                                            className="shrink-0 text-emerald-700"
+                                                            className="shrink-0 text-[#17365D]"
                                                         />
                                                         {ruteUmroh}
                                                     </p>
@@ -175,7 +185,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                                     .map(([label, rute]) => (
                                                         <div
                                                             key={label}
-                                                            className="rounded-xl bg-slate-50 p-4"
+                                                            className="rounded-lg bg-slate-50 p-4"
                                                         >
                                                             <p className="text-xs font-medium text-slate-500">
                                                                 {label}
@@ -194,7 +204,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                     )}
                                 </section>
 
-                                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                                <section className="rounded-lg border border-slate-200 bg-white p-5 sm:p-7">
                                     <h2 className="text-lg font-semibold text-[#10243A]">
                                         Informasi Perjalanan
                                     </h2>
@@ -218,7 +228,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                     </div>
                                 </section>
 
-                                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+                                <section className="rounded-lg border border-slate-200 bg-white p-5 sm:p-7">
                                     <h2 className="text-lg font-semibold text-[#10243A]">
                                         Hotel
                                     </h2>
@@ -231,7 +241,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                                 >
                                                     <Hotel
                                                         size={19}
-                                                        className="mt-0.5 shrink-0 text-emerald-700"
+                                                        className="mt-0.5 shrink-0 text-[#17365D]"
                                                     />
                                                     <div>
                                                         <p className="text-sm font-semibold text-slate-800">
@@ -254,7 +264,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                 </section>
                             </div>
 
-                            <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:sticky lg:top-24">
+                            <aside className="h-fit rounded-lg border border-slate-200 bg-white p-5 sm:p-7 lg:sticky lg:top-24">
                                 <h2 className="text-lg font-semibold text-[#10243A]">
                                     Harga per Jamaah
                                 </h2>
@@ -283,7 +293,7 @@ export default function DetailPaketUmroh({ item = {} }) {
                                         href={item.brosur_url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-800 px-4 py-3 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
+                                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#17365D] px-4 py-3 text-sm font-semibold text-[#17365D] transition hover:bg-[#EEF4FA]"
                                     >
                                         <BookOpen size={17} />
                                         Lihat Brosur Lengkap
@@ -291,10 +301,10 @@ export default function DetailPaketUmroh({ item = {} }) {
                                 )}
 
                                 <a
-                                    href={WA_LINK}
+                                    href={linkWaPaket}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10243A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800"
+                                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#10243A] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#17365D]"
                                 >
                                     <MessageCircle size={17} />
                                     Tanya Paket Ini

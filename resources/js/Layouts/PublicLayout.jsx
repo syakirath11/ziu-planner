@@ -6,22 +6,17 @@ import {
     X,
     Phone,
     MapPin,
-    Mail,
     ArrowRight,
-    ChevronRight,
 } from "lucide-react";
 
 export default function PublicLayout({ children }) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const { url } = usePage();
 
-    const navigation = [
-        { label: "Beranda", href: "/" },
-        { label: "Paket Umroh", href: "/paket-umroh" },
-        { label: "Tentang Kami", href: "/tentang-kami" },
-        { label: "Galeri", href: "/galeri" },
-        { label: "Kontak", href: "/kontak" },
-    ];
+    // Halaman publik hanya menampilkan informasi paket yang sudah disetujui
+    // Owner (BAB 1, batasan no. 4): tanpa pendaftaran, pemesanan, pembayaran.
+    const navigation = [{ label: "Paket Umroh", href: "/paket-umroh" }];
+    const WA_LINK = "https://wa.me/6282186227662";
 
     const isActive = (href) => {
         if (href === "/") return url === "/";
@@ -32,7 +27,7 @@ export default function PublicLayout({ children }) {
         <div className="min-h-screen bg-white text-slate-800">
             {/* NAVBAR */}
            
-<header className="sticky top-0 z-50 bg-white shadow-sm">
+<header className="sticky top-0 z-50 bg-white">
     <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 lg:px-8">
         {/* LOGO */}
         <Link href="/" className="flex items-center gap-3">
@@ -77,12 +72,14 @@ export default function PublicLayout({ children }) {
                 Login
             </Link>
 
-            <Link
-                href="/kontak"
+            <a
+                href={WA_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C69A4B]"
             >
-                Konsultasi Umroh
-            </Link>
+                Tanya via WhatsApp
+            </a>
         </div>
 
         {/* TOMBOL MENU HP */}
@@ -119,13 +116,14 @@ export default function PublicLayout({ children }) {
                     Login
                 </Link>
 
-                <Link
-                    href="/kontak"
-                    onClick={() => setMobileMenuOpen(false)}
+                <a
+                    href={WA_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="mt-2 rounded-full bg-[#10243A] px-5 py-3 text-center text-sm font-semibold text-white"
                 >
-                    Konsultasi Umroh
-                </Link>
+                    Tanya via WhatsApp
+                </a>
             </nav>
         </div>
     )}
@@ -138,7 +136,7 @@ export default function PublicLayout({ children }) {
             {/* FOOTER */}
             <footer className="bg-[#10243A] text-white">
                 {/* FOOTER CONTENT */}
-                <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+                <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:px-8">
                     {/* COMPANY */}
                     <div>
                         <div className="mb-5 flex items-center gap-3">
@@ -215,40 +213,6 @@ export default function PublicLayout({ children }) {
                         </div>
                     </div>
 
-                    {/* NAVIGATION */}
-                    <div>
-                        <h3 className="mb-5 text-base font-bold">
-                            Navigasi
-                        </h3>
-
-                        <ul className="space-y-3 text-sm text-slate-300">
-                            {navigation.map((item) => (
-                                <li key={item.href}>
-                                    <Link
-                                        href={item.href}
-                                        className="transition hover:text-[#C69A4B]"
-                                    >
-                                        {item.label}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    {/* SERVICES */}
-                    <div>
-                        <h3 className="mb-5 text-base font-bold">
-                            Layanan Kami
-                        </h3>
-
-                        <ul className="space-y-3 text-sm text-slate-300">
-                            <li>Program Perjalanan Umroh</li>
-                            <li>Paket Umroh Keluarga</li>
-                            <li>Konsultasi Perjalanan</li>
-                            <li>Informasi Paket Umroh</li>
-                        </ul>
-                    </div>
-
                     {/* CONTACT */}
                     <div>
                         <h3 className="mb-5 text-base font-bold">
@@ -271,25 +235,19 @@ export default function PublicLayout({ children }) {
                                     size={18}
                                     className="shrink-0 text-[#C69A4B]"
                                 />
-                                <p>Hubungi tim ZIU Travel</p>
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <Mail
-                                    size={18}
-                                    className="shrink-0 text-[#C69A4B]"
-                                />
-                                <p>Informasi melalui kontak resmi ZIU</p>
+                                <p>+62 821-8622-7662 (WhatsApp)</p>
                             </div>
                         </div>
 
-                        <Link
-                            href="/kontak"
+                        <a
+                            href={WA_LINK}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#C69A4B] hover:text-white"
                         >
-                            Hubungi Kami
+                            Tanya via WhatsApp
                             <ArrowRight size={16} />
-                        </Link>
+                        </a>
                     </div>
                 </div>
 

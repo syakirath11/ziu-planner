@@ -131,6 +131,8 @@ const MENU = {
             section: "PERENCANAAN PAKET",
             items: [
                 PERENCANAAN_PAKET,
+                // Owner hanya melihat riwayat simulasi (tanpa menjalankan/menghapus).
+                SIMULASI_PAKET[1],
             ],
         },
 
@@ -189,21 +191,41 @@ export default function AdminLayout({ children }) {
     const isOwner = ["owner", "pemilik"].includes(role);
     const menu = isOwner ? MENU.owner : MENU.admin;
     const displayName = isOwner ? "Ir. H. Hifzullah" : "Puput";
-    const appearance = isOwner
+    // Admin: navy (warna logo). Owner: hijau tua + emas, supaya ruang
+    // keputusan owner terasa berbeda tanpa mengubah bentuk kartu.
+    const theme = isOwner
         ? {
-            page: "bg-background",
-            sidebar: "bg-[#111111]",
-            section: "text-amber-300/75",
-            active: "border-accent bg-primary font-semibold text-white shadow-sm",
-            inactive: "border-transparent font-medium text-slate-300 hover:bg-white/[0.08] hover:text-white",
-        }
+              "--brand": "#1F4D3A",
+              "--brand-dark": "#143528",
+              "--brand-darker": "#0D2419",
+              "--brand-600": "#2D6A50",
+              "--brand-500": "#4F8069",
+              "--brand-400": "#7FA492",
+              "--brand-300": "#A9C4B6",
+              "--brand-200": "#C7DBD0",
+              "--brand-100": "#E0ECE5",
+              "--brand-50": "#F0F6F2",
+          }
         : {
-            page: "bg-background",
-            sidebar: "bg-admin-dark",
-            section: "text-slate-500",
-            active: "border-sky-300 bg-sky-300/10 font-semibold text-white",
-            inactive: "border-transparent font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-100",
-        };
+              "--brand": "#17365D",
+              "--brand-dark": "#10243A",
+              "--brand-darker": "#0B1C30",
+              "--brand-600": "#244B78",
+              "--brand-500": "#57749A",
+              "--brand-400": "#7F98B8",
+              "--brand-300": "#A9BDD6",
+              "--brand-200": "#C9D6E6",
+              "--brand-100": "#E3EBF5",
+              "--brand-50": "#EEF4FA",
+          };
+
+    const appearance = {
+        page: "bg-slate-50",
+        sidebar: "bg-[var(--brand-dark)]",
+        section: "text-slate-400",
+        active: "border-[#C69A4B] bg-white/[0.08] font-semibold text-white",
+        inactive: "border-transparent font-medium text-slate-300 hover:bg-white/[0.05] hover:text-white",
+    };
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -229,7 +251,6 @@ export default function AdminLayout({ children }) {
         .sort((a, b) => b.href.length - a.href.length)[0];
 
     const activeMenuHref = activeMenuItem?.href;
-    const ActiveMenuIcon = activeMenuItem?.icon;
 
     const isActive = (href) => href === activeMenuHref;
 
@@ -276,7 +297,7 @@ export default function AdminLayout({ children }) {
                 href={href}
                 onClick={() => setSidebarOpen(false)}
                 title={collapsed ? label : undefined}
-                className={`flex items-center gap-2 rounded-md border-l-[3px] py-1.5 text-[12px] transition-all duration-200 hover:translate-x-0.5 ${collapsed ? "justify-center px-2" : "px-2"
+                className={`flex items-center gap-2 rounded-md border-l-[3px] py-1.5 text-[12px] transition-colors ${collapsed ? "justify-center px-2" : "px-2"
                     } ${active
                         ? appearance.active
                         : appearance.inactive
@@ -302,7 +323,7 @@ export default function AdminLayout({ children }) {
     ================================================= */
 
     return (
-        <div className={`min-h-screen ${appearance.page}`}>
+        <div className={`min-h-screen ${appearance.page}`} style={theme}>
 
             {/* OVERLAY MOBILE */}
 
@@ -332,7 +353,7 @@ export default function AdminLayout({ children }) {
                         href="/dashboard"
                         className="group flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85"
                     >
-                        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-transparent transition-transform duration-200 group-hover:scale-105 ${collapsed ? "h-7 w-7" : "h-10 w-10"}`}>
+                        <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-md bg-transparent transition-transform duration-200 ${collapsed ? "h-7 w-7" : "h-10 w-10"}`}>
                             <img
                                 src="/images/logoziu.png"
                                 alt="ZIU"
@@ -375,7 +396,7 @@ export default function AdminLayout({ children }) {
                         group.items ? (
                             <div key={group.section}>
                                 {!collapsed && (
-                                    <p className={`mb-1.5 px-2 text-[9px] font-semibold tracking-wider ${appearance.section}`}>
+                                    <p className={`mb-1.5 px-2 text-[10px] font-medium uppercase tracking-wide ${appearance.section}`}>
                                         {group.section}
                                     </p>
                                 )}
@@ -394,7 +415,7 @@ export default function AdminLayout({ children }) {
 
                 <div className="border-t border-white/[0.1] p-2.5">
                     <div className={`flex items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-white/[0.07] ${collapsed ? "justify-center" : ""}`}>
-                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isOwner ? "bg-white/10 text-amber-200" : "bg-admin-primary text-white"}`}>
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-white/10 text-white`}>
                             {displayName.charAt(0)}
                         </div>
                         {!collapsed && (
@@ -441,13 +462,8 @@ export default function AdminLayout({ children }) {
                         >
                             <Menu size={16} />
                         </button>
-                        {ActiveMenuIcon && (
-                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${isOwner ? "bg-primary-container text-primary" : "bg-admin text-admin-primary"}`}>
-                                <ActiveMenuIcon size={14} />
-                            </span>
-                        )}
                         <div className="min-w-0 leading-tight">
-                            <p className="truncate text-sm font-bold tracking-tight text-slate-900">
+                            <p className="truncate text-sm font-semibold text-slate-800">
                                 {activeMenuItem?.label || "Ruang Kerja"}
                             </p>
                         </div>
@@ -460,7 +476,7 @@ export default function AdminLayout({ children }) {
                                 type="button"
                                 aria-label="Notifikasi"
                                 onClick={toggleNotifikasi}
-                                className="relative flex h-8 w-8 items-center justify-center rounded text-slate-600 transition-all hover:scale-105 hover:bg-slate-50 hover:text-slate-900 active:scale-95"
+                                className="relative flex h-8 w-8 items-center justify-center rounded text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-900"
                             >
                                 <Bell size={16} />
 
@@ -534,7 +550,7 @@ export default function AdminLayout({ children }) {
                                                         </div>
 
                                                         {!item.dibaca && (
-                                                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                                                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--brand)]" />
                                                         )}
                                                     </Link>
                                                 ))
@@ -555,7 +571,7 @@ export default function AdminLayout({ children }) {
 
                 <main
                     className="min-h-[calc(100vh-2.75rem)] px-4 py-4 sm:px-5 sm:py-5"
-                    style={{ "--banner": isOwner ? "#123B39" : "#10243A" }}
+                    style={{ "--banner": "var(--brand)" }}
                 >
                     {children}
                 </main>

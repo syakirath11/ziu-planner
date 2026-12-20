@@ -176,34 +176,27 @@ export default function Index({ penawaran = [] }) {
             <Head title="Penawaran Penerbangan" />
 
             <div className="space-y-4 pb-8">
-                <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-5 text-white shadow-md sm:px-6">
-                    <span className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full border-[20px] border-white/[0.04]" />
-                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header className="border-b border-slate-200 pb-4 text-slate-900">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3">
-                            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent shadow-inner">
-                                <Plane size={24} />
-                            </span>
                             <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                    Data Penerbangan
-                                </p>
-                                <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                                <h1 className="text-xl font-semibold sm:text-2xl">
                                     Penawaran Penerbangan
                                 </h1>
-                                <p className="mt-1 text-xs text-white/70">
+                                <p className="mt-1 text-xs text-slate-500">
                                     Kelola jadwal, rute, kapasitas, dan harga maskapai.
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex items-center justify-between gap-3 sm:justify-end">
-                            <span className="rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85">
+                            <span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">
                                 {penawaran.length} penawaran
                             </span>
                             {isAdmin && (
                                 <Link
                                     href="/penawaran-penerbangan/tambah"
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md"
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 text-sm font-semibold text-white transition "
                                 >
                                     <Plus size={16} />
                                     Tambah Penawaran
@@ -213,7 +206,7 @@ export default function Index({ penawaran = [] }) {
                     </div>
                 </header>
 
-                <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <section className="rounded-lg border border-slate-200 bg-white p-3">
                     <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
                         <SlidersHorizontal size={14} className={isOwner ? "text-primary" : "text-admin-primary"} />
                         Cari dan filter
@@ -230,7 +223,7 @@ export default function Index({ penawaran = [] }) {
                                 onChange={(event) => setSearch(event.target.value)}
                                 placeholder="Cari maskapai atau rute..."
                                 aria-label="Cari maskapai atau rute"
-                                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10 sm:min-w-56"
+                                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#17365D)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#17365D)]/10 sm:min-w-56"
                             />
                         </div>
 
@@ -238,7 +231,7 @@ export default function Index({ penawaran = [] }) {
                             value={maskapai}
                             onChange={(event) => setMaskapai(event.target.value)}
                             aria-label="Filter maskapai"
-                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#17365D)] focus:bg-white"
                         >
                             <option value="semua">Semua Maskapai</option>
                             {opsiMaskapai.map((nama) => (
@@ -250,7 +243,7 @@ export default function Index({ penawaran = [] }) {
                             value={rute}
                             onChange={(event) => setRute(event.target.value)}
                             aria-label="Filter rute"
-                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                            className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#17365D)] focus:bg-white"
                         >
                             <option value="semua">Semua Rute</option>
                             {opsiRute.map((namaRute) => (
@@ -261,7 +254,7 @@ export default function Index({ penawaran = [] }) {
 
                 </section>
 
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                     <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
                         <h2 className="text-sm font-semibold text-slate-800">
                             Daftar Penawaran
@@ -373,7 +366,7 @@ export default function Index({ penawaran = [] }) {
                                 ) : (
                                     <tr>
                                         <td colSpan={9} className="px-4 py-12 text-center">
-                                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-admin text-admin-primary">
+                                            <span className="mx-auto flex items-center justify-center text-admin-primary">
                                                 <Plane size={22} />
                                             </span>
                                             <p className="mt-2 text-sm font-semibold text-slate-700">

@@ -23,7 +23,7 @@ const KAMAR = [
 const STATUS = {
     aktif: { label: "Aktif", className: "bg-emerald-100 text-emerald-700" },
     arsip: { label: "Arsip", className: "bg-slate-100 text-slate-600" },
-    draft: { label: "Draft", className: "bg-blue-100 text-blue-700" },
+    draft: { label: "Draft", className: "bg-[var(--brand-100)] text-[var(--brand)]" },
     diajukan: { label: "Diajukan", className: "bg-amber-100 text-amber-700" },
     ditolak: { label: "Ditolak", className: "bg-rose-100 text-rose-700" },
 };
@@ -64,7 +64,7 @@ const lokasiSesuai = (lokasiHotel, lokasiTujuan) => {
 };
 
 const inputClass =
-    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#17365D] focus:ring-4 focus:ring-[#17365D]/10";
+    "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
 
 function StatusBadge({ status }) {
     const item = STATUS[status] || STATUS.draft;
@@ -95,7 +95,7 @@ function HargaCards({ harga, aktif }) {
                                 per jamaah
                             </span>
                         </div>
-                        <p className="mt-1 text-xs font-bold text-[#17365D]">
+                        <p className="mt-1 text-xs font-bold text-[var(--brand)]">
                             {formatRupiah(harga?.[key])}
                         </p>
                         {aktif && (
@@ -123,11 +123,11 @@ function HargaCards({ harga, aktif }) {
 function SectionTitle({ icon: Icon, title, description }) {
     return (
         <div className="mb-4 flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#17365D]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-50)] text-[var(--brand)]">
                 <Icon size={17} />
             </span>
             <div>
-                <h2 className="text-sm font-bold text-[#10243A]">{title}</h2>
+                <h2 className="text-sm font-bold text-[var(--brand-dark)]">{title}</h2>
                 {description && (
                     <p className="mt-0.5 text-xs text-slate-500">{description}</p>
                 )}
@@ -307,7 +307,7 @@ export default function RevisiHarga({
                         <Link
                             href={`/paket/${perencanaan.id}`}
                             aria-label="Kembali ke detail paket"
-                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
                         >
                             <ArrowLeft size={16} />
                         </Link>
@@ -323,7 +323,7 @@ export default function RevisiHarga({
                     <StatusBadge status={versiAktif?.status || "aktif"} />
                 </div>
 
-                <section className="overflow-hidden rounded-xl border border-slate-200 border-l-4 border-l-[#D5A447] bg-white shadow-sm">
+                <section className="overflow-hidden rounded-lg border border-slate-200 border-l-4 border-l-[#D5A447] bg-white">
                     <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-center">
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -388,13 +388,13 @@ export default function RevisiHarga({
                         className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]"
                     >
                         <div className="space-y-4">
-                            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                            <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                                 <SectionTitle
                                     icon={FileText}
                                     title={`Buat Revisi Paket (v${versiForm})`}
                                     description="Isi perubahan dan alasannya. Setelah diterapkan, harga jual paket langsung diperbarui."
                                 />
-                                <div className="mb-4 flex items-center gap-2 rounded-lg bg-[#EEF4FA] px-3 py-2 text-[10px] text-[#17365D]">
+                                <div className="mb-4 flex items-center gap-2 rounded-lg bg-[var(--brand-50)] px-3 py-2 text-[10px] text-[var(--brand)]">
                                     <FileText size={13} className="shrink-0" />
                                     Revisi disimpan sebagai versi baru; versi sebelumnya tetap tercatat di riwayat.
                                 </div>
@@ -473,7 +473,7 @@ export default function RevisiHarga({
                                 </div>
                             </section>
 
-                            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                            <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                                 <SectionTitle
                                     icon={Wallet}
                                     title="Parameter Harga yang Direvisi"
@@ -540,7 +540,7 @@ export default function RevisiHarga({
                                 </div>
                             </section>
 
-                            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                            <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                                 <SectionTitle
                                     icon={Hotel}
                                     title="Akomodasi Hotel"
@@ -565,10 +565,10 @@ export default function RevisiHarga({
                                                 className="rounded-lg border border-slate-200 bg-white p-3.5"
                                             >
                                                 <div className="mb-3 flex items-center justify-between">
-                                                    <h3 className="text-xs font-bold text-[#10243A]">
+                                                    <h3 className="text-xs font-bold text-[var(--brand-dark)]">
                                                         Hotel {lokasi}
                                                     </h3>
-                                                    <span className="rounded-full bg-[#EEF4FA] px-2.5 py-1 text-[9px] font-semibold text-[#17365D]">
+                                                    <span className="rounded-full bg-[var(--brand-50)] px-2.5 py-1 text-[9px] font-semibold text-[var(--brand)]">
                                                         {lokasi}
                                                     </span>
                                                 </div>
@@ -683,13 +683,13 @@ export default function RevisiHarga({
                         </div>
 
                         <aside className="lg:sticky lg:top-5">
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                                <div className="bg-[#17365D] p-4 text-white">
+                            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                                <div className="bg-[var(--brand)] p-4 text-white">
                                     <div className="flex items-center justify-between">
                                         <p className="text-xs font-bold uppercase tracking-wider text-white">
                                             Estimasi Harga Baru
                                         </p>
-                                        <Wallet size={17} className="text-sky-200" />
+                                        <Wallet size={17} className="text-[var(--brand-200)]" />
                                     </div>
                                     <p className="mt-1 text-[10px] text-slate-300">
                                         Per jamaah, dibulatkan ke atas setiap Rp 100.000.
@@ -706,7 +706,7 @@ export default function RevisiHarga({
                                                 key={key}
                                                 className={`rounded-lg border p-3 ${
                                                     key === "quad"
-                                                        ? "border-[#17365D]/20 bg-[#EEF4FA]"
+                                                        ? "border-[var(--brand)]/20 bg-[var(--brand-50)]"
                                                         : "border-slate-200 bg-white"
                                                 }`}
                                             >
@@ -720,7 +720,7 @@ export default function RevisiHarga({
                                                         </span>
                                                     </span>
                                                     <span className="text-right">
-                                                        <span className="block text-sm font-bold text-[#17365D]">
+                                                        <span className="block text-sm font-bold text-[var(--brand)]">
                                                             {formatRupiah(hargaUsulan[key])}
                                                         </span>
                                                         <span className="text-[9px] text-slate-400">
@@ -763,7 +763,7 @@ export default function RevisiHarga({
                                             <button
                                                 type="submit"
                                                 disabled={form.processing}
-                                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:opacity-50"
+                                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)] disabled:opacity-50"
                                             >
                                                 <Send size={14} />
                                                 {form.processing
@@ -790,13 +790,13 @@ export default function RevisiHarga({
                 )}
 
                 {isOwner && (
-                    <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500">
+                    <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500">
                         <AlertCircle size={15} className="mt-0.5 shrink-0" />
                         Revisi harga diterapkan langsung oleh Admin. Anda menerima notifikasi setiap kali harga paket berubah, dan semua perubahan tercatat di riwayat di bawah.
                     </div>
                 )}
 
-                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
                         <div>
                             <h2 className="text-sm font-bold text-slate-900">
@@ -818,7 +818,7 @@ export default function RevisiHarga({
                                     onClick={() => setFilterRiwayat(value)}
                                     className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold transition ${
                                         filterRiwayat === value
-                                            ? "bg-[#17365D] text-white shadow-sm"
+                                            ? "bg-[var(--brand)] text-white"
                                             : "text-slate-500 hover:bg-white"
                                     }`}
                                 >
@@ -925,7 +925,7 @@ export default function RevisiHarga({
                     </div>
                 </section>
 
-                <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+                <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h2 className="text-sm font-bold text-slate-900">
@@ -949,9 +949,9 @@ export default function RevisiHarga({
                         {historyChart.map((item) => (
                             <div
                                 key={item.id || `chart-${item.versi}`}
-                                className={`rounded-xl border p-3 ${
+                                className={`rounded-lg border p-3 ${
                                     item.status === "aktif"
-                                        ? "border-[#17365D]/20 bg-[#EEF4FA]"
+                                        ? "border-[var(--brand)]/20 bg-[var(--brand-50)]"
                                         : "border-slate-200 bg-slate-50/60"
                                 }`}
                             >
@@ -961,12 +961,12 @@ export default function RevisiHarga({
                                     </p>
                                     <StatusBadge status={item.status} />
                                 </div>
-                                <p className="mt-2 text-sm font-bold text-[#17365D]">
+                                <p className="mt-2 text-sm font-bold text-[var(--brand)]">
                                     {formatRupiah(item.harga_jual_quad)}
                                 </p>
                                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                                     <div
-                                        className="h-full rounded-full bg-[#17365D]"
+                                        className="h-full rounded-full bg-[var(--brand)]"
                                         style={{
                                             width: `${Math.min(
                                                 100,

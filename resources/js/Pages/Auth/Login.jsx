@@ -6,7 +6,7 @@ import {
     Eye,
     EyeOff,
     ArrowRight,
-    ShieldCheck,
+
     TriangleAlert,
 } from "lucide-react";
 
@@ -31,10 +31,10 @@ export default function Login() {
     };
 
     const inputClass = (hasError, extra = "") =>
-        `w-full h-11 pl-10 ${extra} rounded-xl bg-white border text-sm text-[#243746] placeholder:text-gray-400 outline-none transition-all ${
+        `w-full h-11 pl-10 ${extra} rounded-lg bg-white border text-sm text-[#243746] placeholder:text-gray-400 outline-none transition-all ${
             hasError
                 ? "border-red-400 focus:ring-4 focus:ring-red-100"
-                : "border-gray-200 focus:border-[#23485d] focus:ring-4 focus:ring-[#23485d]/10"
+                : "border-gray-200 focus:border-[#244B78] focus:ring-4 focus:ring-[#244B78]/10"
         }`;
 
     return (
@@ -43,9 +43,9 @@ export default function Login() {
 
             {/* Halaman: kartu 2 kolom di tengah layar */}
             <div className="h-[100dvh] bg-[#f1f4f7] flex flex-col items-center justify-center px-4 py-4">
-              <div className="w-full max-w-[420px] lg:max-w-[900px] max-h-full lg:h-[560px] grid lg:grid-cols-2 bg-white rounded-3xl border border-gray-100 shadow-[0_20px_60px_rgba(15,35,55,0.12)] overflow-hidden">
+              <div className="w-full max-w-[420px] lg:max-w-[900px] max-h-full lg:h-[560px] grid lg:grid-cols-2 bg-white rounded-lg border border-gray-100 shadow-[0_8px_24px_rgba(15,35,55,0.08)] overflow-hidden">
                 {/* ================= KOLOM KIRI: GAMBAR MEKAH ================= */}
-                <aside className="relative hidden lg:block bg-[#173b50] overflow-hidden">
+                <aside className="relative hidden lg:block bg-[#17365D] overflow-hidden">
                     <img
                         src="/images/makkah-login.jpg"
                         alt="Mekah"
@@ -54,11 +54,11 @@ export default function Login() {
                     />
 
                     {/* overlay supaya teks terbaca */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d2636]/90 via-[#173b50]/40 to-[#173b50]/20" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B1C30]/90 via-[#17365D]/40 to-[#17365D]/20" />
 
                     <div className="relative h-full flex flex-col justify-between p-8 text-white">
                         <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-white/95 flex items-center justify-center">
+                            <div className="w-12 h-12 rounded-lg bg-white/95 flex items-center justify-center">
                                 <img
                                     src="/images/logoziu.png"
                                     alt="Logo ZIU"
@@ -95,14 +95,14 @@ export default function Login() {
                     <div className="w-full max-w-[340px]">
                         {/* Logo (hanya tampil di HP/tablet, karena kolom kiri disembunyikan) */}
                         <div className="lg:hidden flex flex-col items-center text-center mb-5">
-                            <div className="w-16 h-16 rounded-2xl bg-white border border-gray-100 flex items-center justify-center mb-3">
+                            <div className="w-16 h-16 rounded-lg bg-white border border-gray-100 flex items-center justify-center mb-3">
                                 <img
                                     src="/images/logoziu.png"
                                     alt="Logo ZIU"
                                     className="w-11 h-11 object-contain"
                                 />
                             </div>
-                            <h1 className="text-lg font-bold tracking-[0.16em] text-[#173b50] leading-none">
+                            <h1 className="text-lg font-bold tracking-[0.16em] text-[#17365D] leading-none">
                                 ZIU PLANNER
                             </h1>
                             <p className="text-[10px] tracking-[0.2em] text-gray-400 mt-1.5">
@@ -205,7 +205,7 @@ export default function Login() {
                                         onClick={() =>
                                             setShowPassword((v) => !v)
                                         }
-                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#23485d] transition"
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#244B78] transition"
                                         aria-label={
                                             showPassword
                                                 ? "Sembunyikan password"
@@ -241,7 +241,7 @@ export default function Login() {
                                     onChange={(e) =>
                                         setData("remember", e.target.checked)
                                     }
-                                    className="w-4 h-4 rounded border-gray-300 accent-[#173b50]"
+                                    className="w-4 h-4 rounded border-gray-300 accent-[#17365D]"
                                 />
                                 Ingat saya di perangkat ini
                             </label>
@@ -250,7 +250,7 @@ export default function Login() {
                             {errors.login && (
                                 <div
                                     role="alert"
-                                    className="bg-red-50 border border-red-100 text-red-600 rounded-xl px-3.5 py-2.5 text-xs"
+                                    className="bg-red-50 border border-red-100 text-red-600 rounded-lg px-3.5 py-2.5 text-xs"
                                 >
                                     {errors.login}
                                 </div>
@@ -260,7 +260,7 @@ export default function Login() {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="group w-full h-11 rounded-xl bg-[#173b50] hover:bg-[#102e40] text-white font-semibold text-sm flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
+                                className="group w-full h-11 rounded-lg bg-[#17365D] hover:bg-[#10243A] text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 <span>
                                     {processing ? "Memproses..." : "Masuk"}
@@ -274,13 +274,6 @@ export default function Login() {
                             </button>
                         </form>
 
-                        {/* Footer */}
-                        <div className="mt-6 pt-4 border-t border-gray-200 flex items-center justify-center gap-2 text-gray-400">
-                            <ShieldCheck size={13} />
-                            <p className="text-[11px]">
-                                Koneksi aman · Hanya untuk pengguna terdaftar
-                            </p>
-                        </div>
                     </div>
                 </section>
               </div>

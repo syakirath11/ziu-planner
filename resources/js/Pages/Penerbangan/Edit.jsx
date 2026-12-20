@@ -228,29 +228,22 @@ export default function Edit({ penawaran }) {
 
             <AdminLayout title="Edit Penawaran Penerbangan">
                 <div className="mx-auto max-w-7xl space-y-4 pb-8">
-                    <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-4 text-white shadow-md sm:p-5">
-                        <span className="pointer-events-none absolute -right-8 -top-14 h-40 w-40 rounded-full border-[18px] border-white/[0.04]" />
-                        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <header className="border-b border-slate-200 pb-4 text-slate-900">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                         <Link
                             href="/penawaran-penerbangan"
-                            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85 transition hover:bg-white/[0.14] hover:text-white"
+                            className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-white"
                         >
                             <ArrowLeft size={14} />
                             Kembali
                         </Link>
-                        <span className="hidden h-10 w-px bg-white/15 sm:block" />
+                        <span className="hidden h-10 w-px bg-white sm:block" />
                         <div className="flex items-center gap-3">
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent">
-                                <Plane size={21} />
-                            </span>
                             <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                    Data Penerbangan
-                                </p>
-                                <h1 className="mt-1 text-lg font-bold sm:text-xl">
+                                <h1 className="text-xl font-semibold">
                                     Edit Penawaran Penerbangan
                                 </h1>
-                                <p className="mt-1 text-xs text-white/70">
+                                <p className="mt-1 text-xs text-slate-500">
                                     Perbarui informasi maskapai dan jadwal perjalanan.
                                 </p>
                             </div>
@@ -262,7 +255,7 @@ export default function Edit({ penawaran }) {
                     {errorList.length > 0 && (
                         <div
                             role="alert"
-                            className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 shadow-sm"
+                            className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700"
                         >
                             <p className="mb-2 font-semibold">
                                 Periksa kembali data berikut:
@@ -281,7 +274,7 @@ export default function Edit({ penawaran }) {
                     <form onSubmit={submit} className="space-y-4">
 
                         {/* INFORMASI PENAWARAN */}
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                             <SectionHeader
                                 number="01"
                                 title="Informasi Penawaran"
@@ -395,7 +388,7 @@ export default function Edit({ penawaran }) {
                         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 
                             {/* PERJALANAN PERGI */}
-                            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                                 <SectionHeader
                                     number="02"
                                     title="Penerbangan Pergi"
@@ -404,7 +397,7 @@ export default function Edit({ penawaran }) {
                                         <button
                                             type="button"
                                             onClick={() => tambahSegmen('pergi')}
-                                            className="rounded-lg bg-[var(--banner,#10243A)] px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
+                                            className="rounded-lg bg-[var(--banner,#17365D)] px-3 py-2 text-[11px] font-semibold text-white transition hover:brightness-110"
                                         >
                                             + Tambah Transit
                                         </button>
@@ -429,7 +422,7 @@ export default function Edit({ penawaran }) {
                             </section>
 
                             {/* PERJALANAN PULANG */}
-                            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+                            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                                 <SectionHeader
                                     number="03"
                                     title="Penerbangan Pulang"
@@ -438,7 +431,7 @@ export default function Edit({ penawaran }) {
                                         <button
                                             type="button"
                                             onClick={() => tambahSegmen('pulang')}
-                                            className="rounded-lg bg-[var(--banner,#10243A)] px-3 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110"
+                                            className="rounded-lg bg-[var(--banner,#17365D)] px-3 py-2 text-[11px] font-semibold text-white transition hover:brightness-110"
                                         >
                                             + Tambah Transit
                                         </button>
@@ -464,7 +457,7 @@ export default function Edit({ penawaran }) {
                         </div>
 
                         {/* TOMBOL SIMPAN */}
-                        <div className="flex flex-col-reverse gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:justify-end">
+                        <div className="flex flex-col-reverse gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:justify-end">
                             <Link
                                 href="/penawaran-penerbangan"
                                 className="rounded-lg border border-slate-200 px-5 py-2.5 text-center text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
@@ -475,7 +468,7 @@ export default function Edit({ penawaran }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="rounded-lg bg-[var(--banner,#10243A)] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
+                                className="rounded-lg bg-[var(--banner,#17365D)] px-5 py-2.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                             >
                                 {processing ? 'Menyimpan perubahan...' : 'Simpan Perubahan'}
                             </button>
@@ -493,10 +486,10 @@ function SegmentCard({ segment, index, total, errors, onChange, onDelete }) {
     const waktuTerbang = hitungWaktuTerbang(segment);
 
     return (
-        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
+        <div className="rounded-lg border border-slate-200 bg-white p-3">
             <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--banner,#10243A)] text-[10px] font-bold text-white shadow-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--banner,#17365D)] text-[10px] font-bold text-white">
                         {String(index + 1).padStart(2, '0')}
                     </span>
 
@@ -577,12 +570,12 @@ function SegmentCard({ segment, index, total, errors, onChange, onDelete }) {
                     <p className="text-[10px] font-medium text-slate-500">
                         Estimasi Waktu Terbang
                     </p>
-                    <p className="mt-0.5 text-xs font-bold text-[var(--banner,#10243A)]">
+                    <p className="mt-0.5 text-xs font-bold text-[var(--banner,#17365D)]">
                         {waktuTerbang}
                     </p>
                 </div>
 
-                <span className="text-lg text-[var(--banner,#10243A)]">✈</span>
+                <span className="text-lg text-[var(--banner,#17365D)]">✈</span>
             </div>
         </div>
     );
@@ -592,7 +585,7 @@ function SectionHeader({ number, title, description, action }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-4 py-3">
             <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-container text-[10px] font-bold text-admin-primary shadow-sm">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-container text-[10px] font-bold text-admin-primary">
                     {number}
                 </span>
 

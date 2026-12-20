@@ -1,20 +1,16 @@
-import { useState } from "react";
 import AdminLayout from "@/Layouts/AdminLayout";
+import OwnerDashboard from "@/Components/OwnerDashboard";
 import { Head, Link } from "@inertiajs/react";
 import {
     Activity,
     ArrowRight,
-    BookOpen,
     Building2,
     CheckCircle2,
-    ChevronDown,
     ClipboardCheck,
-    Hourglass,
     History,
     Package,
     PackageCheck,
     Plane,
-    Zap,
 } from "lucide-react";
 
 const formatAngka = (value) =>
@@ -73,10 +69,10 @@ export default function Dashboard({
     alternatifMenunggu = [],
     alternatifTindakLanjut = [],
     paketPilihan = [],
+    owner = null,
 }) {
     const role = String(roleDashboard || "").toLowerCase().trim();
     const isOwner = ["owner", "pemilik"].includes(role);
-    const [actionsOpen, setActionsOpen] = useState(false);
     const statusList = Array.isArray(statusAlternatif) ? statusAlternatif : [];
     const activities = Array.isArray(aktivitas) ? aktivitas : [];
     const pendingItems = Array.isArray(alternatifMenunggu)
@@ -86,9 +82,13 @@ export default function Dashboard({
         ? alternatifTindakLanjut
         : [];
     const featuredPackages = Array.isArray(paketPilihan) ? paketPilihan : [];
+
+    if (isOwner && owner) {
+        return <OwnerDashboard owner={owner} aktivitas={activities} />;
+    }
     const userName = isOwner ? "Ir. H. Hifzullah" : "Puput";
-    const actionColor = isOwner ? "bg-primary hover:bg-success" : "bg-admin-primary hover:bg-admin-dark";
-    const linkColor = isOwner ? "text-primary hover:text-success" : "text-admin-primary hover:text-admin-dark";
+    const actionColor = "bg-[var(--brand)] hover:bg-[var(--brand-dark)]";
+    const linkColor = "text-[var(--brand)] hover:text-[var(--brand-dark)] hover:underline";
 
     const jumlahStatus = (...statuses) =>
         statusList.reduce((total, item) => {
@@ -115,33 +115,21 @@ export default function Dashboard({
             label: "Penawaran Aktif",
             value: Number(stats.penerbangan || 0) + Number(stats.hotel || 0),
             note: `${formatAngka(stats.penerbangan)} Penerbangan • ${formatAngka(stats.hotel)} Hotel`,
-            icon: Plane,
-            tone: "text-admin-primary",
-            iconBg: "bg-admin",
         },
         {
             label: "Dalam Penyusunan",
             value: stats.perencanaan,
             note: `${formatAngka(jumlahDraft)} Alternatif masih Draft`,
-            icon: Package,
-            tone: "text-admin-primary",
-            iconBg: "bg-admin",
         },
         {
             label: "Menunggu Owner",
             value: jumlahMenunggu,
             note: "Alternatif sedang dievaluasi",
-            icon: Hourglass,
-            tone: "text-warning",
-            iconBg: "bg-accent-container",
         },
         {
             label: "Tayang di Katalog",
             value: stats.disetujui,
             note: "Alternatif Disetujui",
-            icon: BookOpen,
-            tone: "text-success",
-            iconBg: "bg-primary-container",
         },
     ];
 
@@ -161,73 +149,34 @@ export default function Dashboard({
         <AdminLayout>
             <Head title={isOwner ? "Dashboard Owner" : "Dashboard Admin"} />
 
-            <div className="mx-auto max-w-7xl space-y-3 pb-8">
-                <header className="rounded-xl bg-[var(--banner,#10243A)] p-4 text-white shadow-sm">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/65">
-                                Dashboard
-                            </p>
-                            <h1 className="mt-1 text-lg font-bold sm:text-xl">
-                                Assalamu&apos;alaikum, {userName}
-                            </h1>
-                            <p className="mt-1 text-xs text-white/75 sm:text-sm">
-                                {isOwner
-                                    ? "Pantau pengajuan alternatif paket umrah yang menunggu persetujuan Anda."
-                                    : "Ringkasan perencanaan paket umrah, antrean evaluasi, dan pembaruan penawaran terbaru."}
-                            </p>
-                        </div>
-
-                        <div
-                            className="relative shrink-0 self-start sm:self-auto"
-                            onKeyDown={(event) => {
-                                if (event.key === "Escape") setActionsOpen(false);
-                            }}
-                        >
-                            <button
-                                type="button"
-                                aria-expanded={actionsOpen}
-                                aria-haspopup="menu"
-                                onClick={() => setActionsOpen((open) => !open)}
-                                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-admin-dark shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#D8AF32] hover:shadow-lg active:translate-y-0 active:scale-[0.98]"
-                            >
-                                <Zap size={16} fill="currentColor" />
-                                Aksi Cepat
-                                <ChevronDown
-                                    size={15}
-                                    className={`transition-transform ${actionsOpen ? "rotate-180" : ""}`}
-                                />
-                            </button>
-
-                            {actionsOpen && (
-                                <>
-                                    <button
-                                        type="button"
-                                        aria-label="Tutup menu aksi cepat"
-                                        onClick={() => setActionsOpen(false)}
-                                        className="fixed inset-0 z-30 cursor-default"
-                                    />
-                                    <div
-                                        role="menu"
-                                        className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-slate-800 shadow-xl"
-                                    >
-                                        {quickActions.map(({ label, href, icon: Icon }) => (
-                                            <Link
-                                                key={href}
-                                                href={href}
-                                                role="menuitem"
-                                                onClick={() => setActionsOpen(false)}
-                                                className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-slate-50"
-                                            >
-                                                <Icon size={16} className={linkColor.split(" ")[0]} />
-                                                {label}
-                                            </Link>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                        </div>
+            <div className="mx-auto max-w-7xl space-y-5 pb-8">
+                <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <h1 className="text-xl font-semibold text-slate-900">
+                            Dashboard
+                        </h1>
+                        <p className="mt-1 text-sm text-slate-500">
+                            {isOwner
+                                ? "Pengajuan alternatif paket yang menunggu keputusan."
+                                : "Penawaran, perencanaan paket, dan antrean evaluasi."}
+                        </p>
                     </div>
+
+                    <nav aria-label="Pintasan" className="flex flex-wrap gap-2">
+                        {quickActions.map(({ label, href, icon: Icon }, index) => (
+                            <Link
+                                key={href}
+                                href={href}
+                                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${index === 0
+                                    ? "bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]"
+                                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                                    }`}
+                            >
+                                <Icon size={14} />
+                                {label}
+                            </Link>
+                        ))}
+                    </nav>
                 </header>
 
                 {!isOwner && (
@@ -235,23 +184,16 @@ export default function Dashboard({
                         aria-label="Ringkasan operasional"
                         className="grid grid-cols-2 gap-3 sm:grid-cols-4"
                     >
-                        {adminMetrics.map(({ label, value, note, icon: Icon, tone, iconBg }) => (
+                        {adminMetrics.map(({ label, value, note }) => (
                             <article
                                 key={label}
-                                className="group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
+                                className="rounded-lg border border-slate-200 bg-white px-4 py-3"
                             >
-                                <div className="flex items-center justify-between gap-2">
-                                    <p className="text-[11px] font-medium text-slate-700 sm:text-xs">
-                                        {label}
-                                    </p>
-                                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
-                                        <Icon size={20} className={tone} />
-                                    </span>
-                                </div>
-                                <p className="mt-1 text-xl font-semibold leading-none text-slate-900 transition-transform group-hover:translate-x-0.5">
+                                <p className="text-xs text-slate-500">{label}</p>
+                                <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
                                     {formatAngka(value)}
                                 </p>
-                                <p className="mt-1.5 truncate text-[10px] text-slate-500 sm:text-[11px]">
+                                <p className="mt-1 truncate text-[11px] text-slate-500">
                                     {note}
                                 </p>
                             </article>
@@ -260,7 +202,7 @@ export default function Dashboard({
                 )}
 
                 <div className="grid gap-4 md:grid-cols-[0.85fr_1.35fr]">
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                         <div className="mb-4 flex items-center justify-between gap-3">
                             <h2 className="text-base font-semibold text-slate-900">
                                 Status Alternatif
@@ -276,7 +218,7 @@ export default function Dashboard({
                         </div>
                     </section>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <h2 className="text-base font-semibold text-slate-900">
@@ -426,7 +368,7 @@ export default function Dashboard({
                                     return (
                                         <article
                                             key={item.id}
-                                            className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${isOwner ? "hover:border-primary/30" : "hover:border-admin-primary/30"}`}
+                                            className={`rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-300`}
                                         >
                                             <div className="flex items-center justify-between gap-3">
                                                 <span className="rounded-full bg-primary-container px-2.5 py-1 text-[10px] font-semibold text-success">
@@ -454,7 +396,7 @@ export default function Dashboard({
                                                 </p>
                                             ))}
                                             {price > 0 && (
-                                                <p className="mt-3 text-sm font-semibold text-primary">
+                                                <p className="mt-3 text-sm font-semibold text-slate-900">
                                                     Mulai {formatRupiah(price)} / jamaah
                                                 </p>
                                             )}
@@ -469,7 +411,7 @@ export default function Dashboard({
                                 })}
                             </div>
                         ) : (
-                            <div className="rounded-xl border border-slate-200 bg-white px-4 py-8 text-center shadow-sm">
+                            <div className="rounded-lg border border-slate-200 bg-white px-4 py-8 text-center">
                                 <PackageCheck size={24} className="mx-auto text-slate-300" />
                                 <p className="mt-2 text-sm font-medium text-slate-600">
                                     Belum ada paket yang disetujui.
@@ -478,12 +420,12 @@ export default function Dashboard({
                         )}
                     </section>
 
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+                    <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                         <div className="mb-3 flex items-center gap-2">
                             <h2 className="text-base font-semibold text-slate-900">
                                 Aktivitas Terbaru
                             </h2>
-                            <Activity size={16} className={isOwner ? "text-accent" : "text-admin-primary"} />
+                            
                         </div>
 
                         {activities.length ? (
@@ -493,7 +435,7 @@ export default function Dashboard({
                                         key={`${item.id || index}-${item.tanggal || "aktivitas"}`}
                                         className="relative pl-5 py-2 first:pt-1 last:pb-1"
                                     >
-                                        <span className={`absolute left-0 top-3 h-2 w-2 rounded-full border border-white ${index === 0 ? "bg-accent" : "bg-outline"}`} />
+                                        <span className={`absolute left-0 top-3 h-2 w-2 rounded-full border border-white ${index === 0 ? "bg-[var(--brand)]" : "bg-slate-300"}`} />
                                         <p className="text-xs leading-5 text-slate-700">
                                             {item.pengguna ? `${item.pengguna} ` : ""}
                                             <span className="font-semibold">{item.judul || "Pembaruan data"}</span>

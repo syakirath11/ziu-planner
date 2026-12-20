@@ -124,7 +124,7 @@ export default function Create({
                 <header className="flex items-center gap-3">
                     <Link
                         href="/paket"
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50"
                     >
                         <ArrowLeft size={13} />
                         Kembali
@@ -147,15 +147,15 @@ export default function Create({
                         <div className="space-y-5 lg:col-span-2">
 
                             {/* IDENTITAS PAKET */}
-                            <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <section className="rounded-lg border border-slate-200 bg-white">
 
                                 <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#17365D]">
+                                    <div className="flex items-center justify-center text-[var(--brand)]">
                                         <FileText size={17} />
                                     </div>
 
                                     <div>
-                                        <h2 className="text-sm font-bold text-[#10243A]">
+                                        <h2 className="text-sm font-bold text-[var(--brand-dark)]">
                                             Informasi Dasar Paket
                                         </h2>
                                         <p className="text-xs text-slate-400">
@@ -176,7 +176,7 @@ export default function Create({
                                                 setData("nama_perencanaan", e.target.value)
                                             }
                                             placeholder="Contoh: Umroh Awal Tahun 2027"
-                                            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
+                                            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
                                         />
                                         <ErrorText>{errors.nama_perencanaan}</ErrorText>
                                     </div>
@@ -226,7 +226,7 @@ export default function Create({
                                                     ? `Maksimal ${selectedFlight.jumlah_seat} jamaah`
                                                     : "Pilih penerbangan terlebih dahulu"
                                             }
-                                            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10 disabled:bg-slate-100"
+                                            className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10 disabled:bg-slate-100"
                                         />
                                         <p className="mt-1 text-[10px] text-slate-400">
                                             Maksimal kapasitas: {selectedFlight?.jumlah_seat ?? 0} seat.
@@ -243,7 +243,7 @@ export default function Create({
                                             value={data.catatan}
                                             onChange={(e) => setData("catatan", e.target.value)}
                                             placeholder="Catatan tambahan untuk tim atau Owner..."
-                                            className="w-full resize-none rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
+                                            className="w-full resize-none rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
                                         />
                                         <ErrorText>{errors.catatan}</ErrorText>
                                     </div>
@@ -251,16 +251,16 @@ export default function Create({
                             </section>
 
                             {/* PILIH PENERBANGAN */}
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
 
                                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#17365D]">
+                                        <div className="flex items-center justify-center text-[var(--brand)]">
                                             <Plane size={18} />
                                         </div>
 
                                         <div>
-                                            <h2 className="text-sm font-bold text-[#10243A]">
+                                            <h2 className="text-sm font-bold text-[var(--brand-dark)]">
                                                 Pilih Penerbangan
                                             </h2>
                                             <p className="text-xs text-slate-400">
@@ -290,7 +290,7 @@ export default function Create({
                                                     }
                                                     className={`w-full rounded-lg border p-3.5 text-left transition ${
                                                         active
-                                                            ? "border-[#17365D] bg-[#F3F7FC] ring-1 ring-[#17365D]/20"
+                                                            ? "border-[var(--brand)] bg-[#F3F7FC] ring-1 ring-[var(--brand)]/20"
                                                             : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
                                                     }`}
                                                 >
@@ -299,7 +299,7 @@ export default function Create({
                                                             <div
                                                                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
                                                                     active
-                                                                        ? "bg-[#17365D] text-white"
+                                                                        ? "bg-[var(--brand)] text-white"
                                                                         : "bg-slate-100 text-slate-500"
                                                                 }`}
                                                             >
@@ -313,7 +313,7 @@ export default function Create({
                                                                     </h3>
 
                                                                     {active && (
-                                                                        <span className="flex items-center gap-1 rounded-full bg-[#17365D] px-2 py-0.5 text-[9px] font-bold text-white">
+                                                                        <span className="flex items-center gap-1 rounded-full bg-[var(--brand)] px-2 py-0.5 text-[9px] font-bold text-white">
                                                                             <CheckCircle2 size={11} />
                                                                             DIPILIH
                                                                         </span>
@@ -371,7 +371,7 @@ export default function Create({
                                                         <p className="text-[10px] text-slate-400">
                                                             Harga tiket
                                                         </p>
-                                                        <p className="mt-1 text-sm font-bold text-[#10243A]">
+                                                        <p className="mt-1 text-sm font-bold text-[var(--brand-dark)]">
                                                             {rupiah(item.harga_tiket)} / tiket
                                                         </p>
                                                     </div>
@@ -388,7 +388,7 @@ export default function Create({
 
                                             <Link
                                                 href="/penerbangan"
-                                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline"
+                                                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand)] hover:underline"
                                             >
                                                 Buka menu penerbangan
                                                 <ArrowRight size={13} />
@@ -403,15 +403,15 @@ export default function Create({
                             </section>
 
                             {/* PERIODE HARGA HOTEL */}
-                            <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
 
                                 <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF4FA] text-[#17365D]">
+                                    <div className="flex items-center justify-center text-[var(--brand)]">
                                         <Hotel size={18} />
                                     </div>
 
                                     <div>
-                                        <h2 className="text-sm font-bold text-[#10243A]">
+                                        <h2 className="text-sm font-bold text-[var(--brand-dark)]">
                                             Periode Harga Hotel Tersedia
                                         </h2>
                                         <p className="text-xs text-slate-400">
@@ -489,14 +489,14 @@ export default function Create({
 
                         {/* RINGKASAN */}
                         <aside className="self-start">
-                            <div className="sticky top-16 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                            <div className="sticky top-16 overflow-hidden rounded-lg border border-slate-200 bg-white">
                                 <div className="border-b border-slate-100 px-4 py-4">
                                     <div className="flex items-center justify-between">
                                         <p className="text-sm font-bold text-slate-800">
                                             Ringkasan Paket
                                         </p>
 
-                                        <FileText size={17} className="text-[#17365D]" />
+                                        <FileText size={17} className="text-[var(--brand)]" />
                                     </div>
 
                                     <h2 className="mt-2 break-words text-sm font-bold text-slate-800">
@@ -535,7 +535,7 @@ export default function Create({
                                             !data.nama_perencanaan.trim() ||
                                             !data.jumlah_jamaah
                                         }
-                                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B78] disabled:cursor-not-allowed disabled:opacity-50"
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--brand-600)] disabled:cursor-not-allowed disabled:opacity-50"
                                     >
                                         <Save size={14} />
                                         {processing ? "Menyimpan..." : "Buat Paket Umroh"}

@@ -83,7 +83,7 @@ export default function Index({ perencanaan = [] }) {
             <main className="mx-auto max-w-7xl space-y-4 pb-8">
                 <header className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF4FA] text-[#17365D]">
+                        <span className="flex items-center justify-center text-[var(--brand)]">
                             <ClipboardList size={20} />
                         </span>
                         <div>
@@ -102,21 +102,21 @@ export default function Index({ perencanaan = [] }) {
                         >
                             Riwayat Simulasi
                         </Link>
-                        <span className="hidden rounded-full bg-[#EEF4FA] px-2.5 py-1 text-[10px] font-semibold text-[#17365D] sm:inline-flex">
+                        <span className="hidden rounded-full bg-[var(--brand-50)] px-2.5 py-1 text-[10px] font-semibold text-[var(--brand)] sm:inline-flex">
                             {auth?.user?.name || "Admin"}
                         </span>
                     </div>
                 </header>
 
-                <section className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3.5">
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sky-700">
+                <section className="flex items-start gap-3 rounded-lg border border-[var(--brand-200)] bg-[var(--brand-50)] px-4 py-3.5">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[var(--brand)]">
                         <Info size={15} />
                     </span>
                     <div>
-                        <h2 className="text-xs font-bold text-sky-900">
+                        <h2 className="text-xs font-bold text-[var(--brand-dark)]">
                             Tentang What-If Analysis
                         </h2>
-                        <p className="mt-1 text-[11px] leading-relaxed text-sky-800">
+                        <p className="mt-1 text-[11px] leading-relaxed text-[var(--brand)]">
                             Uji perubahan kurs SAR, harga tiket, hotel, atau
                             komponen biaya pada alternatif yang sudah disetujui
                             Owner. Simulasi hanya membuat skenario dan tidak
@@ -125,7 +125,7 @@ export default function Index({ perencanaan = [] }) {
                     </div>
                 </section>
 
-                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                     <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="text-sm font-bold text-slate-900">
@@ -146,7 +146,7 @@ export default function Index({ perencanaan = [] }) {
                                 onChange={(event) => setSearch(event.target.value)}
                                 placeholder="Cari paket, alternatif, maskapai..."
                                 aria-label="Cari alternatif paket"
-                                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[#17365D] focus:bg-white focus:ring-2 focus:ring-[#17365D]/10"
+                                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-700 outline-none transition focus:border-[var(--brand)] focus:bg-white focus:ring-2 focus:ring-[var(--brand)]/10"
                             />
                         </div>
                     </div>
@@ -156,7 +156,7 @@ export default function Index({ perencanaan = [] }) {
                             {daftarTampil.map((alternatif) => (
                                 <article
                                     key={`${alternatif.id_perencanaan}-${alternatif.id}`}
-                                    className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-[#17365D]/30 hover:shadow-sm"
+                                    className="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-white p-3.5 transition hover:border-[var(--brand)]/30"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600">
@@ -197,12 +197,12 @@ export default function Index({ perencanaan = [] }) {
                                         {tipeHarga.map(({ key, label }) => (
                                             <div
                                                 key={key}
-                                                className="min-w-0 rounded-md bg-[#EEF4FA] px-2 py-1.5"
+                                                className="min-w-0 rounded-md bg-[var(--brand-50)] px-2 py-1.5"
                                             >
                                                 <p className="text-[9px] text-slate-500">
                                                     {label}
                                                 </p>
-                                                <p className="mt-0.5 truncate text-[10px] font-bold text-[#17365D]">
+                                                <p className="mt-0.5 truncate text-[10px] font-bold text-[var(--brand)]">
                                                     {alternatif.harga_jual?.[key] != null
                                                         ? formatRupiah(
                                                               alternatif.harga_jual[key]
@@ -215,7 +215,7 @@ export default function Index({ perencanaan = [] }) {
 
                                     <Link
                                         href={`/paket/${alternatif.id_perencanaan}/alternatif/${alternatif.id}/simulasi`}
-                                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
+                                        className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--brand)] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
                                     >
                                         Mulai Simulasi
                                         <ArrowRight size={13} />
@@ -225,7 +225,7 @@ export default function Index({ perencanaan = [] }) {
                         </div>
                     ) : (
                         <div className="px-4 py-12 text-center">
-                            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
                                 {search ? <Search size={19} /> : <ClipboardList size={19} />}
                             </span>
                             <h3 className="mt-3 text-sm font-bold text-slate-800">

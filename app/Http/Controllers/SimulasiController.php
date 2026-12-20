@@ -92,7 +92,7 @@ class SimulasiController extends Controller
         return ['biaya' => $biaya, 'jual' => $jual];
     }
 
-    private function hitungAwal(AlternatifPaket $alt, PerencanaanPaket $p): array
+    public function hitungAwal(AlternatifPaket $alt, PerencanaanPaket $p): array
     {
         return $this->hitungBiaya(
             $alt->detailHotel->toArray(),
@@ -934,6 +934,8 @@ class SimulasiController extends Controller
             'malamMakkah' => $malam->get('Makkah', 0),
             'malamMadinah' => $malam->get('Madinah', 0),
             'tanggalCetak' => now(),
+            'fotoUtama' => null,
+            'fokusFoto' => null,
         ]);
     }
 
@@ -994,7 +996,43 @@ class SimulasiController extends Controller
             'jumlahHari' => $this->hitungDurasiBrosur($perencanaan, $pb, $berangkat, $pulang),
             'hotelBrosur' => $hotelBrosur,
             'hargaJual' => $hargaJual,
+            'fotoUtama' => $extra['foto_utama'] ?? null,
+            'fokusFoto' => $extra['fokus_foto'] ?? null,
         ]);
+    }
+
+    /**
+     * Titik fokus (persen) dan zoom foto utama yang diatur admin di studio.
+     * null berarti memakai posisi bawaan desain.
+     */
+    private function fokusFotoAman(array $v): ?array
+    {
+        if (!isset($v['fokus_x'], $v['fokus_y']) || $v['fokus_x'] === '' || $v['fokus_y'] === '') {
+            return null;
+        }
+
+        return [
+            'x' => round(max(0, min(100, (float) $v['fokus_x'])), 1),
+            'y' => round(max(0, min(100, (float) $v['fokus_y'])), 1),
+            'zoom' => round(max(1, min(3, (float) ($v['zoom'] ?? 1))), 2),
+        ];
+    }
+
+    /** Foto pilihan dari bank foto; hanya file di folder gambar yang diizinkan. */
+    private function fotoBrosurAman(?string $path): ?string
+    {
+        $path = ltrim(trim((string) $path), '/');
+
+        if (
+            $path === ''
+            || Str::contains($path, '..')
+            || !preg_match('#^images/[A-Za-z0-9 _./-]+\.(jpe?g|png|webp)$#i', $path)
+            || !is_file(public_path($path))
+        ) {
+            return null;
+        }
+
+        return asset($path);
     }
 
     /** Ubah JSON promosi dari katalog ("Tagline", "Informasi Khusus", dst.) ke format baku blade. */
@@ -1030,6 +1068,10 @@ class SimulasiController extends Controller
             'tema_brosur' => 'nullable|in:' . implode(',', self::TEMA),
             'warna_brosur' => 'nullable|in:navy,zamzam,emas,teal,mono',
             'elemen_promosi' => 'nullable|string|max:8000',
+            'foto' => 'nullable|string|max:255',
+            'fokus_x' => 'nullable|numeric|between:0,100',
+            'fokus_y' => 'nullable|numeric|between:0,100',
+            'zoom' => 'nullable|numeric|between:1,3',
         ]);
 
         $paletWarna = [
@@ -1039,10 +1081,32 @@ class SimulasiController extends Controller
             'teal' => ['utama' => '#087E8B', 'aksen' => '#63D2D1'],
             'mono' => ['utama' => '#292D32', 'aksen' => '#8B9299'],
         ];
-        $warna = $paletWarna[$validated['warna_brosur'] ?? 'navy'];
-
         $perencanaan = PerencanaanPaket::with('penerbangan')->findOrFail($id);
         $data = $this->cariAlternatif($id, $alternatif);
+
+        // Pengunjung (belum login) hanya boleh melihat brosur paket yang
+        // sudah disetujui Owner.
+        if (!Auth::check() && $data->status_persetujuan !== 'disetujui') {
+            abort(404);
+        }
+
+        // Tanpa parameter (mis. dari website publik) brosur memakai pengaturan
+        // yang diterbitkan admin dari studio brosur. Studio selalu mengirim
+        // parameter sendiri supaya pratinjau mengikuti pilihan terbaru.
+        if (!$request->has('tema_brosur') && is_array($data->pengaturan_brosur)) {
+            $tersimpan = $data->pengaturan_brosur;
+            $validated = [
+                'tema_brosur' => in_array($tersimpan['tema_brosur'] ?? null, self::TEMA, true) ? $tersimpan['tema_brosur'] : null,
+                'warna_brosur' => array_key_exists($tersimpan['warna_brosur'] ?? '', $paletWarna) ? $tersimpan['warna_brosur'] : null,
+                'foto' => $tersimpan['foto'] ?? null,
+                'elemen_promosi' => json_encode($tersimpan['elemen_promosi'] ?? []),
+                'fokus_x' => $tersimpan['fokus_x'] ?? null,
+                'fokus_y' => $tersimpan['fokus_y'] ?? null,
+                'zoom' => $tersimpan['zoom'] ?? null,
+            ];
+        }
+
+        $warna = $paletWarna[$validated['warna_brosur'] ?? 'navy'];
         $format = $this->formatAlternatif($data, $perencanaan);
 
         $hotelBrosur = collect($format['hotel'])->map(fn ($h) => [
@@ -1063,6 +1127,8 @@ class SimulasiController extends Controller
                 'warna_utama' => $warna['utama'],
                 'warna_aksen' => $warna['aksen'],
                 'elemen_promosi' => $this->bacaPromosiKatalog($validated['elemen_promosi'] ?? null),
+                'foto_utama' => $this->fotoBrosurAman($validated['foto'] ?? null),
+                'fokus_foto' => $this->fokusFotoAman($validated),
             ]
         );
     }

@@ -11,7 +11,7 @@ const FILTER = [
 ];
 
 const BADGE = {
-    disetujui: ["Disetujui", "bg-emerald-100 text-emerald-800"],
+    disetujui: ["Disetujui", "bg-emerald-100 text-[var(--brand)]"],
     perlu_revisi: ["Perlu Revisi", "bg-amber-100 text-amber-800"],
     ditolak: ["Ditolak", "bg-rose-100 text-rose-800"],
 };
@@ -37,7 +37,7 @@ export default function Riwayat({ riwayat = {}, filter = {} }) {
             <Head title="Riwayat Keputusan" />
 
             <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
                     <div className="flex flex-wrap gap-2">
                         {FILTER.map(([nilai, label]) => (
                             <button
@@ -71,9 +71,9 @@ export default function Riwayat({ riwayat = {}, filter = {} }) {
                     </form>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                     <table className="w-full text-xs">
-                        <thead className="bg-[#F1F5F3] text-slate-600">
+                        <thead className="bg-[var(--brand-50)] text-slate-600">
                             <tr>
                                 {["Perencanaan & Alternatif", "Keputusan", "Catatan Owner", "Diputuskan Oleh", "Tanggal", "Detail"].map(
                                     (judul) => (

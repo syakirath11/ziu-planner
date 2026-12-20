@@ -166,33 +166,26 @@ export default function Index({ penawaranHotel }) {
             <Head title="Penawaran Hotel" />
             <AdminLayout title="Penawaran Hotel">
                 <div className="space-y-4 pb-8">
-                        <header className="relative overflow-hidden rounded-2xl bg-[var(--banner,#10243A)] p-5 text-white shadow-md sm:px-6">
-                            <span className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full border-[20px] border-white/[0.04]" />
-                            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <header className="border-b border-slate-200 pb-4 text-slate-900">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="flex items-center gap-3">
-                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 text-accent shadow-inner">
-                                        <Hotel size={24} />
-                                    </span>
                                     <div>
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                                            Data Akomodasi
-                                        </p>
-                                        <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">
+                                        <h1 className="text-xl font-semibold sm:text-2xl">
                                             Penawaran Hotel
                                         </h1>
-                                        <p className="mt-1 text-xs text-white/70">
+                                        <p className="mt-1 text-xs text-slate-500">
                                             Kelola hotel, vendor, dan perbandingan harga kamar.
                                         </p>
                                     </div>
                                 </div>
                                 <div className="flex items-center justify-between gap-3 sm:justify-end">
-                                    <span className="rounded-lg border border-white/15 bg-white/[0.08] px-3 py-2 text-xs font-medium text-white/85">
+                                    <span className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500">
                                         {filteredHotels.length} hotel
                                     </span>
                                     {isAdmin && (
                                         <Link
                                             href="/penawaran-hotel/tambah"
-                                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-admin-dark shadow-sm transition hover:-translate-y-0.5 hover:brightness-105 hover:shadow-md"
+                                            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--brand)] px-4 text-sm font-semibold text-white transition "
                                         >
                                             <Plus size={16} />
                                             Tambah Penawaran
@@ -202,9 +195,9 @@ export default function Index({ penawaranHotel }) {
                             </div>
                         </header>
 
-                        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                        <section className="rounded-lg border border-slate-200 bg-white p-3">
                             <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-600">
-                                <Star size={14} className="text-[var(--banner,#10243A)]" />
+                                <Star size={14} className="text-[var(--banner,#17365D)]" />
                                 Cari dan filter penawaran hotel
                             </div>
                             <div className="grid gap-2 sm:grid-cols-3">
@@ -219,14 +212,14 @@ export default function Index({ penawaranHotel }) {
                                         onChange={(event) => setSearch(event.target.value)}
                                         aria-label="Cari hotel atau vendor"
                                         placeholder="Cari hotel atau vendor..."
-                                        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#10243A)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#10243A)]/10"
+                                        className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--banner,#17365D)] focus:bg-white focus:ring-2 focus:ring-[var(--banner,#17365D)]/10"
                                     />
                                 </div>
                                 <select
                                     value={filterBintang}
                                     onChange={(event) => setFilterBintang(event.target.value)}
                                     aria-label="Filter bintang"
-                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#17365D)] focus:bg-white"
                                 >
                                     <option value="">Semua Bintang</option>
                                     {[5, 4, 3, 2, 1].map((stars) => (
@@ -240,7 +233,7 @@ export default function Index({ penawaranHotel }) {
                                     value={filterLokasi}
                                     onChange={(event) => setFilterLokasi(event.target.value)}
                                     aria-label="Filter lokasi"
-                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#10243A)] focus:bg-white"
+                                    className="h-10 rounded-lg border border-slate-200 bg-slate-50/60 px-3 text-sm text-slate-600 outline-none transition focus:border-[var(--banner,#17365D)] focus:bg-white"
                                 >
                                     {LOKASI.map((location) => (
                                         <option key={location} value={location}>
@@ -251,7 +244,7 @@ export default function Index({ penawaranHotel }) {
                             </div>
                         </section>
 
-                        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-3.5">
                                 <h2 className="text-sm font-semibold text-slate-800">
                                     Daftar Penawaran
@@ -334,7 +327,7 @@ export default function Index({ penawaranHotel }) {
                                             }
                                             className={`min-w-8 rounded-md px-3 py-2 text-xs ${
                                                 link.active
-                                                    ? 'bg-[#17365D] text-white'
+                                                    ? 'bg-[var(--brand)] text-white'
                                                     : link.url
                                                         ? 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                                                         : 'cursor-not-allowed text-slate-300'
@@ -387,7 +380,7 @@ function FragmentRow({
                     </span>
                 </td>
                 <td className="px-3 py-3 align-middle">
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800">
+                    <span className="rounded-full bg-[var(--brand-50)] px-2.5 py-1 text-[10px] font-semibold text-[var(--brand)]">
                         {offers.length} Vendor
                     </span>
                 </td>
@@ -404,7 +397,7 @@ function FragmentRow({
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={onToggle}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-[10px] font-medium text-slate-600 transition hover:border-[var(--brand-300)] hover:bg-[var(--brand-50)]"
                     >
                         {isExpanded ? 'Tutup Vendor' : 'Lihat Vendor'}
                         <ChevronDown
@@ -465,7 +458,7 @@ function FragmentRow({
                                                             <Link
                                                                 href={`/penawaran-hotel/${offer.id}`}
                                                                 title="Lihat detail"
-                                                                className="rounded p-1 text-slate-500 hover:bg-blue-50 hover:text-blue-700"
+                                                                className="rounded p-1 text-slate-500 hover:bg-[var(--brand-50)] hover:text-[var(--brand)]"
                                                             >
                                                                 <Eye size={14} />
                                                             </Link>

@@ -1,7 +1,8 @@
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import React, { useMemo, useState } from "react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import AdminLayout from "@/Layouts/AdminLayout";
+import BrosurStudio from "@/Components/BrosurStudio";
 import {
     PackageCheck,
     Search,
@@ -11,12 +12,10 @@ import {
     Hotel,
     FileDown,
     CheckCircle2,
-    X,
     Palette,
-    Plus,
-    Trash2,
     Clock,
     Tag,
+    AlertTriangle,
 } from "lucide-react";
 
 // ==========================================
@@ -111,68 +110,18 @@ const hargaTermurah = (item) => {
     return harga.length ? Math.min(...harga) : 0;
 };
 
+// true kalau harga hasil hitung ulang (yang tercetak di brosur) tidak sama
+// dengan harga jual yang disetujui owner.
+const hargaPerluDicek = (item) =>
+    ["quad", "triple", "double"].some((tipe) => {
+        const disetujui = Number(item[`harga_jual_${tipe}`]) || 0;
+        const brosur = Number(item.harga_brosur?.[tipe]) || 0;
+        return disetujui > 0 && brosur !== disetujui;
+    });
+
 const tanggalBerangkat = (item) =>
     item.perencanaan?.tanggal_keberangkatan ||
     item.perencanaan?.penerbangan?.tanggal_keberangkatan;
-
-// ==========================================
-// PILIHAN DESAIN BROSUR
-// ==========================================
-
-const pilihanDesain = [
-    {
-        value: "minimalis",
-        nama: "Minimalis",
-        deskripsi: "Sederhana, bersih, dan elegan.",
-        preview: "bg-white",
-        previewAccent: "bg-slate-800",
-    },
-    {
-        value: "editorial",
-        nama: "Editorial",
-        deskripsi: "Tampilan seperti majalah perjalanan.",
-        preview: "bg-[#F7F1E7]",
-        previewAccent: "bg-[#17365D]",
-    },
-    {
-        value: "luxury",
-        nama: "Luxury",
-        deskripsi: "Kesan eksklusif dengan nuansa premium.",
-        preview: "bg-[#151715]",
-        previewAccent: "bg-[#D5A447]",
-    },
-    {
-        value: "modern",
-        nama: "Modern",
-        deskripsi: "Kontemporer, dinamis, dan profesional.",
-        preview: "bg-slate-100",
-        previewAccent: "bg-sky-700",
-    },
-    {
-        value: "islamic",
-        nama: "Islami",
-        deskripsi: "Nuansa Islami yang hangat dan elegan.",
-        preview: "bg-[#F7F2E6]",
-        previewAccent: "bg-emerald-800",
-    },
-];
-
-const PILIHAN_WARNA = [
-    { value: "navy", nama: "Navy Elegance", swatch: "#17365D" },
-    { value: "zamzam", nama: "Zamzam", swatch: "#0F684F" },
-    { value: "emas", nama: "Emas", swatch: "#8A6335" },
-    { value: "teal", nama: "Teal", swatch: "#087E8B" },
-    { value: "mono", nama: "Mono", swatch: "#292D32" },
-];
-
-const JENIS_PROMO = [
-    "Tagline",
-    "Diskon",
-    "Gratis",
-    "Bonus",
-    "Promo",
-    "Informasi Khusus",
-];
 
 const PILIHAN_URUTAN = [
     { value: "terdekat", label: "Keberangkatan terdekat" },
@@ -181,26 +130,17 @@ const PILIHAN_URUTAN = [
     { value: "nama", label: "Nama paket (A-Z)" },
 ];
 
-const PROMO_KOSONG = {
-    jenis: "Tagline",
-    teks: "",
-};
-
 // ==========================================
 // HALAMAN KATALOG OWNER
 // ==========================================
 
-export default function Index({ alternatifList = [], fotoKatalog = [] }) {
+export default function Index({ alternatifList = [], fotoKatalog = [], bankFoto = [] }) {
     const [search, setSearch] = useState("");
     const [urutan, setUrutan] = useState("terdekat");
 
     const [paketTerpilih, setPaketTerpilih] = useState(null);
-    const [elemenPromosi, setElemenPromosi] = useState([]);
-    const [promosiBaru, setPromosiBaru] = useState(PROMO_KOSONG);
-    const [errorPromosi, setErrorPromosi] = useState("");
-    const [desainTerpilih, setDesainTerpilih] = useState("editorial");
-    const [warnaTerpilih, setWarnaTerpilih] = useState("navy");
-
+    const { auth } = usePage().props;
+    const isAdmin = String(auth?.user?.role || "").toLowerCase() === "admin";
     // ==========================================
     // PENCARIAN DAN PENGURUTAN
     // ==========================================
@@ -258,115 +198,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
     // MODAL
     // ==========================================
 
-    const bukaModal = (item) => {
-        setPaketTerpilih(item);
-        setElemenPromosi([]);
-        setPromosiBaru(PROMO_KOSONG);
-        setErrorPromosi("");
-        setDesainTerpilih("editorial");
-        setWarnaTerpilih("navy");
-    };
-
-    const tutupModal = () => {
-        setPaketTerpilih(null);
-        setElemenPromosi([]);
-        setPromosiBaru(PROMO_KOSONG);
-        setErrorPromosi("");
-    };
-
-    useEffect(() => {
-        if (!paketTerpilih) return;
-
-        const onKey = (e) => {
-            if (e.key === "Escape") {
-                tutupModal();
-            }
-        };
-
-        window.addEventListener("keydown", onKey);
-
-        return () => {
-            window.removeEventListener("keydown", onKey);
-        };
-    }, [paketTerpilih]);
-
-    // ==========================================
-    // ELEMEN PROMOSI
-    // ==========================================
-
-    const tambahPromosi = () => {
-        const teks = promosiBaru.teks.trim();
-
-        if (!teks) {
-            setErrorPromosi(
-                "Isi teks promosi terlebih dahulu."
-            );
-            return;
-        }
-
-        setElemenPromosi((prev) => [
-            ...prev,
-            {
-                id: Date.now(),
-                jenis: promosiBaru.jenis,
-                teks,
-            },
-        ]);
-
-        setPromosiBaru(PROMO_KOSONG);
-        setErrorPromosi("");
-    };
-
-    const ubahPromosi = (id, perubahan) =>
-        setElemenPromosi((prev) =>
-            prev.map((item) =>
-                item.id === id
-                    ? { ...item, ...perubahan }
-                    : item
-            )
-        );
-
-    const hapusPromosi = (id) =>
-        setElemenPromosi((prev) =>
-            prev.filter((item) => item.id !== id)
-        );
-
-    // ==========================================
-    // BUKA BROSUR
-    // ==========================================
-
-    const bukaBrosur = () => {
-        if (!paketTerpilih) return;
-
-        const params = new URLSearchParams({
-            tema_brosur: desainTerpilih,
-            warna_brosur: warnaTerpilih,
-        });
-
-        if (elemenPromosi.length > 0) {
-            params.set(
-                "elemen_promosi",
-                JSON.stringify(
-                    elemenPromosi.map(({ jenis, teks }) => ({
-                        jenis,
-                        teks,
-                    }))
-                )
-            );
-        }
-
-        const url =
-            `/paket/${paketTerpilih.perencanaan.id}` +
-            `/alternatif/${paketTerpilih.id}/brosur?${params.toString()}`;
-
-        window.open(
-            url,
-            "_blank",
-            "noopener,noreferrer"
-        );
-
-        tutupModal();
-    };
+    const bukaModal = (item) => setPaketTerpilih(item);
 
     // ==========================================
     // TAMPILAN
@@ -394,7 +226,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                         type="button"
                         onClick={() => bukaModal(daftar[0] || alternatifList[0])}
                         disabled={alternatifList.length === 0}
-                        className="inline-flex items-center gap-2 rounded-lg border border-[#17365D]/20 bg-white px-3 py-2 text-xs font-semibold text-[#17365D] shadow-sm transition hover:bg-[#EEF4FA] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-lg border border-[var(--brand)]/20 bg-white px-3 py-2 text-xs font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-50)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <Palette size={14} />
                         Atur Desain Brosur
@@ -402,7 +234,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                 </header>
 
                 {/* TOOLBAR */}
-                <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center">
 
                     <div className="relative flex-1">
                         <Search
@@ -415,7 +247,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama paket, kode, atau alternatif..."
-                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
+                            className="w-full rounded-lg border border-slate-200 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
                         />
                     </div>
 
@@ -423,7 +255,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                         value={urutan}
                         onChange={(e) => setUrutan(e.target.value)}
                         aria-label="Urutkan paket"
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-600 outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
                     >
                         {PILIHAN_URUTAN.map((p) => (
                             <option key={p.value} value={p.value}>
@@ -447,12 +279,6 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                 perencanaan.penerbangan || {};
 
                             const hotel = item.detail_hotel || [];
-                            const foto = fotoKatalog.length
-                                ? fotoKatalog[
-                                      Number(item.id || 0) % fotoKatalog.length
-                                  ]
-                                : null;
-
                             const mundur = hitungMundur(
                                 tanggalBerangkat(item)
                             );
@@ -468,16 +294,18 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                             return (
                                 <article
                                     key={item.id}
-                                    className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-[#17365D]/30 hover:shadow-md"
+                                    className="group flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition hover:border-[var(--brand)]/30"
                                 >
                                     <div className="relative h-36 overflow-hidden bg-slate-100">
-                                        {foto && (
-                                            <img
-                                                src={foto}
-                                                alt={`Foto perjalanan umroh untuk ${perencanaan.nama_perencanaan || "paket"}`}
-                                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                                            />
-                                        )}
+                                        {/* Foto utama brosur, sama persis dengan kartu di website
+                                            (foto, posisi, dan desain yang disimpan dari studio). */}
+                                        <iframe
+                                            src={`/paket/${perencanaan.id}/alternatif/${item.id}/brosur?preview=1&thumbnail=1&v=${encodeURIComponent(item.pengaturan_brosur?.diterbitkan_at || "")}`}
+                                            title={`Foto brosur ${perencanaan.nama_perencanaan || "paket"}`}
+                                            loading="lazy"
+                                            tabIndex={-1}
+                                            className="pointer-events-none absolute inset-0 h-full w-full border-0"
+                                        />
                                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/15" />
                                         <span className="absolute left-3 top-3 rounded bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-700">
                                             {perencanaan.kode_perencanaan ||
@@ -584,7 +412,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                         </div>
 
                                         {/* HARGA */}
-                                        <div className="mt-2.5 rounded-lg border border-[#17365D]/10 bg-[#EEF4FA] p-2.5">
+                                        <div className="mt-2.5 rounded-lg border border-[var(--brand)]/10 bg-[var(--brand-50)] p-2.5">
 
                                             <div className="flex items-end justify-between gap-3">
                                                 <div>
@@ -593,7 +421,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                                         Mulai dari
                                                     </p>
 
-                                                    <p className="mt-0.5 text-base font-bold text-[#17365D]">
+                                                    <p className="mt-0.5 text-base font-bold text-[var(--brand)]">
                                                         {termurah
                                                             ? formatRupiah(termurah)
                                                             : "-"}
@@ -605,7 +433,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                                 </p>
                                             </div>
 
-                                            <div className="mt-2 grid grid-cols-3 divide-x divide-[#17365D]/10 border-t border-[#17365D]/10 pt-2">
+                                            <div className="mt-2 grid grid-cols-3 divide-x divide-[var(--brand)]/10 border-t border-[var(--brand)]/10 pt-2">
                                                 {hargaKamar.map(([label, harga]) => {
                                                     const termurahIni =
                                                         Number(harga) > 0 &&
@@ -623,7 +451,7 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                                             <p
                                                                 className={`mt-0.5 truncate text-[10px] font-bold tabular-nums ${
                                                                     termurahIni
-                                                                        ? "text-[#17365D]"
+                                                                        ? "text-[var(--brand)]"
                                                                         : "text-slate-700"
                                                                 }`}
                                                             >
@@ -636,6 +464,20 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                         </div>
                                     </div>
 
+                                    {item.pengaturan_brosur?.diterbitkan_at && (
+                                        <p className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-emerald-700">
+                                            Desain brosur website diperbarui{" "}
+                                            {new Date(item.pengaturan_brosur.diterbitkan_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                                        </p>
+                                    )}
+
+                                    {hargaPerluDicek(item) && (
+                                        <p className="flex items-center gap-1.5 border-t border-amber-100 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800">
+                                            <AlertTriangle size={12} />
+                                            Harga di brosur berbeda dari harga disetujui
+                                        </p>
+                                    )}
+
                                     {/* AKSI BROSUR */}
                                     <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-slate-50/70 px-3 py-2.5">
                                         <Link
@@ -644,23 +486,36 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                                         >
                                             Lihat Detail
                                         </Link>
-                                        <button
-                                            type="button"
-                                            onClick={() => bukaModal(item)}
-                                            className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#17365D] px-2 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
-                                        >
-                                            <FileDown size={13} />
-                                            Unduh Brosur
-                                        </button>
+                                        {isAdmin ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => bukaModal(item)}
+                                                className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--brand)] px-2 py-2 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
+                                            >
+                                                <FileDown size={13} />
+                                                Buat Brosur
+                                            </button>
+                                        ) : (
+                                            // Owner hanya mengunduh brosur yang sudah disiapkan Admin.
+                                            <a
+                                                href={`/paket/${perencanaan.id}/alternatif/${item.id}/brosur`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center justify-center gap-1 rounded-lg bg-[var(--brand)] px-2 py-2 text-[10px] font-semibold text-white transition hover:bg-[var(--brand-600)]"
+                                            >
+                                                <FileDown size={13} />
+                                                Unduh Brosur
+                                            </a>
+                                        )}
                                     </div>
                                 </article>
                             );
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
+                    <div className="rounded-lg border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
 
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                        <div className="mx-auto flex items-center justify-center text-slate-300">
                             <PackageCheck size={27} />
                         </div>
 
@@ -689,321 +544,13 @@ export default function Index({ alternatifList = [], fotoKatalog = [] }) {
                 )}
             </div>
 
-            {/* ======================================
-                MODAL PROMOSI DAN DESAIN BROSUR
-            ====================================== */}
-
-            {paketTerpilih && (
-                <div
-                    className="fixed inset-0 z-[100] flex justify-end bg-slate-950/40 backdrop-blur-sm"
-                    onClick={tutupModal}
-                >
-                    <div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Pilih desain brosur"
-                        className="flex h-full max-h-[100dvh] w-full max-w-[420px] flex-col overflow-hidden bg-white shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-
-                        {/* HEADER MODAL */}
-                        <div className="flex shrink-0 items-start justify-between border-b border-slate-100 px-5 py-4">
-
-                            <div className="min-w-0">
-                                <h2 className="text-sm font-bold text-slate-900">
-                                    Atur dan Pilih Desain Brosur
-                                </h2>
-                                <p className="mt-1 truncate text-[10px] text-slate-500">
-                                    {paketTerpilih.perencanaan?.nama_perencanaan ||
-                                        "Paket Umroh"}
-                                    {" · "}
-                                    {paketTerpilih.nama_alternatif}
-                                </p>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={tutupModal}
-                                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                aria-label="Tutup"
-                            >
-                                <X size={17} />
-                            </button>
-                        </div>
-
-                        {/* ISI MODAL */}
-                        <div className="flex-1 overflow-y-auto">
-
-                            {/* LANGKAH 1: PROMOSI */}
-                            <div className="border-b border-slate-100 p-4">
-
-                                <div className="flex items-center gap-2">
-                                    <h3 className="text-xs font-bold text-slate-900">
-                                        Elemen Promosi
-                                    </h3>
-
-                                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] text-slate-500">
-                                        Opsional
-                                    </span>
-                                </div>
-
-                                <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
-                                    Tambahkan promo yang akan ditampilkan pada brosur.
-                                </p>
-
-                                <div className="mt-2.5 flex flex-wrap gap-1">
-                                    {JENIS_PROMO.map((jenis) => (
-                                        <button
-                                            key={jenis}
-                                            type="button"
-                                            onClick={() =>
-                                                setPromosiBaru((p) => ({
-                                                    ...p,
-                                                    jenis,
-                                                }))
-                                            }
-                                            className={`rounded-full px-2.5 py-1 text-[9px] font-semibold transition ${
-                                                promosiBaru.jenis === jenis
-                                                    ? "bg-[#17365D] text-white"
-                                                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
-                                            }`}
-                                        >
-                                            {jenis}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div className="mt-2.5 flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={promosiBaru.teks}
-                                        onChange={(e) => {
-                                            setPromosiBaru((p) => ({
-                                                ...p,
-                                                teks: e.target.value,
-                                            }));
-
-                                            setErrorPromosi("");
-                                        }}
-                                        onKeyDown={(e) => {
-                                            if (e.key === "Enter") {
-                                                e.preventDefault();
-                                                tambahPromosi();
-                                            }
-                                        }}
-                                        maxLength={150}
-                                        placeholder="Contoh: Gratis Perlengkapan Umroh"
-                                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] outline-none transition focus:border-[#17365D] focus:ring-2 focus:ring-[#17365D]/10"
-                                    />
-
-                                    <button
-                                        type="button"
-                                        onClick={tambahPromosi}
-                                        className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-[#17365D] px-3 py-2 text-[10px] font-semibold text-white transition hover:bg-[#244B78]"
-                                    >
-                                        <Plus size={13} />
-                                        Tambah
-                                    </button>
-                                </div>
-
-                                {errorPromosi && (
-                                    <p className="mt-2 text-[10px] font-medium text-rose-600">
-                                        {errorPromosi}
-                                    </p>
-                                )}
-
-                                {/* DAFTAR PROMOSI */}
-                                {elemenPromosi.length > 0 && (
-                                    <ul className="mt-3 space-y-1.5">
-                                        {elemenPromosi.map((item) => (
-                                            <li
-                                                key={item.id}
-                                                className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white p-2 sm:flex-row sm:items-center"
-                                            >
-                                                <select
-                                                    value={item.jenis}
-                                                    onChange={(e) =>
-                                                        ubahPromosi(item.id, {
-                                                            jenis: e.target.value,
-                                                        })
-                                                    }
-                                                    aria-label="Jenis promosi"
-                                                    className="w-fit shrink-0 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-[9px] font-bold text-slate-700 outline-none focus:border-[#17365D]"
-                                                >
-                                                    {JENIS_PROMO.map((j) => (
-                                                        <option key={j} value={j}>
-                                                            {j}
-                                                        </option>
-                                                    ))}
-                                                </select>
-
-                                                <input
-                                                    type="text"
-                                                    value={item.teks}
-                                                    maxLength={150}
-                                                    onChange={(e) =>
-                                                        ubahPromosi(item.id, {
-                                                            teks: e.target.value,
-                                                        })
-                                                    }
-                                                    className="min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] text-slate-700 outline-none focus:border-[#17365D]"
-                                                />
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        hapusPromosi(item.id)
-                                                    }
-                                                    className="flex h-8 w-8 shrink-0 items-center justify-center self-end rounded-lg text-rose-500 transition hover:bg-rose-100 sm:self-auto"
-                                                    title="Hapus promosi"
-                                                    aria-label="Hapus promosi"
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </div>
-
-                            {/* LANGKAH 2: PILIH DESAIN */}
-                            <div className="border-b border-slate-100 p-4">
-                                <div className="mb-3">
-                                    <h3 className="text-xs font-bold text-slate-900">
-                                        Pilih Desain Brosur
-                                    </h3>
-                                    <p className="mt-0.5 text-[10px] text-slate-500">
-                                        Pilih layout untuk pratinjau unduhan gambar 3:4.
-                                    </p>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-2">
-                                    {pilihanDesain.map((desain) => (
-                                        <button
-                                            key={desain.value}
-                                            type="button"
-                                            onClick={() =>
-                                                setDesainTerpilih(desain.value)
-                                            }
-                                            aria-pressed={
-                                                desainTerpilih === desain.value
-                                            }
-                                            className={`rounded-lg border p-2 text-left transition ${
-                                                desainTerpilih === desain.value
-                                                    ? "border-[#17365D] bg-[#EEF4FA] ring-1 ring-[#17365D]"
-                                                    : "border-slate-200 hover:border-slate-300"
-                                            }`}
-                                        >
-                                            <div
-                                                className={`relative h-16 overflow-hidden rounded-md border border-black/5 p-2 ${desain.preview}`}
-                                            >
-                                                <div className="flex h-full gap-1">
-                                                    <div className="flex flex-1 flex-col justify-center">
-                                                        <span
-                                                            className={`mb-1 h-1 w-4/5 rounded ${desain.previewAccent}`}
-                                                        />
-                                                        <span className="h-1 w-3/5 rounded bg-slate-300" />
-                                                        <span className="mt-1.5 h-1 w-full rounded bg-slate-200" />
-                                                        <span className="mt-1 h-1 w-4/5 rounded bg-slate-200" />
-                                                    </div>
-                                                    <div
-                                                        className={`w-2/5 rounded-sm ${
-                                                            desain.value === "luxury"
-                                                                ? "bg-[linear-gradient(145deg,#4b4d45,#171817)]"
-                                                                : "bg-[linear-gradient(145deg,#d9e3ec,#9eafbf)]"
-                                                        }`}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="mt-1.5">
-                                                <p className="text-[10px] font-bold text-slate-800">
-                                                    {desain.nama}
-                                                </p>
-                                                <p className="mt-0.5 line-clamp-1 text-[9px] text-slate-500">
-                                                    {desain.deskripsi}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="p-4">
-                                <div className="mb-2">
-                                    <h3 className="text-xs font-bold text-slate-900">
-                                        Pilih Warna Tema Brosur
-                                    </h3>
-                                    <p className="mt-0.5 text-[10px] text-slate-500">
-                                        Warna aksen bisa dipilih untuk semua desain.
-                                    </p>
-                                </div>
-                                <div className="grid grid-cols-5 gap-1.5">
-                                    {PILIHAN_WARNA.map((warna) => (
-                                        <button
-                                            key={warna.value}
-                                            type="button"
-                                            onClick={() =>
-                                                setWarnaTerpilih(warna.value)
-                                            }
-                                            aria-pressed={
-                                                warnaTerpilih === warna.value
-                                            }
-                                            aria-label={warna.nama}
-                                            className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-1.5 transition ${
-                                                warnaTerpilih === warna.value
-                                                    ? "border-[#17365D] bg-[#EEF4FA]"
-                                                    : "border-transparent hover:bg-slate-50"
-                                            }`}
-                                        >
-                                            <span
-                                                className="flex h-5 w-5 items-center justify-center rounded-full border border-black/10 text-[10px] font-bold text-white"
-                                                style={{
-                                                    backgroundColor: warna.swatch,
-                                                }}
-                                            >
-                                                {warnaTerpilih === warna.value
-                                                    ? "✓"
-                                                    : ""}
-                                            </span>
-                                            <span className="text-center text-[8px] font-medium leading-tight text-slate-600">
-                                                {warna.nama}
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* FOOTER MODAL */}
-                        <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-3">
-                            <p className="mb-2 text-center text-[9px] text-slate-500">
-                                Desain:{" "}
-                                <span className="font-semibold text-slate-700">
-                                    {pilihanDesain.find(
-                                        (item) => item.value === desainTerpilih
-                                    )?.nama}
-                                </span>
-                                {" · "}
-                                Warna:{" "}
-                                <span className="font-semibold text-slate-700">
-                                    {PILIHAN_WARNA.find(
-                                        (item) => item.value === warnaTerpilih
-                                    )?.nama}
-                                </span>
-                                {elemenPromosi.length > 0 &&
-                                    ` · ${elemenPromosi.length} promo`}
-                            </p>
-                            <button
-                                type="button"
-                                onClick={bukaBrosur}
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#17365D] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#244B78]"
-                            >
-                                <FileDown size={14} />
-                                Unduh Brosur Gambar 3:4
-                            </button>
-                        </div>
-                    </div>
-                </div>
+            {paketTerpilih && isAdmin && (
+                <BrosurStudio
+                    paket={paketTerpilih}
+                    bankFoto={bankFoto}
+                    bisaKelola={isAdmin}
+                    onClose={() => setPaketTerpilih(null)}
+                />
             )}
         </AdminLayout>
     );
