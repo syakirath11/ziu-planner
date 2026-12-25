@@ -19,6 +19,14 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Sebagian database lama sudah punya foreign key di tabel ini.
+        // Dilepas dulu supaya aturannya seragam.
+        foreach (Schema::getForeignKeys('riwayat_simulasi') as $kunci) {
+            if (array_intersect($kunci['columns'], array_keys(self::RELASI))) {
+                Schema::table('riwayat_simulasi', fn (Blueprint $table) => $table->dropForeign($kunci['name']));
+            }
+        }
+
         Schema::table('riwayat_simulasi', function (Blueprint $table) {
             $table->unsignedBigInteger('id_perencanaan')->nullable()->change();
             $table->unsignedBigInteger('id_alternatif')->nullable()->change();
