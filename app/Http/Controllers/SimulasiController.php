@@ -204,12 +204,13 @@ class SimulasiController extends Controller
 
     /* ===================== DATA HALAMAN ===================== */
 
-    private function daftarPilihanHotel(): array
+    private function daftarPilihanHotel(PerencanaanPaket $perencanaan): array
     {
         return PenawaranHotel::query()
+            ->tersedia()
             ->orderBy('nama_hotel')
             ->get()
-            ->map(function ($h) {
+            ->map(function ($h) use ($perencanaan) {
                 $sampai = $h->berlaku_sampai;
 
                 if ($sampai && method_exists($sampai, 'format')) {
@@ -226,7 +227,10 @@ class SimulasiController extends Controller
                     'mata_uang' => strtoupper($h->mata_uang ?: 'SAR'),
                     'status_penawaran' => $h->status_penawaran,
                     'berlaku_sampai' => $sampai,
-                    'periode' => $this->normalisasiPeriode($h->data_periode_harga),
+                    'periode' => array_values(array_filter(
+                        $this->normalisasiPeriode($h->data_periode_harga),
+                        fn ($p) => $perencanaan->periodeSesuai($p['mulai'], $p['akhir'])
+                    )),
                 ];
             })
             ->values()
@@ -302,7 +306,7 @@ class SimulasiController extends Controller
         return [
             'perencanaan' => $p,
             'alternatif' => $this->formatAlternatif($a, $p),
-            'daftarHotel' => $this->daftarPilihanHotel(),
+            'daftarHotel' => $this->daftarPilihanHotel($p),
             'daftarKomponen' => $this->daftarPilihanKomponen(),
             'csrfToken' => csrf_token(),
         ];
@@ -328,7 +332,7 @@ class SimulasiController extends Controller
                     'id' => $item->id,
                     'kode_perencanaan' => $item->kode_perencanaan ?? null,
                     'nama_perencanaan' => $item->nama_perencanaan ?? $item->nama_paket ?? null,
-                    'tanggal_keberangkatan' => $item->tanggal_keberangkatan ?? $pb?->tanggal_berangkat ?? null,
+                    'tanggal_keberangkatan' => $item->tanggal_keberangkatan ?? $pb?->tanggal_keberangkatan ?? null,
                     'jumlah_jamaah' => $item->jumlah_jamaah ?? $pb?->jumlah_seat ?? null,
                     'maskapai' => $pb?->nama_maskapai ?? $pb?->maskapai ?? null,
 
@@ -409,7 +413,9 @@ class SimulasiController extends Controller
     {
         return [
             'judul_skenario' => 'required|string|max:150',
-            'nama_paket' => 'required|string|max:150',
+            // Hitung boleh berkali-kali; nama paket baru wajib saat disimpan.
+            'simpan' => 'sometimes|boolean',
+            'nama_paket' => 'nullable|required_if_accepted:simpan|string|max:150',
 
             'elemen_promosi' => 'nullable|array|max:10',
             'elemen_promosi.*.jenis' => 'required|in:tagline,diskon,gratis,bonus,promo,informasi',
@@ -455,6 +461,16 @@ class SimulasiController extends Controller
             $this->gagal('hotel', 'Data hotel simulasi tidak sesuai dengan alternatif.');
         }
 
+        $batasMalam = $perencanaan->batasMalam();
+        $totalMalam = $data->detailHotel->sum(
+            fn ($h) => (int) ($hotelInput->get((int) $h->id)['jumlah_malam'] ?? $h->jumlah_malam)
+        );
+        $malamAwal = (int) $data->detailHotel->sum('jumlah_malam');
+
+        if ($batasMalam && $totalMalam > max($batasMalam, $malamAwal)) {
+            $this->gagal('hotel', "Total {$totalMalam} malam melebihi perjalanan. Maksimal {$batasMalam} malam.");
+        }
+
         $hotelSimulasi = $hotelBrosur = [];
 
         foreach ($data->detailHotel as $h) {
@@ -474,6 +490,10 @@ class SimulasiController extends Controller
             if ($idPen) {
                 $pen = PenawaranHotel::findOrFail($idPen);
 
+                if (!$pen->masihTersedia()) {
+                    $this->gagal('hotel', "Penawaran {$pen->nama_hotel} sudah tidak aktif atau masa berlakunya habis.");
+                }
+
                 if ($this->normalisasiLokasi($pen->lokasi_hotel) !== $this->normalisasiLokasi($h->jenis_lokasi)) {
                     $this->gagal('hotel', 'Hotel pengganti harus memiliki lokasi yang sama dengan hotel awal.');
                 }
@@ -487,6 +507,10 @@ class SimulasiController extends Controller
 
                 if (!$periode) {
                     $this->gagal('hotel', 'Periode harga hotel yang dipilih tidak tersedia.');
+                }
+
+                if (!$perencanaan->periodeSesuai($periode['mulai'], $periode['akhir'])) {
+                    $this->gagal('hotel', "Periode harga {$pen->nama_hotel} tidak mencakup tanggal perjalanan.");
                 }
 
                 $mataUang = strtoupper($pen->mata_uang ?: 'SAR');
@@ -749,17 +773,25 @@ class SimulasiController extends Controller
     {
         $perencanaan = PerencanaanPaket::with('penerbangan')->findOrFail($id);
         $data = $this->cariAlternatif($id, $alternatif);
-        $validated = $request->validate($this->aturanSimulasi());
+        $validated = $request->validate($this->aturanSimulasi(), [
+            'nama_paket.required_if_accepted' => 'Isi nama paket sebelum menyimpan simulasi.',
+            'judul_skenario.required' => 'Nama skenario wajib diisi.',
+        ]);
+        $simpan = $request->boolean('simpan');
 
         $hasil = $this->susunSimulasi($validated, $perencanaan, $data);
         $ringkasan = $this->buatRingkasanSkenario($data, $perencanaan, $hasil);
 
+        if ($simpan && $ringkasan['jumlah_perubahan'] === 0) {
+            $this->gagal('simpan', 'Belum ada perubahan dari harga dasar, jadi simulasi tidak perlu disimpan.');
+        }
+
         $pb = $perencanaan->penerbangan;
-        $berangkat = $perencanaan->tanggal_keberangkatan ?? $pb?->tanggal_berangkat;
-        $pulang = $perencanaan->tanggal_pulang ?? $pb?->tanggal_pulang;
+        $berangkat = $perencanaan->tanggal_keberangkatan ?? $pb?->tanggal_keberangkatan;
+        $pulang = $pb?->tanggal_kepulangan;
 
         $judulSkenario = trim($validated['judul_skenario']);
-        $namaPaket = trim($validated['nama_paket']);
+        $namaPaket = trim((string) ($validated['nama_paket'] ?? ''));
 
         $elemenPromosi = collect($validated['elemen_promosi'] ?? [])
             ->map(fn ($i) => ['jenis' => $i['jenis'], 'teks' => trim($i['teks'])])
@@ -801,13 +833,15 @@ class SimulasiController extends Controller
             ],
         ];
 
-        $riwayat = RiwayatSimulasi::create([
-            'id_perencanaan' => $perencanaan->id,
-            'id_alternatif' => $data->id,
-            'id_pengguna' => Auth::id(),
-            'nama_skenario' => $judulSkenario,
-            'data_snapshot' => $snapshot,
-        ]);
+        $riwayat = $simpan
+            ? RiwayatSimulasi::create([
+                'id_perencanaan' => $perencanaan->id,
+                'id_alternatif' => $data->id,
+                'id_pengguna' => Auth::id(),
+                'nama_skenario' => $judulSkenario,
+                'data_snapshot' => $snapshot,
+            ])
+            : null;
 
         return Inertia::render('Paket/Simulasi/Show', array_merge(
             $this->dataHalaman($perencanaan, $data),
@@ -824,7 +858,8 @@ class SimulasiController extends Controller
                     'hotel' => $hasil['hotel'],
                     'komponen' => $hasil['komponen'],
                 ],
-                'riwayatId' => $riwayat->id,
+                'riwayatId' => $riwayat?->id,
+                'sudahDihitung' => true,
             ]
         ));
     }
@@ -950,8 +985,8 @@ class SimulasiController extends Controller
         $pb = $perencanaan->penerbangan;
         $namaPerencanaan = $perencanaan->nama_perencanaan ?? $perencanaan->nama_paket ?? 'Perencanaan Paket Umroh';
         $namaAlternatif = $alternatif->nama_alternatif ?? 'Alternatif Paket';
-        $berangkat = $perencanaan->tanggal_keberangkatan ?? $pb?->tanggal_berangkat;
-        $pulang = $perencanaan->tanggal_pulang ?? $pb?->tanggal_pulang;
+        $berangkat = $perencanaan->tanggal_keberangkatan ?? $pb?->tanggal_keberangkatan;
+        $pulang = $pb?->tanggal_kepulangan;
 
         $bersih = fn ($list) => collect($list)
             ->map(fn ($v) => trim((string) $v))
@@ -1120,7 +1155,7 @@ class SimulasiController extends Controller
             $perencanaan,
             $data,
             $hotelBrosur,
-            $this->hitungAwal($data, $perencanaan)['jual'],
+            $data->hargaJual(),
             'reguler',
             [
                 'tema_brosur' => $validated['tema_brosur'] ?? 'minimalis',

@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import AdminLayout from "../../Layouts/AdminLayout";
 import {
     AlertCircle,
     ArrowLeft,
     CalendarDays,
+    Copy,
     FileText,
     Hotel,
     Plane,
@@ -55,13 +56,11 @@ const formatTanggal = (value) => {
           });
 };
 
-const lokasiSesuai = (lokasiHotel, lokasiTujuan) => {
-    const lokasi = String(lokasiHotel || "").toLowerCase();
-
-    return lokasiTujuan === "Makkah"
-        ? ["makkah", "mekkah", "mekah"].some((kata) => lokasi.includes(kata))
-        : ["madinah", "medina"].some((kata) => lokasi.includes(kata));
-};
+const formatPeriode = (value) =>
+    String(value || "")
+        .split(" - ")
+        .map(formatTanggal)
+        .join(" – ");
 
 const inputClass =
     "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[var(--brand)] focus:ring-4 focus:ring-[var(--brand)]/10";
@@ -142,100 +141,82 @@ export default function RevisiHarga({
     snapshotAktif,
     riwayat = [],
     draft,
-    hotelTersedia = [],
-    hotelFormAwal = [],
+    hotelRevisi = [],
+    tiketTerbaru = null,
+    alternatifLain = [],
 }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === "admin";
     const isOwner = auth?.user?.role === "owner";
     const baseUrl = `/paket/${perencanaan.id}/alternatif/${alternatif.id}/revisi-harga`;
     const existing = draft?.data_revisi || {};
-    const initialHotels = existing.hotel_form || hotelFormAwal;
-    const hotelAwal = ["Makkah", "Madinah"].map(
-        (lokasi) =>
-            initialHotels.find((hotel) => hotel.jenis_lokasi === lokasi) || {
-                id_penawaran_hotel: "",
-                jenis_lokasi: lokasi,
-                periode_index: "",
-                jumlah_malam: lokasi === "Makkah" ? 5 : 4,
-            }
-    );
     const form = useForm({
-        kategori_revisi: existing.kategori_revisi || "Kenaikan Harga Tiket Pesawat",
-        tanggal_berlaku:
-            existing.tanggal_berlaku ||
-            new Date(
-                Date.now() - new Date().getTimezoneOffset() * 60000
-            )
-                .toISOString()
-                .slice(0, 10),
+        kategori_revisi: existing.kategori_revisi || "Perubahan Harga Tiket Pesawat",
         alasan: existing.alasan || "",
-        harga_tiket:
-            existing.harga_tiket ??
-            snapshotAktif?.harga_tiket ??
-            perencanaan.penerbangan?.harga_tiket ??
-            "",
-        kurs_sar: existing.kurs_sar ?? snapshotAktif?.kurs_sar ?? 4900,
-        hotel: hotelAwal,
+        harga_tiket: Number(existing.harga_tiket ?? alternatif.harga_tiket ?? tiketTerbaru ?? 0),
+        kurs_sar: Number(existing.kurs_sar ?? alternatif.kurs_sar ?? 4900),
+        hotel: hotelRevisi.map((hotel) => {
+            // Draft lama hanya dipakai kalau hotelnya masih sama.
+            const tersimpan = (existing.hotel || []).find(
+                (item) =>
+                    item.jenis_lokasi === hotel.jenis_lokasi &&
+                    item.nama_hotel === hotel.nama_hotel
+            );
+            const sumber = tersimpan || hotel;
+
+            return {
+                jenis_lokasi: hotel.jenis_lokasi,
+                harga_quad: Number(sumber.harga_quad),
+                harga_triple: Number(sumber.harga_triple),
+                harga_double: Number(sumber.harga_double),
+            };
+        }),
+        terapkan_ke: alternatifLain.map((item) => item.id),
     });
     const [filterRiwayat, setFilterRiwayat] = useState("semua");
+
+    const keRupiah = (nominal, mataUang) =>
+        String(mataUang || "IDR").toUpperCase() === "SAR"
+            ? nominal * (Number(form.data.kurs_sar) || 0)
+            : nominal;
 
     const hitungHarga = (tipe, kapasitas) => {
         let total = Number(form.data.harga_tiket) || 0;
 
-        form.data.hotel.forEach((pilihan) => {
-            const hotel = hotelTersedia.find(
-                (item) => String(item.id) === String(pilihan.id_penawaran_hotel)
-            );
-            const periode = hotel?.data_periode_harga?.find(
-                (item, index) =>
-                    String(item.periode_index ?? index) ===
-                    String(pilihan.periode_index)
-            );
-
-            if (!hotel || !periode) return;
-
-            const biayaKamar =
-                Number(periode[tipe] || 0) * Number(pilihan.jumlah_malam || 0);
-            total +=
-                (String(hotel.mata_uang || "SAR").toUpperCase() === "SAR"
-                    ? biayaKamar * (Number(form.data.kurs_sar) || 0)
-                    : biayaKamar) / kapasitas;
+        hotelRevisi.forEach((hotel, index) => {
+            const hargaKamar =
+                (Number(form.data.hotel[index]?.[`harga_${tipe}`]) || 0) *
+                Number(hotel.jumlah_malam || 0);
+            total += keRupiah(hargaKamar, hotel.mata_uang) / kapasitas;
         });
 
-        (snapshotAktif?.komponen || []).forEach((komponen) => {
-            const nominal = Number(komponen.nominal) || 0;
+        (alternatif.detail_komponen || []).forEach((komponen) => {
+            const nominal = keRupiah(Number(komponen.nominal) || 0, komponen.mata_uang);
             total +=
-                String(komponen.mata_uang || "IDR").toUpperCase() === "SAR"
-                    ? nominal * (Number(form.data.kurs_sar) || 0)
+                komponen.satuan === "per_grup"
+                    ? nominal / Math.max(1, Number(perencanaan.jumlah_jamaah) || 1)
                     : nominal;
         });
 
         return Math.ceil(total / 100000) * 100000;
     };
 
-    const hargaUsulan = useMemo(
-        () =>
-            Object.fromEntries(
-                KAMAR.map(({ key, kapasitas }) => [
-                    key,
-                    hitungHarga(key, kapasitas),
-                ])
-            ),
-        [
-            form.data.harga_tiket,
-            form.data.kurs_sar,
-            form.data.hotel,
-            hotelTersedia,
-            snapshotAktif,
-        ]
+    const hargaUsulan = Object.fromEntries(
+        KAMAR.map(({ key, kapasitas }) => [key, hitungHarga(key, kapasitas)])
     );
+
+    const namaTerpilih = [
+        alternatif.nama_alternatif,
+        ...alternatifLain
+            .filter((item) => form.data.terapkan_ke.includes(item.id))
+            .map((item) => item.nama_alternatif),
+    ].join(", ");
 
     const submit = (aksi) => {
         if (
             aksi === "terapkan" &&
             !window.confirm(
-                `Terapkan revisi v${versiForm}? Harga jual paket langsung diganti dengan harga baru, versi lama disimpan di riwayat.`
+                `Terapkan harga baru untuk ${namaTerpilih}? Harga di halaman publik dan brosur langsung berubah, harga lama disimpan di riwayat.`
             )
         ) {
             return;
@@ -245,27 +226,23 @@ export default function RevisiHarga({
         form.post(baseUrl, { preserveScroll: true });
     };
 
-    const ubahHotel = (index, field, value) => {
-        const hotel = [...form.data.hotel];
-        hotel[index] = { ...hotel[index], [field]: value };
+    const ubahHotel = (index, perubahan) => {
+        form.setData(
+            "hotel",
+            form.data.hotel.map((item, i) =>
+                i === index ? { ...item, ...perubahan } : item
+            )
+        );
+    };
 
-        if (field === "id_penawaran_hotel") {
-            const pilihan = hotelTersedia.find(
-                (item) => String(item.id) === String(value)
-            );
-            const departure = String(perencanaan.tanggal_keberangkatan || "").slice(
-                0,
-                10
-            );
-            const cocok = pilihan?.data_periode_harga?.find(
-                (periode) =>
-                    periode.mulai <= departure && departure <= periode.akhir
-            );
-            hotel[index].periode_index =
-                cocok?.periode_index ?? pilihan?.data_periode_harga?.[0]?.periode_index ?? "";
-        }
-
-        form.setData("hotel", hotel);
+    const pilihAlternatifLain = (id) => {
+        const terpilih = form.data.terapkan_ke;
+        form.setData(
+            "terapkan_ke",
+            terpilih.includes(id)
+                ? terpilih.filter((item) => item !== id)
+                : [...terpilih, id]
+        );
     };
 
     const versiAktif =
@@ -392,7 +369,7 @@ export default function RevisiHarga({
                                 <SectionTitle
                                     icon={FileText}
                                     title={`Buat Revisi Paket (v${versiForm})`}
-                                    description="Isi perubahan dan alasannya. Setelah diterapkan, harga jual paket langsung diperbarui."
+                                    description="Untuk perubahan harga dari maskapai, hotel, atau kurs setelah paket dipasarkan."
                                 />
                                 <div className="mb-4 flex items-center gap-2 rounded-lg bg-[var(--brand-50)] px-3 py-2 text-[10px] text-[var(--brand)]">
                                     <FileText size={13} className="shrink-0" />
@@ -413,7 +390,7 @@ export default function RevisiHarga({
                                             }
                                             className={inputClass}
                                         >
-                                            <option>Kenaikan Harga Tiket Pesawat</option>
+                                            <option>Perubahan Harga Tiket Pesawat</option>
                                             <option>Perubahan Kurs SAR</option>
                                             <option>Perubahan Harga Hotel</option>
                                             <option>Penyesuaian Biaya Lainnya</option>
@@ -428,28 +405,12 @@ export default function RevisiHarga({
                                         )}
                                     </div>
                                     <div>
-                                        <label className="mb-1.5 block text-xs font-semibold text-slate-600">
+                                        <p className="mb-1.5 text-xs font-semibold text-slate-600">
                                             Tanggal Berlaku
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={form.data.tanggal_berlaku}
-                                            onChange={(event) =>
-                                                form.setData(
-                                                    "tanggal_berlaku",
-                                                    event.target.value
-                                                )
-                                            }
-                                            className={inputClass}
-                                        />
-                                        <p className="mt-1 text-[9px] text-slate-400">
-                                            Tanggal mulai berlakunya harga baru jika disetujui.
                                         </p>
-                                        {form.errors.tanggal_berlaku && (
-                                            <p className="mt-1 text-xs text-rose-600">
-                                                {form.errors.tanggal_berlaku}
-                                            </p>
-                                        )}
+                                        <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+                                            Langsung saat diterapkan
+                                        </p>
                                     </div>
                                     <div className="sm:col-span-2">
                                         <label className="mb-1.5 block text-xs font-semibold text-slate-600">
@@ -461,7 +422,7 @@ export default function RevisiHarga({
                                             onChange={(event) =>
                                                 form.setData("alasan", event.target.value)
                                             }
-                                            placeholder="Jelaskan alasan perubahan harga..."
+                                            placeholder="Contoh: Maskapai menaikkan harga tiket per 20 Desember."
                                             className={inputClass}
                                         />
                                         {form.errors.alasan && (
@@ -477,7 +438,7 @@ export default function RevisiHarga({
                                 <SectionTitle
                                     icon={Wallet}
                                     title="Parameter Harga yang Direvisi"
-                                    description="Perubahan tiket, kurs, dan hotel akan menghitung ulang estimasi harga jual."
+                                    description="Ubah hanya harga yang berubah. Estimasi harga jual dihitung otomatis."
                                 />
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div>
@@ -500,6 +461,16 @@ export default function RevisiHarga({
                                         <p className="mt-1 text-[9px] text-slate-400">
                                             Harga tiket untuk satu orang.
                                         </p>
+                                        {tiketTerbaru !== null &&
+                                            Number(form.data.harga_tiket) !== Number(tiketTerbaru) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => form.setData("harga_tiket", tiketTerbaru)}
+                                                    className="mt-1 text-left text-[11px] font-semibold text-[var(--brand)] underline"
+                                                >
+                                                    Pakai harga dari data penerbangan: {formatRupiah(tiketTerbaru)}
+                                                </button>
+                                            )}
                                         {form.errors.harga_tiket && (
                                             <p className="mt-1 text-xs text-rose-600">
                                                 {form.errors.harga_tiket}
@@ -543,132 +514,82 @@ export default function RevisiHarga({
                             <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
                                 <SectionTitle
                                     icon={Hotel}
-                                    title="Akomodasi Hotel"
-                                    description="Pilih hotel, periode tarif, dan jumlah malam untuk versi revisi."
+                                    title="Harga Hotel per Kamar per Malam"
+                                    description="Hotel dan jumlah malam tetap. Untuk mengganti hotel, salin alternatif ini lalu ajukan ke Owner."
                                 />
                                 <div className="grid gap-3 xl:grid-cols-2">
-                                    {["Makkah", "Madinah"].map((lokasi, index) => {
-                                        const pilihan = form.data.hotel[index];
-                                        const daftarHotel = hotelTersedia.filter(
-                                            (hotel) =>
-                                                lokasiSesuai(hotel.lokasi_hotel, lokasi)
-                                        );
-                                        const hotelTerpilih = hotelTersedia.find(
-                                            (hotel) =>
-                                                String(hotel.id) ===
-                                                String(pilihan.id_penawaran_hotel)
-                                        );
+                                    {hotelRevisi.map((hotel, index) => {
+                                        const adaHargaBaru =
+                                            hotel.terbaru &&
+                                            KAMAR.some(
+                                                ({ key }) =>
+                                                    Number(hotel.terbaru[key]) !==
+                                                    Number(form.data.hotel[index]?.[`harga_${key}`])
+                                            );
 
                                         return (
                                             <div
-                                                key={lokasi}
+                                                key={hotel.jenis_lokasi}
                                                 className="rounded-lg border border-slate-200 bg-white p-3.5"
                                             >
-                                                <div className="mb-3 flex items-center justify-between">
-                                                    <h3 className="text-xs font-bold text-[var(--brand-dark)]">
-                                                        Hotel {lokasi}
-                                                    </h3>
-                                                    <span className="rounded-full bg-[var(--brand-50)] px-2.5 py-1 text-[9px] font-semibold text-[var(--brand)]">
-                                                        {lokasi}
-                                                    </span>
-                                                </div>
-                                                <label className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                                                    Penawaran Hotel
-                                                </label>
-                                                <select
-                                                    value={pilihan.id_penawaran_hotel}
-                                                    onChange={(event) =>
-                                                        ubahHotel(
-                                                            index,
-                                                            "id_penawaran_hotel",
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    className={inputClass}
-                                                >
-                                                    <option value="">
-                                                        Pilih hotel {lokasi}
-                                                    </option>
-                                                    {daftarHotel.map((hotel) => (
-                                                        <option
-                                                            key={hotel.id}
-                                                            value={hotel.id}
-                                                        >
-                                                            {hotel.nama_hotel} ·{" "}
-                                                            {hotel.nama_vendor}
-                                                        </option>
+                                                <h3 className="text-xs font-bold text-[var(--brand-dark)]">
+                                                    {hotel.jenis_lokasi}: {hotel.nama_hotel}
+                                                </h3>
+                                                <p className="mt-0.5 text-[11px] text-slate-500">
+                                                    {[
+                                                        hotel.nama_vendor,
+                                                        `${hotel.jumlah_malam} malam`,
+                                                        formatPeriode(hotel.periode_harga),
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(" · ")}
+                                                </p>
+                                                <div className="mt-3 grid grid-cols-3 gap-2">
+                                                    {KAMAR.map(({ key, label }) => (
+                                                        <div key={key}>
+                                                            <label
+                                                                htmlFor={`${hotel.jenis_lokasi}-${key}`}
+                                                                className="mb-1 block text-[11px] font-semibold text-slate-600"
+                                                            >
+                                                                {label} ({hotel.mata_uang})
+                                                            </label>
+                                                            <input
+                                                                id={`${hotel.jenis_lokasi}-${key}`}
+                                                                type="number"
+                                                                min="1"
+                                                                step="any"
+                                                                value={form.data.hotel[index]?.[`harga_${key}`] ?? ""}
+                                                                onChange={(event) =>
+                                                                    ubahHotel(index, {
+                                                                        [`harga_${key}`]: event.target.value,
+                                                                    })
+                                                                }
+                                                                className={inputClass}
+                                                            />
+                                                            {form.errors[`hotel.${index}.harga_${key}`] && (
+                                                                <p className="mt-1 text-xs text-rose-600">
+                                                                    {form.errors[`hotel.${index}.harga_${key}`]}
+                                                                </p>
+                                                            )}
+                                                        </div>
                                                     ))}
-                                                </select>
-                                                {form.errors[`hotel.${index}.id_penawaran_hotel`] && (
-                                                    <p className="mt-1 text-xs text-rose-600">
-                                                        {form.errors[`hotel.${index}.id_penawaran_hotel`]}
-                                                    </p>
-                                                )}
-                                                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_100px]">
-                                                    <div>
-                                                        <label className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                                                            Periode Harga
-                                                        </label>
-                                                        <select
-                                                            value={pilihan.periode_index}
-                                                            onChange={(event) =>
-                                                                ubahHotel(
-                                                                    index,
-                                                                    "periode_index",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            disabled={!hotelTerpilih}
-                                                            className={inputClass}
-                                                        >
-                                                            <option value="">
-                                                                Pilih periode
-                                                            </option>
-                                                            {(
-                                                                hotelTerpilih?.data_periode_harga ||
-                                                                []
-                                                            ).map((periode, periodeIndex) => (
-                                                                <option
-                                                                    key={periode.periode_index ?? periodeIndex}
-                                                                    value={periode.periode_index ?? periodeIndex}
-                                                                >
-                                                                    {formatTanggal(periode.mulai)} –{" "}
-                                                                    {formatTanggal(periode.akhir)} · Quad{" "}
-                                                                    {hotelTerpilih.mata_uang}{" "}
-                                                                    {formatAngka(periode.quad)} / malam
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                        {form.errors[`hotel.${index}.periode_index`] && (
-                                                            <p className="mt-1 text-xs text-rose-600">
-                                                                {form.errors[`hotel.${index}.periode_index`]}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <div>
-                                                        <label className="mb-1.5 block text-[11px] font-semibold text-slate-600">
-                                                            Jumlah Malam
-                                                        </label>
-                                                        <input
-                                                            type="number"
-                                                            min="1"
-                                                            value={pilihan.jumlah_malam}
-                                                            onChange={(event) =>
-                                                                ubahHotel(
-                                                                    index,
-                                                                    "jumlah_malam",
-                                                                    event.target.value
-                                                                )
-                                                            }
-                                                            className={inputClass}
-                                                        />
-                                                    </div>
                                                 </div>
-                                                {hotelTerpilih && (
-                                                    <p className="mt-2 text-[10px] text-slate-500">
-                                                        {hotelTerpilih.nama_hotel} ·{" "}
-                                                        {hotelTerpilih.mata_uang}
-                                                    </p>
+                                                {adaHargaBaru && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            ubahHotel(index, {
+                                                                harga_quad: hotel.terbaru.quad,
+                                                                harga_triple: hotel.terbaru.triple,
+                                                                harga_double: hotel.terbaru.double,
+                                                            })
+                                                        }
+                                                        className="mt-2 text-left text-[11px] font-semibold text-[var(--brand)] underline"
+                                                    >
+                                                        Pakai harga dari data penawaran:{" "}
+                                                        {KAMAR.map(({ key }) => formatAngka(hotel.terbaru[key])).join(" / ")}{" "}
+                                                        {hotel.mata_uang}
+                                                    </button>
                                                 )}
                                             </div>
                                         );
@@ -680,6 +601,32 @@ export default function RevisiHarga({
                                     </p>
                                 )}
                             </section>
+
+                            {alternatifLain.length > 0 && (
+                                <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+                                    <SectionTitle
+                                        icon={Copy}
+                                        title="Terapkan Juga ke Alternatif Lain"
+                                        description="Hanya harga yang Anda ubah yang ikut diperbarui. Harga hotel berlaku untuk alternatif yang memakai hotel dan periode yang sama."
+                                    />
+                                    <div className="flex flex-wrap gap-2">
+                                        {alternatifLain.map((item) => (
+                                            <label
+                                                key={item.id}
+                                                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={form.data.terapkan_ke.includes(item.id)}
+                                                    onChange={() => pilihAlternatifLain(item.id)}
+                                                    className="rounded border-slate-300 text-[var(--brand)]"
+                                                />
+                                                {item.nama_alternatif}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
                         </div>
 
                         <aside className="lg:sticky lg:top-5">
@@ -747,7 +694,7 @@ export default function RevisiHarga({
                                         );
                                     })}
                                     <div className="rounded-lg bg-slate-50 p-3 text-[10px] leading-relaxed text-slate-500">
-                                        Estimasi menghitung tiket, hotel, kurs SAR, dan komponen biaya versi aktif.
+                                        Estimasi untuk {alternatif.nama_alternatif}, dari tiket, hotel, kurs SAR, dan komponen biaya.
                                     </div>
                                     {isOwner ? null : (
                                         <>
@@ -803,7 +750,7 @@ export default function RevisiHarga({
                                 Riwayat Harga &amp; Versi Paket
                             </h2>
                             <p className="mt-0.5 text-xs text-slate-500">
-                                Catatan perubahan harga dan keputusan persetujuan.
+                                Catatan perubahan harga beserta alasannya.
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">

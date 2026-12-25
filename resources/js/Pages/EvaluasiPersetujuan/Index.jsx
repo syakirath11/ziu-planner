@@ -135,7 +135,10 @@ function DetailPengajuan({ perencanaan, alternatif, onBerhasil }) {
                         </tr>
                         {(alternatif.detail_komponen || []).map((k) => (
                             <tr key={k.id}>
-                                <td className="px-3 py-2">{k.nama_komponen}</td>
+                                <td className="px-3 py-2">
+                                    {k.nama_komponen}
+                                    {k.satuan === "per_grup" ? ` (per grup, dibagi ${perencanaan.jumlah_jamaah} jamaah)` : ""}
+                                </td>
                                 <td className="px-3 py-2 text-right">
                                     {k.mata_uang === "SAR"
                                         ? `SAR ${Number(k.nominal).toLocaleString("id-ID")} (${rupiah(k.nominal * kurs)})`

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\PenawaranPenerbangan;
+use App\Models\PerencanaanPaket;
 use App\Models\RiwayatPenawaranPenerbangan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class PenawaranPenerbanganController extends Controller
@@ -384,7 +386,9 @@ class PenawaranPenerbanganController extends Controller
 
         $data = $validator->validate();
 
-        DB::transaction(function () use ($penawaran, $data, $request) {
+        $this->cekPerubahanJadwal($penawaran, $data);
+
+        $terkunci = DB::transaction(function () use ($penawaran, $data, $request) {
 
             // Tentukan versi berikutnya untuk penawaran ini.
             $versiTerakhir = RiwayatPenawaranPenerbangan::where(
@@ -429,11 +433,45 @@ class PenawaranPenerbanganController extends Controller
             $penawaran->segmenPenerbangan()->delete();
 
             $this->simpanSegmen($penawaran, $data['segmen']);
+
+            // Tanggal perencanaan selalu mengikuti jadwal penerbangannya.
+            PerencanaanPaket::where('id_penawaran_penerbangan', $penawaran->id)
+                ->update(['tanggal_keberangkatan' => $penawaran->tanggal_keberangkatan->toDateString()]);
+
+            return $penawaran->wasChanged('harga_tiket')
+                ? app(PerencanaanPaketController::class)->segarkanHargaTiket($penawaran)
+                : 0;
         });
 
         return redirect()
             ->route('penawaran-penerbangan.index')
-            ->with('success', 'Penawaran penerbangan berhasil diperbarui.');
+            ->with('success', 'Penawaran penerbangan berhasil diperbarui.' . ($terkunci
+                ? " Harga {$terkunci} alternatif yang sudah diajukan atau disetujui tidak ikut berubah. Gunakan Revisi Harga untuk memperbaruinya."
+                : ''));
+    }
+
+    /** Jadwal paket yang sudah diajukan/disetujui tidak boleh bergeser. */
+    private function cekPerubahanJadwal(PenawaranPenerbangan $penawaran, array $data): void
+    {
+        $perencanaan = PerencanaanPaket::where('id_penawaran_penerbangan', $penawaran->id)
+            ->withExists(['alternatif as terkunci' => fn ($q) => $q
+                ->whereIn('status_persetujuan', ['diajukan', 'disetujui'])])
+            ->get();
+
+        if ($perencanaan->max('jumlah_jamaah') > (int) $data['jumlah_seat']) {
+            throw ValidationException::withMessages([
+                'jumlah_seat' => 'Jumlah seat lebih kecil dari jumlah jamaah pada perencanaan yang memakai penerbangan ini.',
+            ]);
+        }
+
+        $jadwalBerubah = !$penawaran->tanggal_keberangkatan->isSameDay(Carbon::parse($data['tanggal_keberangkatan']))
+            || !$penawaran->tanggal_kepulangan->isSameDay(Carbon::parse($data['tanggal_kepulangan']));
+
+        if ($jadwalBerubah && $perencanaan->contains('terkunci', true)) {
+            throw ValidationException::withMessages([
+                'tanggal_keberangkatan' => 'Jadwal tidak dapat diubah karena sudah dipakai paket yang diajukan atau disetujui.',
+            ]);
+        }
     }
 
     /**
@@ -442,6 +480,13 @@ class PenawaranPenerbanganController extends Controller
     public function destroy($id)
     {
         $penawaran = PenawaranPenerbangan::findOrFail($id);
+
+        if (PerencanaanPaket::where('id_penawaran_penerbangan', $penawaran->id)->exists()) {
+            return back()->with(
+                'error',
+                'Penerbangan tidak dapat dihapus karena sudah dipakai pada perencanaan paket.'
+            );
+        }
 
         DB::transaction(function () use ($penawaran) {
             $penawaran->segmenPenerbangan()->delete();

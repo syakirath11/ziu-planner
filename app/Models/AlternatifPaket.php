@@ -45,6 +45,26 @@ class AlternatifPaket extends Model
         'pengaturan_brosur' => 'array',
     ];
 
+    /** Status perencanaan selalu mengikuti status alternatifnya. */
+    protected static function booted(): void
+    {
+        static::saved(function (self $alternatif) {
+            if ($alternatif->wasRecentlyCreated || $alternatif->wasChanged('status_persetujuan')) {
+                PerencanaanPaket::find($alternatif->id_perencanaan)?->perbaruiStatus();
+            }
+        });
+    }
+
+    /** Harga jual tersimpan, satu-satunya sumber harga untuk brosur. */
+    public function hargaJual(): array
+    {
+        return [
+            'quad' => (int) $this->harga_jual_quad,
+            'triple' => (int) $this->harga_jual_triple,
+            'double' => (int) $this->harga_jual_double,
+        ];
+    }
+
     public function perencanaan(): BelongsTo
     {
         return $this->belongsTo(

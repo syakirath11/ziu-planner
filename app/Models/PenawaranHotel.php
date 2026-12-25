@@ -25,6 +25,20 @@ class PenawaranHotel extends Model
     'id_pengguna',
 ];
 
+    /** Penawaran yang boleh dipilih: aktif dan masa berlakunya belum habis. */
+    public function scopeTersedia($query)
+    {
+        return $query->where('status_penawaran', 'aktif')
+            ->where(fn ($q) => $q->whereNull('berlaku_sampai')
+                ->orWhereDate('berlaku_sampai', '>=', now()->toDateString()));
+    }
+
+    public function masihTersedia(): bool
+    {
+        return $this->status_penawaran === 'aktif'
+            && (!$this->berlaku_sampai || $this->berlaku_sampai->gte(now()->startOfDay()));
+    }
+
     protected $casts = [
         'tanggal_penawaran' => 'date',
         'berlaku_sampai' => 'date',

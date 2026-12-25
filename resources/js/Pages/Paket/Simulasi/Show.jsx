@@ -15,6 +15,7 @@ import {
     Download,
     FileText,
     Plus,
+    Save,
     Trash2,
 } from "lucide-react";
 
@@ -137,6 +138,7 @@ export default function Show({
     perbandingan = null,
     inputSimulasi = {},
     riwayatId = null,
+    sudahDihitung = false,
 }) {
     const [komponenBaru, setKomponenBaru] = useState({
         nama_komponen: "",
@@ -178,6 +180,9 @@ export default function Show({
         post,
         processing,
         errors,
+        setError,
+        clearErrors,
+        transform,
     } = useForm({
         judul_skenario:
             inputSimulasi.judul_skenario ?? "Paket Request Jamaah",
@@ -375,9 +380,17 @@ export default function Show({
     const urlSimulasi =
         `/paket/${perencanaan.id}/alternatif/${alternatif.id}/simulasi`;
 
-    const jalankanSimulasi = (e) => {
-        e.preventDefault();
+    const kirimSimulasi = (simpan) => {
+        clearErrors();
 
+        // Dicek di sini supaya hasil hitung tidak hilang saat nama belum diisi.
+        if (simpan && !data.nama_paket.trim()) {
+            setError("nama_paket", "Isi nama paket sebelum menyimpan simulasi.");
+            document.getElementById("nama-paket")?.focus();
+            return;
+        }
+
+        transform((isi) => ({ ...isi, simpan }));
         post(urlSimulasi, {
             preserveScroll: true,
             onSuccess: () => {
@@ -393,6 +406,11 @@ export default function Show({
         });
     };
 
+    const jalankanSimulasi = (e) => {
+        e.preventDefault();
+        kirimSimulasi(false);
+    };
+
     const resetSimulasi = () => {
         router.get(
             urlSimulasi,
@@ -405,7 +423,7 @@ export default function Show({
         );
     };
 
-    const hasilTersedia = Boolean(hasilSimulasi && perbandingan);
+    const hasilTersedia = Boolean(sudahDihitung && hasilSimulasi && perbandingan);
 
     const formatSelisih = (nilai) => {
         const angka = Number(nilai || 0);
@@ -588,6 +606,7 @@ export default function Show({
                                     Nama paket
                                 </label>
                                 <input
+                                    id="nama-paket"
                                     type="text"
                                     value={data.nama_paket}
                                     onChange={(e) =>
@@ -596,6 +615,9 @@ export default function Show({
                                     placeholder="Contoh: Paket Request Jamaah"
                                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none transition focus:border-[var(--brand)] focus:ring-2 focus:ring-[var(--brand)]/10"
                                 />
+                                <p className={`mt-1 text-xs ${errors.nama_paket ? "text-red-600" : "text-slate-500"}`}>
+                                    {errors.nama_paket || "Wajib diisi saat menyimpan."}
+                                </p>
                             </div>
                         </div>
                     </section>
@@ -837,6 +859,7 @@ export default function Show({
                                                                 {item.jenis_input === "manual"
                                                                     ? "Komponen tambahan"
                                                                     : item.kategori || "Komponen alternatif"}
+                                                                {item.satuan === "per_grup" ? " · per grup" : ""}
                                                             </p>
                                                         </TableCell>
 
@@ -933,7 +956,7 @@ export default function Show({
                                 ) : (
                                     <>
                                         <Calculator size={15} />
-                                        Jalankan & Simpan Simulasi
+                                        Hitung Simulasi
                                     </>
                                 )}
                             </button>
@@ -1015,10 +1038,14 @@ export default function Show({
                         <div className="mt-3 flex flex-col justify-between gap-3 rounded-lg bg-[var(--brand-50)] p-3 sm:flex-row sm:items-center">
                             <div>
                                 <p className="text-sm font-bold text-[var(--brand)]">
-                                    Hasil simulasi sudah tersimpan
+                                    {riwayatId
+                                        ? "Hasil simulasi sudah tersimpan"
+                                        : "Hasil simulasi belum disimpan"}
                                 </p>
                                 <p className="mt-0.5 text-xs text-slate-500">
-                                    Buka riwayat untuk melihat skenario ini kembali atau buat brosur.
+                                    {riwayatId
+                                        ? "Buka riwayat untuk melihat skenario ini kembali atau buat brosur."
+                                        : "Simpan jika hasilnya sudah sesuai permintaan jamaah. Brosur bisa dibuat setelah disimpan."}
                                 </p>
                             </div>
 
@@ -1041,10 +1068,15 @@ export default function Show({
                                     </a>
                                 </div>
                             ) : (
-                                <span className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-400">
-                                    <Info size={15} />
-                                    Jalankan simulasi untuk menyimpan
-                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => kirimSimulasi(true)}
+                                    disabled={processing || jumlahPerubahan === 0}
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--brand-600)] disabled:opacity-50"
+                                >
+                                    <Save size={15} />
+                                    Simpan ke Riwayat
+                                </button>
                             )}
                         </div>
                     </section>

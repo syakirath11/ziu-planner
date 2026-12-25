@@ -349,6 +349,28 @@ Route::middleware('auth')->group(function () {
                 ->name('alternatif.update');
 
             // =========================================
+            // SALIN ALTERNATIF & AJUKAN SEKALIGUS
+            // KHUSUS ADMIN
+            // =========================================
+
+            Route::post('/{id}/alternatif/{alternatif}/salin', [
+                PerencanaanPaketController::class,
+                'salinAlternatif'
+            ])
+                ->whereNumber('id')
+                ->whereNumber('alternatif')
+                ->middleware('role:admin')
+                ->name('alternatif.salin');
+
+            Route::post('/{id}/ajukan-semua', [
+                PerencanaanPaketController::class,
+                'ajukanSemua'
+            ])
+                ->whereNumber('id')
+                ->middleware('role:admin')
+                ->name('ajukan-semua');
+
+            // =========================================
             // REVISI HARGA ALTERNATIF
             // =========================================
 

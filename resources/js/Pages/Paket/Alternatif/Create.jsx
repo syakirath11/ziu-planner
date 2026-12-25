@@ -84,25 +84,39 @@ const tanggal = (nilai) => {
     });
 };
 
+// Nomor periode mengikuti data asli (periode_index), bukan urutan tampil.
 const getPeriodeTerurut = (hotel) =>
-    getPeriodeHotel(hotel)
-        .map((item, originalIndex) => ({ ...item, originalIndex }))
-        .sort((a, b) => {
-            const tanggalA = parseTanggal(a.mulai)?.getTime() ?? 0;
-            const tanggalB = parseTanggal(b.mulai)?.getTime() ?? 0;
-            return tanggalA - tanggalB;
-        });
+    getPeriodeHotel(hotel).map((item, index) => ({
+        ...item,
+        nomor: item.periode_index ?? index,
+    }));
 
-const cariPeriodeSesuaiTanggal = (hotel, tanggal) => {
-    const berangkat = parseTanggal(tanggal);
-    if (!berangkat) return -1;
+const cariPeriode = (hotel, nomor) =>
+    nomor === "" || nomor == null
+        ? null
+        : getPeriodeTerurut(hotel).find(
+              (item) => String(item.nomor) === String(nomor)
+          ) || null;
 
-    return getPeriodeHotel(hotel).findIndex((item) => {
-        const mulai = parseTanggal(item.mulai);
-        const akhir = parseTanggal(item.akhir);
+// Periode harus bersinggungan dengan tanggal berangkat sampai pulang.
+const periodeSesuaiPerjalanan = (item, berangkat, pulang) => {
+    const awal = parseTanggal(berangkat);
+    const akhir = parseTanggal(pulang) || awal;
+    const mulai = parseTanggal(item.mulai);
+    const selesai = parseTanggal(item.akhir);
 
-        return mulai && akhir && berangkat >= mulai && berangkat <= akhir;
-    });
+    return !awal || !mulai || !selesai || (mulai <= akhir && selesai >= awal);
+};
+
+const cariPeriodeSesuaiTanggal = (hotel, berangkat, pulang) => {
+    const daftar = getPeriodeTerurut(hotel).filter((item) =>
+        periodeSesuaiPerjalanan(item, berangkat, pulang)
+    );
+    const tepat = daftar.find((item) =>
+        periodeSesuaiPerjalanan(item, berangkat, berangkat)
+    );
+
+    return (tepat || daftar[0])?.nomor ?? null;
 };
 
 const inputClass =
@@ -161,24 +175,33 @@ export default function Create({
             ? "Administrator"
             : "Pengguna";
 
-    const komponenAwal = komponenDefault.map((nama) => {
-        const item = komponenMaster.find(
-            (data) =>
-                String(data.nama_komponen).trim().toLowerCase() ===
-                nama.toLowerCase()
-        );
+    const tanggalPulang = perencanaan.penerbangan?.tanggal_kepulangan;
+    const batasMalam = Math.max(
+        0,
+        Number(perencanaan.penerbangan?.durasi_hari || 0) - 1
+    );
+    const malamMakkah = batasMalam ? Math.max(1, Math.min(5, Math.ceil(batasMalam / 2))) : 5;
+    const malamMadinah = batasMalam
+        ? Math.max(1, Math.min(4, batasMalam - malamMakkah))
+        : 4;
 
-        return {
-            id_komponen_biaya: item?.id ?? null,
-            nama_komponen: item?.nama_komponen ?? nama,
-            kategori: item?.kategori ?? "",
-            mata_uang: item?.mata_uang ?? "IDR",
-            nominal: item?.nominal ?? 0,
-            keterangan: item?.keterangan ?? "",
-            dipilih: true,
-            is_custom: false,
-        };
-    });
+    // Semua komponen aktif dari master. Nama bawaan hanya dipakai
+    // kalau master masih kosong.
+    const komponenAwal = (
+        komponenMaster.length
+            ? komponenMaster
+            : komponenDefault.map((nama_komponen) => ({ nama_komponen }))
+    ).map((item) => ({
+        id_komponen_biaya: item.id_komponen_biaya ?? null,
+        nama_komponen: item.nama_komponen,
+        kategori: item.kategori ?? "",
+        satuan: item.satuan ?? "per_jamaah",
+        mata_uang: item.mata_uang ?? "IDR",
+        nominal: item.nominal ?? 0,
+        keterangan: item.keterangan ?? "",
+        dipilih: true,
+        is_custom: false,
+    }));
 
     const {
         data,
@@ -196,13 +219,13 @@ export default function Create({
                 id_penawaran_hotel: "",
                 jenis_lokasi: "Makkah",
                 periode_index: "",
-                jumlah_malam: 5,
+                jumlah_malam: malamMakkah,
             },
             {
                 id_penawaran_hotel: "",
                 jenis_lokasi: "Madinah",
                 periode_index: "",
-                jumlah_malam: 4,
+                jumlah_malam: malamMadinah,
             },
         ],
         komponen: komponenAwal,
@@ -224,11 +247,12 @@ export default function Create({
 
             const periodeSesuai = cariPeriodeSesuaiTanggal(
                 hotel,
-                perencanaan.tanggal_keberangkatan
+                perencanaan.tanggal_keberangkatan,
+                tanggalPulang
             );
 
             baru[index].periode_index =
-                periodeSesuai >= 0 ? String(periodeSesuai) : "";
+                periodeSesuai !== null ? String(periodeSesuai) : "";
         }
 
         setData("hotel", baru);
@@ -252,14 +276,8 @@ export default function Create({
                 String(data.hotel[index]?.id_penawaran_hotel)
         );
 
-    const periodeTerpilih = (index) => {
-        const hotel = hotelTerpilih(index);
-        const pilihan = data.hotel[index]?.periode_index;
-
-        return pilihan === "" || pilihan == null
-            ? null
-            : getPeriodeHotel(hotel)[Number(pilihan)] || null;
-    };
+    const periodeTerpilih = (index) =>
+        cariPeriode(hotelTerpilih(index), data.hotel[index]?.periode_index);
 
     const hitungHargaHotel = (index) =>
         getHargaPeriode(periodeTerpilih(index), "quad") *
@@ -284,6 +302,7 @@ export default function Create({
                 id_komponen_biaya: null,
                 nama_komponen: "",
                 kategori: "",
+                satuan: "per_jamaah",
                 mata_uang: "IDR",
                 nominal: 0,
                 keterangan: "",
@@ -313,7 +332,8 @@ export default function Create({
             hotel: form.hotel.map((hotel) => ({
                 ...hotel,
                 id_penawaran_hotel: Number(hotel.id_penawaran_hotel),
-                periode_index: Number(hotel.periode_index),
+                periode_index:
+                    hotel.periode_index === "" ? null : Number(hotel.periode_index),
                 jumlah_malam: Number(hotel.jumlah_malam),
             })),
 
@@ -327,6 +347,7 @@ export default function Create({
                     id_komponen_biaya: item.id_komponen_biaya || null,
                     nama_komponen: item.nama_komponen.trim(),
                     kategori: item.kategori || null,
+                    satuan: item.satuan,
                     mata_uang: item.mata_uang,
                     nominal: Number(item.nominal) || 0,
                     keterangan: item.keterangan || null,
@@ -367,7 +388,11 @@ export default function Create({
         data.komponen
             .filter((item) => item.dipilih)
             .forEach((item) => {
-                const nominal = Number(item.nominal) || 0;
+                const nominal =
+                    (Number(item.nominal) || 0) /
+                    (item.satuan === "per_grup"
+                        ? Math.max(1, Number(perencanaan.jumlah_jamaah) || 1)
+                        : 1);
                 total +=
                     String(item.mata_uang || "IDR").toUpperCase() === "SAR"
                         ? nominal * Number(data.kurs_sar || 0)
@@ -616,7 +641,8 @@ export default function Create({
                                     const periode = getPeriodeTerurut(hotel);
                                     const periodeSesuai = cariPeriodeSesuaiTanggal(
                                         hotel,
-                                        perencanaan.tanggal_keberangkatan
+                                        perencanaan.tanggal_keberangkatan,
+                                        tanggalPulang
                                     );
                                     const aktif = periodeTerpilih(index);
 
@@ -737,12 +763,19 @@ export default function Create({
 
                                                         {periode.map((item) => (
                                                             <option
-                                                                key={item.originalIndex}
-                                                                value={item.originalIndex}
+                                                                key={item.nomor}
+                                                                value={item.nomor}
+                                                                disabled={
+                                                                    !periodeSesuaiPerjalanan(
+                                                                        item,
+                                                                        perencanaan.tanggal_keberangkatan,
+                                                                        tanggalPulang
+                                                                    )
+                                                                }
                                                             >
                                                                 {item.mulai || "-"} s.d. {item.akhir || "-"}
-                                                                {item.originalIndex === periodeSesuai
-                                                                    ? " — Sesuai tanggal berangkat"
+                                                                {item.nomor === periodeSesuai
+                                                                    ? " — Sesuai tanggal perjalanan"
                                                                     : ""}
                                                             </option>
                                                         ))}
@@ -750,13 +783,13 @@ export default function Create({
 
                                                     {hotel && (
                                                         <p className={`mt-1.5 text-[10px] ${
-                                                            periodeSesuai >= 0
+                                                            periodeSesuai !== null
                                                                 ? "text-emerald-600"
                                                                 : "text-amber-600"
                                                         }`}>
-                                                            {periodeSesuai >= 0
-                                                                ? "Periode sesuai tanggal keberangkatan."
-                                                                : "Pilih periode harga acuan secara manual."}
+                                                            {periodeSesuai !== null
+                                                                ? "Periode sesuai tanggal perjalanan."
+                                                                : "Hotel ini belum punya harga untuk tanggal perjalanan."}
                                                         </p>
                                                     )}
                                                 </div>
@@ -828,7 +861,9 @@ export default function Create({
                                                                 <span className="font-bold text-[var(--brand)]">
                                                                     {formatRupiah(
                                                                         (hitungHargaHotel(index) *
-                                                                            Number(data.kurs_sar || 0)) /
+                                                                            (String(hotel?.mata_uang).toUpperCase() === "IDR"
+                                                                                ? 1
+                                                                                : Number(data.kurs_sar || 0))) /
                                                                             4
                                                                     )}
                                                                 </span>
@@ -841,6 +876,13 @@ export default function Create({
                                     );
                                 })}
                             </div>
+
+                            {batasMalam > 0 && (
+                                <p className="px-5 pb-4 text-[11px] text-slate-500">
+                                    Total malam Makkah dan Madinah maksimal {batasMalam} malam
+                                    (perjalanan {perencanaan.penerbangan?.durasi_hari} hari).
+                                </p>
+                            )}
 
                             {errors.hotel && (
                                 <p className="px-5 pb-4 text-xs text-red-500">
@@ -891,6 +933,9 @@ export default function Create({
                                                     </th>
                                                     <th className="w-28 px-3 py-3">
                                                         Mata Uang
+                                                    </th>
+                                                    <th className="w-32 px-3 py-3">
+                                                        Satuan
                                                     </th>
                                                     <th className="w-44 px-3 py-3">
                                                         Nominal
@@ -981,6 +1026,25 @@ export default function Create({
                                                         </td>
 
                                                         <td className="px-3 py-3">
+                                                            <select
+                                                                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-xs outline-none focus:border-[var(--brand)] disabled:bg-slate-50"
+                                                                value={item.satuan}
+                                                                disabled={!item.dipilih}
+                                                                aria-label={`Satuan ${item.nama_komponen}`}
+                                                                onChange={(e) =>
+                                                                    updateKomponen(
+                                                                        index,
+                                                                        "satuan",
+                                                                        e.target.value
+                                                                    )
+                                                                }
+                                                            >
+                                                                <option value="per_jamaah">Per jamaah</option>
+                                                                <option value="per_grup">Per grup</option>
+                                                            </select>
+                                                        </td>
+
+                                                        <td className="px-3 py-3">
                                                             <input
                                                                 type="number"
                                                                 min="0"
@@ -1022,7 +1086,7 @@ export default function Create({
                                                 {data.komponen.length === 0 && (
                                                     <tr>
                                                         <td
-                                                            colSpan="5"
+                                                            colSpan="6"
                                                             className="px-3 py-10 text-center text-xs text-slate-400"
                                                         >
                                                             Belum ada komponen biaya.
@@ -1040,7 +1104,7 @@ export default function Create({
                                         className="mt-0.5 shrink-0 text-slate-400"
                                     />
                                     <p className="text-[10px] leading-relaxed text-slate-500">
-                                        Centang biaya yang ingin dimasukkan ke harga paket. Nilai SAR akan dikonversi ke Rupiah menggunakan nilai tukar di bagian Identitas Alternatif.
+                                        Centang biaya yang ingin dimasukkan ke harga paket. Biaya per grup dibagi jumlah jamaah. Nilai SAR dikonversi ke Rupiah memakai nilai tukar di bagian Identitas Alternatif.
                                     </p>
                                 </div>
 

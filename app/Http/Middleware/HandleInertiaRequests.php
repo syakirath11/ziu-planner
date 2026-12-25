@@ -31,6 +31,12 @@ class HandleInertiaRequests extends Middleware
                     : null,
             ],
 
+            // PESAN SETELAH AKSI (berhasil / ditolak sistem)
+            'pesan' => fn () => [
+                'sukses' => $request->session()->get('success'),
+                'gagal' => $request->session()->get('error'),
+            ],
+
             // DAFTAR NOTIFIKASI
             'notifikasi' => fn () => $user
                 ? $user->notifications()

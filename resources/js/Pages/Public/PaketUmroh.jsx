@@ -1,561 +1,244 @@
 import React, { useMemo, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
+import { ChevronRight, Search } from "lucide-react";
 import PublicLayout from "@/Layouts/PublicLayout";
-import {
-    ArrowRight,
-    BookOpen,
-    CalendarDays,
-    Clock,
-    Hotel,
-    MapPin,
-    MessageCircle,
-    Search,
-    SlidersHorizontal,
-    X,
-} from "lucide-react";
+import { formatTanggal, hargaTerendah, kunciTanggal, rupiah } from "./bantuan";
 
-/* ============================================================
-   KONSTANTA & FUNGSI BANTU
-============================================================ */
-
-const WA_LINK = "https://wa.me/6282186227662";
-
-const formatRupiah = (angka) => {
-    if (angka === null || angka === undefined || angka === "") {
-        return "Belum tersedia";
-    }
-
-    return new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0,
-    }).format(Number(angka));
-};
-
-const kunciTanggal = (tanggal) =>
-    tanggal ? String(tanggal).slice(0, 10) : "";
-
-const parseTanggal = (tanggal) => {
-    if (!tanggal) return null;
-
-    // Menghindari pergeseran tanggal akibat zona waktu.
-    const date = new Date(`${kunciTanggal(tanggal)}T00:00:00`);
-
-    return Number.isNaN(date.getTime()) ? null : date;
-};
-
-const formatTanggal = (tanggal) => {
-    if (!tanggal) return "Jadwal belum ditentukan";
-
-    const date = parseTanggal(tanggal);
-
-    if (!date) return tanggal;
-
-    return new Intl.DateTimeFormat("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-    }).format(date);
-};
-
-const formatBulan = (kunci) => {
-    const date = parseTanggal(`${kunci}-01`);
-
-    if (!date) return kunci;
-
-    return new Intl.DateTimeFormat("id-ID", {
-        month: "long",
-        year: "numeric",
-    }).format(date);
-};
-
-const getDurasi = (penerbangan) => {
-    if (!penerbangan?.durasi_hari) {
-        return "Menyesuaikan program";
-    }
-
-    return `${penerbangan.durasi_hari} hari`;
-};
-
-const getHotel = (daftarHotel) => {
-    if (!daftarHotel || daftarHotel.length === 0) {
-        return "Informasi hotel menyusul";
-    }
-
-    const lokasi = [
-        ...new Set(
-            daftarHotel
-                .map((hotel) => hotel.jenis_lokasi || hotel.lokasi_hotel)
-                .filter(Boolean)
-        ),
-    ];
-
-    return lokasi.length > 0 ? lokasi.join(" • ") : "Hotel Makkah & Madinah";
-};
-
-const getHargaTerendah = (item) => {
-    const daftar = [
-        item.harga_jual_quad,
-        item.harga_jual_triple,
-        item.harga_jual_double,
-    ]
-        .map(Number)
-        .filter((n) => n > 0);
-
-    return daftar.length > 0 ? Math.min(...daftar) : null;
-};
+const fokus =
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69A4B] focus-visible:ring-offset-2";
 
 const URUTAN = [
-    { nilai: "terdekat", label: "Keberangkatan terdekat" },
-    { nilai: "termurah", label: "Harga terendah" },
-    { nilai: "termahal", label: "Harga tertinggi" },
+    { nilai: "terdekat", label: "Terdekat" },
+    { nilai: "termurah", label: "Termurah" },
+    { nilai: "termahal", label: "Termahal" },
 ];
 
-function KartuPaket({ item }) {
-    const perencanaan = item.perencanaan || {};
-    const penerbangan = perencanaan.penerbangan || {};
-    const hotel = item.detail_hotel || [];
-    const hargaTerendah = getHargaTerendah(item);
+// Hemat, Nyaman, dan Premium pada perencanaan yang sama tampil sebagai
+// satu jadwal keberangkatan.
+const susunJadwal = (paket) => {
+    const jadwal = new Map();
+
+    paket.forEach((item) => {
+        const { id } = item.perencanaan;
+        if (!jadwal.has(id)) {
+            jadwal.set(id, { id, foto: item.foto, ...item.perencanaan, pilihan: [] });
+        }
+        jadwal.get(id).pilihan.push(item);
+    });
+
+    return [...jadwal.values()].map((item) => {
+        const pilihan = [...item.pilihan].sort(
+            (a, b) => (hargaTerendah(a) ?? Infinity) - (hargaTerendah(b) ?? Infinity)
+        );
+
+        return {
+            ...item,
+            pilihan,
+            tanggal: kunciTanggal(item.tanggal_keberangkatan),
+            harga: hargaTerendah(pilihan[0]) ?? Infinity,
+            kata: [
+                item.nama_perencanaan,
+                item.penerbangan?.nama_maskapai,
+                ...pilihan.flatMap((p) => [
+                    p.nama_alternatif,
+                    ...p.detail_hotel.map((hotel) => hotel.nama_hotel),
+                ]),
+            ]
+                .join(" ")
+                .toLowerCase(),
+        };
+    });
+};
+
+function Jadwal({ item }) {
+    const info = [
+        item.penerbangan?.durasi_hari && `${item.penerbangan.durasi_hari} hari`,
+        item.penerbangan?.nama_maskapai,
+    ].filter(Boolean);
 
     return (
-        <Link
-            href={`/paket-umroh/${item.id}`}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition duration-300 hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69A4B] focus-visible:ring-offset-2"
-        >
-            <div className="relative h-56 overflow-hidden bg-slate-200 sm:h-60">
-                {item.brosur_url ? (
-                    <iframe
-                        src={`${item.brosur_url}?preview=1&thumbnail=1`}
-                        title={`Foto brosur ${perencanaan.nama_perencanaan || "paket umroh"}`}
-                        loading="lazy"
-                        tabIndex={-1}
-                        className="pointer-events-none absolute inset-0 h-full w-full border-0"
-                    />
-                ) : (
-                    <img
-                        src="images/makkah-login.jpg"
-                        alt={`Suasana Masjidil Haram untuk ${perencanaan.nama_perencanaan || "paket umroh"}`}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500"
-                    />
-                )}
-                <span className="absolute left-5 top-5 max-w-[calc(100%-2.5rem)] truncate rounded-full bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-[#17365D]">
-                    {item.nama_alternatif || "Paket Umroh"}
-                </span>
-            </div>
+        <li className="grid gap-5 border-t border-slate-200 py-6 first:border-t-0 md:grid-cols-[240px_minmax(0,1fr)_320px] md:items-center md:gap-8 md:py-8">
+            <img
+                src={item.foto.url}
+                alt=""
+                loading="lazy"
+                style={{ objectPosition: item.foto.posisi }}
+                className="h-52 w-full rounded-2xl object-cover md:h-44"
+            />
 
-            <div className="flex flex-1 flex-col p-5">
-                <h3 className="line-clamp-2 min-h-[3rem] text-lg font-semibold leading-7 text-[#10243A]">
-                    {perencanaan.nama_perencanaan || "Paket Umroh ZIU"}
-                </h3>
-
-                <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm text-slate-500">
-                    <div className="flex min-w-0 items-center gap-2">
-                        <CalendarDays size={19} className="shrink-0 text-[#71827E]" />
-                        <span className="truncate">
-                            {formatTanggal(perencanaan.tanggal_keberangkatan)}
-                        </span>
-                    </div>
-                    <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-600">
-                        <Clock size={15} className="text-[#71827E]" />
-                        {getDurasi(penerbangan)}
-                    </div>
-                </div>
-
-                <div className="mt-3 flex min-h-10 items-center gap-2.5 text-sm leading-5 text-slate-500">
-                    <Hotel size={19} className="shrink-0 text-[#71827E]" />
-                    <span className="line-clamp-2">{getHotel(hotel)}</span>
-                </div>
-
-                <div className="mt-auto flex items-end justify-between gap-3 border-t border-[#DCE5E1] pt-4">
-                    <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-slate-500">
-                            Mulai dari
-                        </p>
-                        <p className="mt-1 truncate text-lg font-bold tracking-tight text-[#17365D] sm:text-xl">
-                            {hargaTerendah
-                                ? formatRupiah(hargaTerendah)
-                                : "Hubungi kami"}
-                        </p>
-                    </div>
-                    <span className="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#DCE5E1] px-3.5 py-2.5 text-sm font-semibold text-[#17365D] transition group-hover:border-[#17365D] group-hover:bg-[#17365D] group-hover:text-white">
-                        Lihat Detail
+            <div className="flex items-center gap-5">
+                <p className="w-20 shrink-0 text-center">
+                    <span className="block text-5xl font-extrabold leading-none tracking-tight tabular-nums lg:text-6xl">
+                        {formatTanggal(item.tanggal, { day: "numeric" })}
                     </span>
+                    <span className="mt-1.5 block text-sm font-semibold text-[#8A6420]">
+                        {formatTanggal(item.tanggal, { month: "short", year: "numeric" })}
+                    </span>
+                </p>
+                <div className="min-w-0 border-l border-slate-200 pl-5">
+                    <h2 className="text-xl font-bold leading-snug">{item.nama_perencanaan}</h2>
+                    <p className="mt-1 text-slate-600">{info.join(", ")}</p>
                 </div>
             </div>
-        </Link>
+
+            <ul className="space-y-2">
+                {item.pilihan.map((pilihan) => (
+                    <li key={pilihan.id}>
+                        <Link
+                            href={`/paket-umroh/${pilihan.id}`}
+                            aria-label={`Lihat ${item.nama_perencanaan} ${pilihan.nama_alternatif}`}
+                            className={`group flex items-center gap-3 rounded-xl bg-[#EEF3F8] px-4 py-3 transition-colors hover:bg-[#10243A] hover:text-white ${fokus}`}
+                        >
+                            <span className="min-w-0 flex-1 truncate font-semibold">
+                                {pilihan.nama_alternatif}
+                            </span>
+                            <span className="text-right">
+                                <span className="block text-xs text-slate-600 group-hover:text-slate-200">
+                                    mulai
+                                </span>
+                                <span className="block font-bold tabular-nums">
+                                    {rupiah(hargaTerendah(pilihan))}
+                                </span>
+                            </span>
+                            <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </li>
     );
 }
 
-/* ============================================================
-   HALAMAN
-============================================================ */
-
 export default function PaketUmroh({ paket = [] }) {
     const [kata, setKata] = useState("");
-    const [bulan, setBulan] = useState("semua");
+    const [bulan, setBulan] = useState("");
     const [urutan, setUrutan] = useState("terdekat");
 
-    // Daftar bulan keberangkatan yang tersedia, untuk filter.
-    const daftarBulan = useMemo(() => {
-        const kunci = paket
-            .map((item) =>
-                kunciTanggal(item.perencanaan?.tanggal_keberangkatan).slice(0, 7)
-            )
-            .filter(Boolean);
+    const jadwal = useMemo(() => susunJadwal(paket), [paket]);
+    const daftarBulan = [...new Set(jadwal.map((j) => j.tanggal.slice(0, 7)))]
+        .filter(Boolean)
+        .sort();
 
-        return [...new Set(kunci)].sort();
-    }, [paket]);
-
-    const hasil = useMemo(() => {
-        const cari = kata.trim().toLowerCase();
-
-        const tersaring = paket.filter((item) => {
-            const perencanaan = item.perencanaan || {};
-            const penerbangan = perencanaan.penerbangan || {};
-
-            if (bulan !== "semua") {
-                const bulanItem = kunciTanggal(
-                    perencanaan.tanggal_keberangkatan
-                ).slice(0, 7);
-
-                if (bulanItem !== bulan) return false;
-            }
-
-            if (!cari) return true;
-
-            const teks = [
-                perencanaan.nama_perencanaan,
-                item.nama_alternatif,
-                penerbangan.nama_maskapai,
-                getHotel(item.detail_hotel),
-                ...(item.detail_hotel || []).map((h) => h.nama_hotel),
-            ]
-                .filter(Boolean)
-                .join(" ")
-                .toLowerCase();
-
-            return teks.includes(cari);
-        });
-
-        const urut = [...tersaring];
-
-        if (urutan === "terdekat") {
-            urut.sort((a, b) => {
-                const ta = kunciTanggal(a.perencanaan?.tanggal_keberangkatan);
-                const tb = kunciTanggal(b.perencanaan?.tanggal_keberangkatan);
-
-                if (!ta && !tb) return 0;
-                if (!ta) return 1;
-                if (!tb) return -1;
-
-                return ta.localeCompare(tb);
-            });
-        } else {
-            const arah = urutan === "termurah" ? 1 : -1;
-
-            urut.sort((a, b) => {
-                const ha = getHargaTerendah(a);
-                const hb = getHargaTerendah(b);
-
-                if (ha === null && hb === null) return 0;
-                if (ha === null) return 1;
-                if (hb === null) return -1;
-
-                return (ha - hb) * arah;
-            });
-        }
-
-        return urut;
-    }, [paket, kata, bulan, urutan]);
-
-    const adaFilter = kata.trim() !== "" || bulan !== "semua";
-
-    const resetFilter = () => {
-        setKata("");
-        setBulan("semua");
-    };
+    const hasil = jadwal
+        .filter((j) => !bulan || j.tanggal.startsWith(bulan))
+        .filter((j) => j.kata.includes(kata.trim().toLowerCase()))
+        .sort((a, b) =>
+            urutan === "terdekat"
+                ? a.tanggal.localeCompare(b.tanggal)
+                : (a.harga - b.harga) * (urutan === "termurah" ? 1 : -1)
+        );
 
     return (
-        <>
+        <PublicLayout>
             <Head title="Paket Umroh - ZIU Tour & Travel" />
 
-            <PublicLayout>
-                {/* HERO */}
-                <section className="relative overflow-hidden bg-[#10243A]">
-                    <div className="absolute inset-0">
-                        <img
-                            src="https://images.unsplash.com/photo-1565552645632-d725f8bfc19a?q=80&w=1800"
-                            alt=""
-                            className="h-full w-full object-cover opacity-25"
-                        />
-                    </div>
+            <section className="relative isolate flex min-h-[540px] items-end overflow-hidden bg-[#10243A] sm:min-h-[620px]">
+                <img
+                    src="/images/makkah-login.jpg"
+                    alt="Jamaah tawaf mengelilingi Ka'bah saat matahari terbenam"
+                    className="absolute inset-0 -z-10 h-full w-full object-cover object-bottom"
+                />
+                <div className="absolute inset-x-0 bottom-0 -z-10 h-64 bg-gradient-to-t from-[#10243A] via-[#10243A]/80 to-transparent" />
 
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#10243A] via-[#10243A]/90 to-[#10243A]/40" />
+                <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-40">
+                    <h1 className="text-[1.75rem] font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl">
+                        Kapan Anda ingin umroh?
+                    </h1>
 
-                    <div className="relative mx-auto max-w-7xl px-5 py-12 lg:px-8 lg:py-16">
-                        <p className="mb-3 text-xs font-semibold uppercase tracking-[3px] text-[#C69A4B]">
-                            ZIU Tour & Travel
-                        </p>
-
-                        <h1 className="max-w-2xl text-3xl font-bold leading-tight text-white md:text-4xl">
-                            Temukan Paket Umroh
-                            <span className="block text-[#D6B36F]">
-                                Pilihan Anda
-                            </span>
-                        </h1>
-
-                        <p className="mt-3 max-w-xl text-sm leading-6 text-slate-200">
-                            Pilih perjalanan ibadah yang sesuai dengan
-                            kebutuhan dan rencana Anda bersama ZIU Tour & Travel
-                            Haji & Umroh Service.
-                        </p>
-
-                        <div className="mt-6 flex flex-wrap gap-3 text-xs text-slate-100">
-                            <span className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 backdrop-blur">
-                                <BookOpen size={14} className="text-[#D6B36F]" />
-                                Brosur lengkap tiap paket
-                            </span>
-
-                            <span className="flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 backdrop-blur">
-                                <MapPin size={14} className="text-[#D6B36F]" />
-                                {paket.length} paket tersedia
-                            </span>
-                        </div>
-                    </div>
-                </section>
-
-                {/* DAFTAR PAKET */}
-                <section className="bg-[#F8F9FB] py-10">
-                    <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-                        <div className="mb-6">
-                            <p className="text-xs font-semibold uppercase tracking-widest text-[#C69A4B]">
-                                Pilihan Perjalanan
-                            </p>
-
-                            <h2 className="mt-1 text-2xl font-bold text-[#10243A]">
-                                Paket Umroh Kami
-                            </h2>
-
-                            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
-                                Pilihan perjalanan umroh dari ZIU Tour & Travel.
-                                Pilih paket untuk melihat informasi lengkap.
-                            </p>
-                        </div>
-
-                        {paket.length > 0 && (
-                            <div className="mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-                                <div className="grid gap-3 md:grid-cols-[1fr_220px_220px]">
-                                    {/* Pencarian */}
-                                    <label className="relative block">
-                                        <span className="sr-only">
-                                            Cari paket
-                                        </span>
-                                        <Search
-                                            size={16}
-                                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                                        />
-                                        <input
-                                            type="search"
-                                            value={kata}
-                                            onChange={(e) =>
-                                                setKata(e.target.value)
-                                            }
-                                            placeholder="Cari nama paket, maskapai, atau hotel"
-                                            className="h-11 w-full rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
-                                        />
-                                    </label>
-
-                                    {/* Bulan keberangkatan */}
-                                    <label className="relative block">
-                                        <span className="sr-only">
-                                            Bulan keberangkatan
-                                        </span>
-                                        <CalendarDays
-                                            size={16}
-                                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                                        />
-                                        <select
-                                            value={bulan}
-                                            onChange={(e) =>
-                                                setBulan(e.target.value)
-                                            }
-                                            className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
-                                        >
-                                            <option value="semua">
-                                                Semua bulan
-                                            </option>
-                                            {daftarBulan.map((b) => (
-                                                <option key={b} value={b}>
-                                                    {formatBulan(b)}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-
-                                    {/* Urutan */}
-                                    <label className="relative block">
-                                        <span className="sr-only">
-                                            Urutkan
-                                        </span>
-                                        <SlidersHorizontal
-                                            size={16}
-                                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                                        />
-                                        <select
-                                            value={urutan}
-                                            onChange={(e) =>
-                                                setUrutan(e.target.value)
-                                            }
-                                            className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-[#F8F9FB] pl-10 pr-3 text-sm text-slate-700 focus:border-[#C69A4B] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#C69A4B]/30"
-                                        >
-                                            {URUTAN.map((u) => (
-                                                <option
-                                                    key={u.nilai}
-                                                    value={u.nilai}
-                                                >
-                                                    {u.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                </div>
-
-                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                                    <p aria-live="polite">
-                                        Menampilkan{" "}
-                                        <strong className="text-[#10243A]">
-                                            {hasil.length}
-                                        </strong>{" "}
-                                        dari {paket.length} paket
-                                    </p>
-
-                                    {adaFilter && (
-                                        <button
-                                            type="button"
-                                            onClick={resetFilter}
-                                            className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 font-semibold text-slate-600 transition hover:bg-slate-200"
-                                        >
-                                            <X size={12} />
-                                            Hapus filter
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {paket.length > 0 && (
-                            <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50/80 px-5 py-4 text-sm leading-6 text-amber-800">
-                                Informasi paket dan harga dapat berubah. Silakan
-                                hubungi tim ZIU untuk konfirmasi jadwal dan
-                                ketersediaan.
-                            </p>
-                        )}
-
-                        {paket.length === 0 ? (
-                            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
-                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F3E9]">
-                                    <MapPin
-                                        size={22}
-                                        className="text-[#C69A4B]"
-                                    />
-                                </div>
-
-                                <h3 className="mt-4 text-base font-bold text-[#10243A]">
-                                    Paket Umroh Belum Tersedia
-                                </h3>
-
-                                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                    Saat ini belum ada paket umroh yang bisa
-                                    ditampilkan. Silakan hubungi tim ZIU Tour &
-                                    Travel melalui WhatsApp.
-                                </p>
-
-                                <a
-                                    href={WA_LINK}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C69A4B]"
-                                >
-                                    Tanya via WhatsApp
-                                    <ArrowRight size={14} />
-                                </a>
-                            </div>
-                        ) : hasil.length === 0 ? (
-                            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
-                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F8F3E9]">
-                                    <Search
-                                        size={22}
-                                        className="text-[#C69A4B]"
-                                    />
-                                </div>
-
-                                <h3 className="mt-4 text-base font-bold text-[#10243A]">
-                                    Tidak ada paket yang cocok
-                                </h3>
-
-                                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-                                    Coba ubah kata kunci atau pilih bulan
-                                    keberangkatan yang lain.
-                                </p>
-
+                    {daftarBulan.length > 0 && (
+                        <div className="-mx-5 mt-5 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Bulan keberangkatan">
+                            {["", ...daftarBulan].map((nilai) => (
                                 <button
+                                    key={nilai || "semua"}
                                     type="button"
-                                    onClick={resetFilter}
-                                    className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#C69A4B]"
+                                    aria-pressed={bulan === nilai}
+                                    onClick={() => setBulan(nilai)}
+                                    className={`shrink-0 rounded-full px-5 py-3 text-sm font-semibold transition-colors ${fokus} ${
+                                        bulan === nilai
+                                            ? "bg-[#E9BC62] text-[#10243A]"
+                                            : "bg-white text-[#10243A] hover:bg-[#EEF3F8]"
+                                    }`}
                                 >
-                                    Hapus filter
+                                    {nilai
+                                        ? formatTanggal(`${nilai}-01`, { month: "long", year: "numeric" })
+                                        : "Semua"}
                                 </button>
-                            </div>
-                        ) : (
-                            <div
-                                className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${
-                                    hasil.length > 2 ? "lg:grid-cols-3" : "lg:grid-cols-2"
-                                }`}
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </section>
+
+            <section className="mx-auto max-w-6xl px-5 pb-16 pt-8">
+                {jadwal.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-3 pb-2">
+                        <p aria-live="polite" className="w-full font-semibold sm:mr-auto sm:w-auto">
+                            {hasil.length} jadwal
+                        </p>
+                        <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
+                            <span className="sr-only">Cari paket, hotel, atau maskapai</span>
+                            <Search
+                                size={17}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                            />
+                            <input
+                                type="search"
+                                value={kata}
+                                onChange={(e) => setKata(e.target.value)}
+                                placeholder="Cari"
+                                className={`h-11 w-full rounded-full border border-slate-300 bg-white pl-11 pr-4 text-base placeholder:text-slate-500 sm:text-sm ${fokus}`}
+                            />
+                        </label>
+                        <label>
+                            <span className="sr-only">Urutkan</span>
+                            <select
+                                value={urutan}
+                                onChange={(e) => setUrutan(e.target.value)}
+                                className={`h-11 rounded-full border border-slate-300 bg-white px-4 text-base sm:text-sm ${fokus}`}
                             >
-                                {hasil.map((item) => (
-                                    <KartuPaket key={item.id} item={item} />
+                                {URUTAN.map((u) => (
+                                    <option key={u.nilai} value={u.nilai}>
+                                        {u.label}
+                                    </option>
                                 ))}
-                            </div>
+                            </select>
+                        </label>
+                    </div>
+                )}
+
+                {hasil.length > 0 ? (
+                    <ul>
+                        {hasil.map((item) => (
+                            <Jadwal key={item.id} item={item} />
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="py-20 text-center">
+                        <p className="text-lg font-bold">
+                            {jadwal.length ? "Tidak ada jadwal yang cocok" : "Jadwal baru segera hadir"}
+                        </p>
+                        {jadwal.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setKata("");
+                                    setBulan("");
+                                }}
+                                className={`mt-4 rounded-full bg-[#10243A] px-5 py-3 text-sm font-semibold text-white ${fokus}`}
+                            >
+                                Tampilkan semua
+                            </button>
                         )}
                     </div>
-                </section>
+                )}
 
-                {/* CTA */}
-                <section className="bg-white py-12">
-                    <div className="mx-auto max-w-5xl px-5">
-                        <div className="rounded-lg bg-[#10243A] px-6 py-10 text-center sm:px-10">
-                            <MapPin
-                                size={26}
-                                className="mx-auto text-[#D6B36F]"
-                            />
-
-                            <h2 className="mt-3 text-xl font-bold text-white md:text-2xl">
-                                Masih Bingung Memilih Paket Umroh?
-                            </h2>
-
-                            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300">
-                                Tim ZIU Tour & Travel siap membantu memberikan
-                                informasi dan konsultasi perjalanan sesuai
-                                kebutuhan Anda.
-                            </p>
-
-                            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                                <a
-                                    href={WA_LINK}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-full bg-[#C69A4B] px-6 py-3 text-sm font-semibold text-[#10243A] transition hover:bg-[#D6B36F]"
-                                >
-                                    <MessageCircle size={16} />
-                                    Chat WhatsApp
-                                </a>
-
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </PublicLayout>
-        </>
+                {hasil.length > 0 && (
+                    <p className="border-t border-slate-200 pt-5 text-sm text-slate-600">
+                        Harga per orang. Harga dan ketersediaan dapat berubah.
+                    </p>
+                )}
+            </section>
+        </PublicLayout>
     );
 }

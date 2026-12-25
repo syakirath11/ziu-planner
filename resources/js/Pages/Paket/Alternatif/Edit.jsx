@@ -49,68 +49,60 @@ const lokasiSama = (lokasi, tujuan) => {
     return value.includes("madinah") || value.includes("medina");
 };
 
-// Komponen standar yang selalu muncul pada setiap alternatif.
-// Tiket penerbangan tidak dimasukkan karena sudah dihitung otomatis.
-const KOMPONEN_STANDAR = [
-    { kode: "hotel_transit", nama_komponen: "Hotel Transit Domestik" },
-    { kode: "visa", nama_komponen: "Visa" },
-    { kode: "handling", nama_komponen: "Handling Jakarta/Palembang" },
-    { kode: "kereta_cepat", nama_komponen: "Kereta Cepat" },
-    { kode: "makan", nama_komponen: "Makan Domestik" },
-    { kode: "thaif", nama_komponen: "City Tour Thaif" },
-    { kode: "perlengkapan", nama_komponen: "Perlengkapan Jamaah" },
-    { kode: "ustad", nama_komponen: "Ustad" },
-    { kode: "adm", nama_komponen: "ADM" },
-    { kode: "faedah_ziu", nama_komponen: "Faedah ZIU" },
-    { kode: "faedah_agen", nama_komponen: "Faedah Agen" },
-    { kode: "service_arab", nama_komponen: "Service Arab" },
-    { kode: "asuransi", nama_komponen: "Asuransi" },
-];
-
 const normalisasiNama = (nama) =>
     String(nama || "").trim().toLowerCase();
 
-const buatDataKomponen = (detailTersimpan = []) => {
-    const detail = [...detailTersimpan];
+// Komponen yang sudah tersimpan tampil lebih dulu, lalu komponen master
+// yang belum dipakai supaya bisa ditambahkan.
+const buatDataKomponen = (tersimpan = [], master = []) => {
+    const dipakai = tersimpan.map((item) => ({
+        kode: `tersimpan-${item.id}`,
+        id_komponen_biaya: item.id_komponen_biaya ?? null,
+        nama_komponen: item.nama_komponen || "",
+        kategori: item.kategori ?? null,
+        satuan: item.satuan || "per_jamaah",
+        mata_uang: item.mata_uang || "IDR",
+        nominal: item.nominal ?? "0",
+        keterangan: item.keterangan ?? null,
+        dipilih: true,
+        standar: Boolean(item.id_komponen_biaya),
+    }));
 
-    const standar = KOMPONEN_STANDAR.map((master) => {
-        const tersimpan = detail.find(
-            (item) =>
-                normalisasiNama(item.nama_komponen) ===
-                normalisasiNama(master.nama_komponen)
-        );
-
-        return {
-            kode: master.kode,
-            nama_komponen:
-                tersimpan?.nama_komponen || master.nama_komponen,
-            mata_uang: tersimpan?.mata_uang || "IDR",
-            nominal: tersimpan?.nominal ?? "0",
-            dipilih: Boolean(tersimpan),
-            standar: true,
-        };
-    });
-
-    // Komponen tambahan yang pernah disimpan tetap ditampilkan.
-    const tambahan = detail
+    const belumDipakai = master
         .filter(
             (item) =>
-                !KOMPONEN_STANDAR.some(
-                    (master) =>
-                        normalisasiNama(master.nama_komponen) ===
-                        normalisasiNama(item.nama_komponen)
+                !tersimpan.some(
+                    (detail) =>
+                        detail.id_komponen_biaya === item.id_komponen_biaya ||
+                        normalisasiNama(detail.nama_komponen) ===
+                            normalisasiNama(item.nama_komponen)
                 )
         )
         .map((item) => ({
-            kode: `tersimpan-${item.id || normalisasiNama(item.nama_komponen)}`,
-            nama_komponen: item.nama_komponen || "",
+            kode: `master-${item.id_komponen_biaya}`,
+            id_komponen_biaya: item.id_komponen_biaya,
+            nama_komponen: item.nama_komponen,
+            kategori: item.kategori ?? null,
+            satuan: item.satuan || "per_jamaah",
             mata_uang: item.mata_uang || "IDR",
             nominal: item.nominal ?? "0",
-            dipilih: true,
-            standar: false,
+            keterangan: item.keterangan ?? null,
+            dipilih: false,
+            standar: true,
         }));
 
-    return [...standar, ...tambahan];
+    return [...dipakai, ...belumDipakai];
+};
+
+const periodeSesuaiPerjalanan = (item, perencanaan) => {
+    const potong = (nilai) => String(nilai || "").slice(0, 10);
+    const berangkat = potong(perencanaan?.tanggal_keberangkatan);
+    const pulang = potong(perencanaan?.penerbangan?.tanggal_kepulangan) || berangkat;
+
+    return (
+        !berangkat ||
+        (potong(item.mulai) <= pulang && potong(item.akhir) >= berangkat)
+    );
 };
 
 const buatDataHotel = (alternatif, hotelTersedia) => {
@@ -131,7 +123,8 @@ const buatDataHotel = (alternatif, hotelTersedia) => {
         const mulai = (bagian[0] || "").trim().substring(0, 10);
         const akhir = (bagian[1] || "").trim().substring(0, 10);
 
-        const periodeIndex = daftar.findIndex(
+        // Nomor periode memakai data asli (periode_index), bukan urutan tampil.
+        const periode = daftar.find(
             (item) =>
                 String(item.mulai || "").substring(0, 10) === mulai &&
                 String(item.akhir || "").substring(0, 10) === akhir
@@ -142,7 +135,7 @@ const buatDataHotel = (alternatif, hotelTersedia) => {
                 ? String(detail.id_penawaran_hotel)
                 : "",
             jenis_lokasi: jenis,
-            periode_index: String(periodeIndex >= 0 ? periodeIndex : 0),
+            periode_index: periode ? String(periode.periode_index) : "",
             jumlah_malam: String(
                 detail?.jumlah_malam || (jenis === "Makkah" ? 5 : 4)
             ),
@@ -167,7 +160,7 @@ function ErrorText({ children }) {
     ) : null;
 }
 
-function HotelField({ jenis, hotelTersedia, value, onChange, errors }) {
+function HotelField({ jenis, hotelTersedia, perencanaan, value, onChange, errors }) {
     const pilihanHotel = hotelTersedia.filter((hotel) =>
         lokasiSama(hotel.lokasi_hotel, jenis)
     );
@@ -178,7 +171,9 @@ function HotelField({ jenis, hotelTersedia, value, onChange, errors }) {
     );
 
     const daftarPeriode = hotelTerpilih?.data_periode_harga || [];
-    const periode = daftarPeriode[Number(value.periode_index)];
+    const periode = daftarPeriode.find(
+        (item) => String(item.periode_index) === String(value.periode_index)
+    );
 
     return (
         <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
@@ -196,13 +191,19 @@ function HotelField({ jenis, hotelTersedia, value, onChange, errors }) {
                     <Label>Pilih penawaran hotel</Label>
                     <select
                         value={value.id_penawaran_hotel}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                            const cocok = hotelTersedia
+                                .find((item) => String(item.id) === e.target.value)
+                                ?.data_periode_harga?.find((item) =>
+                                    periodeSesuaiPerjalanan(item, perencanaan)
+                                );
+
                             onChange({
                                 ...value,
                                 id_penawaran_hotel: e.target.value,
-                                periode_index: "0",
-                            })
-                        }
+                                periode_index: cocok ? String(cocok.periode_index) : "",
+                            });
+                        }}
                         className={fieldClass}
                     >
                         <option value="">Pilih hotel {jenis}</option>
@@ -229,17 +230,18 @@ function HotelField({ jenis, hotelTersedia, value, onChange, errors }) {
                             disabled={!hotelTerpilih || !daftarPeriode.length}
                             className={fieldClass}
                         >
-                            {daftarPeriode.length ? (
-                                daftarPeriode.map((item, index) => (
-                                    <option key={index} value={index}>
-                                        {tanggal(item.mulai)} - {tanggal(item.akhir)}
-                                    </option>
-                                ))
-                            ) : (
-                                <option value="0">
-                                    Tidak ada periode harga
+                            <option value="">
+                                {daftarPeriode.length ? "Pilih periode" : "Tidak ada periode harga"}
+                            </option>
+                            {daftarPeriode.map((item) => (
+                                <option
+                                    key={item.periode_index}
+                                    value={item.periode_index}
+                                    disabled={!periodeSesuaiPerjalanan(item, perencanaan)}
+                                >
+                                    {tanggal(item.mulai)} - {tanggal(item.akhir)}
                                 </option>
-                            )}
+                            ))}
                         </select>
                         <ErrorText>{errors?.periode_index}</ErrorText>
                     </div>
@@ -289,6 +291,7 @@ export default function Edit({
     alternatif,
     hotel = [],
     komponen = [],
+    komponenMaster = [],
 }) {
     const {
         data,
@@ -302,7 +305,7 @@ export default function Edit({
         deskripsi: alternatif.deskripsi || "",
         kurs_sar: String(alternatif.kurs_sar || 4900),
         hotel: buatDataHotel(alternatif, hotel),
-        komponen: buatDataKomponen(komponen),
+        komponen: buatDataKomponen(komponen, komponenMaster),
     });
 
     const [filterTerpilih, setFilterTerpilih] = useState(true);
@@ -346,7 +349,10 @@ export default function Edit({
             ...data.komponen,
             {
                 kode: `tambahan-${Date.now()}`,
+                id_komponen_biaya: null,
                 nama_komponen: "",
+                kategori: null,
+                satuan: "per_jamaah",
                 mata_uang: "IDR",
                 nominal: "0",
                 dipilih: true,
@@ -368,11 +374,7 @@ export default function Edit({
             ...form,
             komponen: form.komponen
                 .filter((item) => item.dipilih)
-                .map(({ kode, standar, dipilih, ...item }) => ({
-                    nama_komponen: item.nama_komponen,
-                    mata_uang: item.mata_uang,
-                    nominal: item.nominal,
-                })),
+                .map(({ kode, standar, dipilih, ...item }) => item),
         }));
 
         put(
@@ -517,6 +519,7 @@ export default function Edit({
                                     key={item.jenis_lokasi}
                                     jenis={item.jenis_lokasi}
                                     hotelTersedia={hotel}
+                                    perencanaan={perencanaan}
                                     value={item}
                                     onChange={(value) =>
                                         ubahHotel(index, value)
@@ -574,9 +577,10 @@ export default function Edit({
                         <div className="space-y-1.5 p-2.5">
                             <ErrorText>{errors.komponen}</ErrorText>
 
-                            <div className="hidden grid-cols-[minmax(0,1fr)_112px_76px_26px] items-center gap-2 px-2 text-[10px] font-semibold text-slate-500 sm:grid">
+                            <div className="hidden grid-cols-[minmax(0,1fr)_112px_104px_76px_26px] items-center gap-2 px-2 text-[10px] font-semibold text-slate-500 sm:grid">
                                 <span>Komponen</span>
                                 <span>Nominal</span>
+                                <span>Satuan</span>
                                 <span>Mata Uang</span>
                                 <span></span>
                             </div>
@@ -594,7 +598,7 @@ export default function Edit({
                                                     : "border-slate-100 bg-slate-50"
                                             }`}
                                         >
-                                            <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_112px_76px_26px] sm:items-center sm:gap-2">
+                                            <div className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_112px_104px_76px_26px] sm:items-center sm:gap-2">
                                                 <div className="flex min-w-0 items-center gap-2">
                                                     <button
                                                         type="button"
@@ -683,6 +687,28 @@ export default function Edit({
 
                                                 <div>
                                                     <label className="mb-0.5 block text-[10px] text-slate-400 sm:hidden">
+                                                        Satuan
+                                                    </label>
+                                                    <select
+                                                        value={item.satuan}
+                                                        disabled={!item.dipilih}
+                                                        aria-label={`Satuan ${item.nama_komponen}`}
+                                                        onChange={(e) =>
+                                                            ubahKomponen(
+                                                                index,
+                                                                "satuan",
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                        className="w-full rounded-md border border-slate-200 bg-white px-1.5 py-1.5 text-xs text-slate-700 outline-none focus:border-amber-400 disabled:bg-slate-50 disabled:text-slate-400"
+                                                    >
+                                                        <option value="per_jamaah">Per jamaah</option>
+                                                        <option value="per_grup">Per grup</option>
+                                                    </select>
+                                                </div>
+
+                                                <div>
+                                                    <label className="mb-0.5 block text-[10px] text-slate-400 sm:hidden">
                                                         Mata uang
                                                     </label>
                                                     <select
@@ -729,7 +755,7 @@ export default function Edit({
                                             onClick={() => setFilterTerpilih(false)}
                                             className="mt-1 text-[11px] font-semibold text-amber-700 hover:underline"
                                         >
-                                            Pilih komponen standar
+                                            Pilih komponen dari master
                                         </button>
                                     </div>
                                 )}

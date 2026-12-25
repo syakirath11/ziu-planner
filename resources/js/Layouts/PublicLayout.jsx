@@ -1,264 +1,65 @@
+import React from "react";
+import { Link } from "@inertiajs/react";
+import { MessageCircle } from "lucide-react";
+import { WA_LINK } from "@/Pages/Public/bantuan";
 
-import React, { useState } from "react";
-import { Link, usePage } from "@inertiajs/react";
-import {
-    Menu,
-    X,
-    Phone,
-    MapPin,
-    ArrowRight,
-} from "lucide-react";
+// Halaman publik hanya menampilkan informasi paket yang sudah disetujui
+// Owner (BAB 1, batasan no. 4): tanpa pendaftaran, pemesanan, pembayaran.
+const fokus =
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C69A4B] focus-visible:ring-offset-2";
 
-export default function PublicLayout({ children }) {
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const { url } = usePage();
-
-    // Halaman publik hanya menampilkan informasi paket yang sudah disetujui
-    // Owner (BAB 1, batasan no. 4): tanpa pendaftaran, pemesanan, pembayaran.
-    const navigation = [{ label: "Paket Umroh", href: "/paket-umroh" }];
-    const WA_LINK = "https://wa.me/6282186227662";
-
-    const isActive = (href) => {
-        if (href === "/") return url === "/";
-        return url.startsWith(href);
-    };
-
+export default function PublicLayout({ children, adaBilahBawah = false }) {
     return (
-        <div className="min-h-screen bg-white text-slate-800">
-            {/* NAVBAR */}
-           
-<header className="sticky top-0 z-50 bg-white">
-    <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 lg:px-8">
-        {/* LOGO */}
-        <Link href="/" className="flex items-center gap-3">
-            <img
-                src="/images/logoziu.png"
-                alt="ZIU Travel"
-                className="h-12 w-auto object-contain"
-            />
-            <div className="hidden sm:block">
-                <p className="text-lg font-bold text-[#10243A]">
-                    ZIU TRAVEL
-                </p>
-                <p className="text-[10px] tracking-[2px] text-[#C69A4B]">
-                    ZAHRA IBADAH UMAT
-                </p>
-            </div>
-        </Link>
-
-        {/* MENU DESKTOP */}
-        <nav className="hidden items-center gap-6 lg:flex">
-            {navigation.map((item) => (
-                <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`text-sm font-medium transition hover:text-[#C69A4B] ${
-                        isActive(item.href)
-                            ? "text-[#C69A4B]"
-                            : "text-[#10243A]"
-                    }`}
-                >
-                    {item.label}
-                </Link>
-            ))}
-        </nav>
-
-        {/* TOMBOL DESKTOP */}
-        <div className="hidden items-center gap-3 lg:flex">
-            <Link
-                href="/login"
-                className="rounded-full border border-[#10243A] px-5 py-2.5 text-sm font-semibold text-[#10243A] hover:bg-[#10243A] hover:text-white"
-            >
-                Login
-            </Link>
-
-            <a
-                href={WA_LINK}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-[#10243A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C69A4B]"
-            >
-                Tanya via WhatsApp
-            </a>
-        </div>
-
-        {/* TOMBOL MENU HP */}
-        <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="rounded-lg p-2 text-[#10243A] lg:hidden"
-            aria-label="Buka menu"
-        >
-            {mobileMenuOpen ? <X size={25} /> : <Menu size={25} />}
-        </button>
-    </div>
-
-    {/* MENU MOBILE */}
-    {mobileMenuOpen && (
-        <div className="border-t border-slate-100 bg-white px-5 py-4 shadow-lg lg:hidden">
-            <nav className="flex flex-col gap-1">
-                {navigation.map((item) => (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="border-b border-slate-100 py-3 text-sm font-medium text-[#10243A]"
-                    >
-                        {item.label}
+        <div className="flex min-h-screen flex-col bg-white font-publik text-[#10243A] antialiased">
+            <header className="sticky top-0 z-50 border-b border-slate-100 bg-white">
+                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-2.5">
+                    <Link href="/paket-umroh" className={`flex items-center gap-3 rounded ${fokus}`}>
+                        <img src="/images/logoziu.png" alt="ZIU Tour & Travel" className="h-10 w-auto" />
+                        <span className="hidden text-sm font-bold leading-tight sm:block">
+                            Zahra Ibadah Umat
+                        </span>
                     </Link>
-                ))}
 
-                <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="mt-3 rounded-full border border-[#10243A] px-5 py-3 text-center text-sm font-semibold text-[#10243A]"
-                >
-                    Login
-                </Link>
-
-                <a
-                    href={WA_LINK}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 rounded-full bg-[#10243A] px-5 py-3 text-center text-sm font-semibold text-white"
-                >
-                    Tanya via WhatsApp
-                </a>
-            </nav>
-        </div>
-    )}
-</header>
-
-
-            {/* MAIN CONTENT */}
-            <main>{children}</main>
-
-            {/* FOOTER */}
-            <footer className="bg-[#10243A] text-white">
-                {/* FOOTER CONTENT */}
-                <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:grid-cols-2 lg:px-8">
-                    {/* COMPANY */}
-                    <div>
-                        <div className="mb-5 flex items-center gap-3">
-                            <img
-                                src="/images/logoziu.png"
-                                alt="ZIU Travel"
-                                className="h-12 w-auto rounded bg-white p-1 object-contain"
-                            />
-                            <div>
-                                <h3 className="text-lg font-bold">
-                                    ZIU TRAVEL
-                                </h3>
-                                <p className="text-[10px] tracking-[2px] text-[#C69A4B]">
-                                    ZAHRA IBADAH UMAT
-                                </p>
-                            </div>
-                        </div>
-
-                        <p className="text-sm leading-7 text-slate-300">
-                            PT Zahra Ibadah Umat hadir untuk membantu
-                            perjalanan ibadah umroh Anda dengan pelayanan
-                            yang aman, nyaman, dan penuh makna.
-                        </p>
-
-                        {/* SOCIAL MEDIA */}
-                        <div className="mt-6 flex items-center gap-3">
-                            {/* INSTAGRAM */}
-                            <a
-                                href="https://www.instagram.com/ziutourandtravel/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label="Instagram ZIU"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#C69A4B] hover:bg-[#C69A4B]"
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    className="h-5 w-5"
-                                    stroke="currentColor"
-                                    strokeWidth="1.8"
-                                >
-                                    <rect
-                                        x="3"
-                                        y="3"
-                                        width="18"
-                                        height="18"
-                                        rx="5"
-                                    />
-                                    <circle cx="12" cy="12" r="4" />
-                                    <circle
-                                        cx="17.5"
-                                        cy="6.5"
-                                        r="1"
-                                        fill="currentColor"
-                                        stroke="none"
-                                    />
-                                </svg>
-                            </a>
-
-                            {/* FACEBOOK */}
-                            <a
-                                href="#"
-                                aria-label="Facebook ZIU"
-                                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#C69A4B] hover:bg-[#C69A4B]"
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    fill="currentColor"
-                                    className="h-5 w-5"
-                                >
-                                    <path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.6V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.2v3h2.8v8h3.5Z" />
-                                </svg>
-                            </a>
-                        </div>
-                    </div>
-
-                    {/* CONTACT */}
-                    <div>
-                        <h3 className="mb-5 text-base font-bold">
-                            Hubungi Kami
-                        </h3>
-
-                        <div className="space-y-4 text-sm text-slate-300">
-                            <div className="flex items-start gap-3">
-                                <MapPin
-                                    size={18}
-                                    className="mt-1 shrink-0 text-[#C69A4B]"
-                                />
-                                <p>
-                                    Palembang, Sumatera Selatan, Indonesia
-                                </p>
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <Phone
-                                    size={18}
-                                    className="shrink-0 text-[#C69A4B]"
-                                />
-                                <p>+62 821-8622-7662 (WhatsApp)</p>
-                            </div>
-                        </div>
-
+                    <div className="flex items-center gap-1 sm:gap-3">
+                        <Link
+                            href="/login"
+                            className={`rounded-full px-3 py-2.5 text-sm font-medium text-slate-600 hover:text-[#10243A] ${fokus}`}
+                        >
+                            Login
+                        </Link>
                         <a
                             href={WA_LINK}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#C69A4B] hover:text-white"
+                            className={`inline-flex items-center gap-2 rounded-full bg-[#10243A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1D3E63] ${fokus}`}
                         >
-                            Tanya via WhatsApp
-                            <ArrowRight size={16} />
+                            <MessageCircle size={17} aria-hidden="true" />
+                            WhatsApp
                         </a>
                     </div>
                 </div>
+            </header>
 
-                {/* COPYRIGHT */}
-                <div className="border-t border-white/10">
-                    <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-5 py-5 text-xs text-slate-400 sm:flex-row lg:px-8">
-                        <p>
-                            © {new Date().getFullYear()} PT Zahra Ibadah
-                            Umat. Seluruh hak cipta dilindungi.
-                        </p>
-                        <p>ZIU Travel — Sahabat Perjalanan Ibadah Anda</p>
+            <main className="flex-1">{children}</main>
+
+            <footer className={`bg-[#10243A] text-sm text-slate-300 ${adaBilahBawah ? "pb-20 lg:pb-0" : ""}`}>
+                <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <p className="font-bold text-white">PT Zahra Ibadah Umat</p>
+                        <p className="mt-1">Palembang, Sumatera Selatan</p>
+                    </div>
+                    <div className="flex flex-wrap gap-x-6 gap-y-2">
+                        <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={`rounded py-1 hover:text-white ${fokus}`}>
+                            0821-8622-7662
+                        </a>
+                        <a
+                            href="https://www.instagram.com/ziutourandtravel/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`rounded py-1 hover:text-white ${fokus}`}
+                        >
+                            Instagram
+                        </a>
                     </div>
                 </div>
             </footer>

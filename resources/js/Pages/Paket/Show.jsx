@@ -13,6 +13,7 @@ import {
     ChevronDown,
     ChevronUp,
     Clock,
+    Copy,
     Send,
     Calculator,
     Trash2,
@@ -351,7 +352,9 @@ export default function Show({
         if (!konfirmasi || memproses) return;
 
         router.post(
-            `${baseUrl}/alternatif/${konfirmasi.id}/ajukan`,
+            konfirmasi.semua
+                ? `${baseUrl}/ajukan-semua`
+                : `${baseUrl}/alternatif/${konfirmasi.id}/ajukan`,
             {},
             {
                 preserveScroll: true,
@@ -364,6 +367,29 @@ export default function Show({
             }
         );
     };
+
+    const salin = (item) => {
+        router.post(
+            `${baseUrl}/alternatif/${item.id}/salin`,
+            {},
+            {
+                onStart: () => setMemproses(true),
+                onFinish: () => setMemproses(false),
+            }
+        );
+    };
+
+    const daftarDraft = daftarAlternatif.filter(
+        (item) => item.status_persetujuan === "draft"
+    );
+
+    const ajukanSemua = () =>
+        setKonfirmasi({
+            semua: true,
+            nama_alternatif: daftarDraft
+                .map((item) => item.nama_alternatif)
+                .join(", "),
+        });
 
     const tutupEditorKomponen = () => {
         setKomponenEditorTerbuka(false);
@@ -380,7 +406,7 @@ export default function Show({
             kategori: komponen?.kategori || "Operasional",
             satuan: komponen?.satuan || "per_jamaah",
             nominal_default: komponen?.nominal_default ?? "",
-            mata_uang: komponen?.mata_uang || "IDR",
+            mata_uang: komponen?.mata_uang === "SAR" ? "SAR" : "IDR",
             keterangan: komponen?.keterangan || "",
         });
         setKomponenEditorTerbuka(true);
@@ -449,6 +475,19 @@ export default function Show({
                         <Pencil size={11} />
                         Edit
                     </Link>
+                )}
+
+                {bisaKelolaAlternatif && (
+                    <button
+                        type="button"
+                        onClick={() => salin(item)}
+                        disabled={memproses}
+                        title="Buat alternatif baru dari isi alternatif ini"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1.5 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                    >
+                        <Copy size={11} />
+                        Salin
+                    </button>
                 )}
 
                 {bolehAjukan && (
@@ -659,7 +698,9 @@ export default function Show({
                                         className:
                                             "font-semibold text-slate-800",
                                         render: (k) =>
-                                            nilai(k.nama_komponen),
+                                            k.satuan === "per_grup"
+                                                ? `${nilai(k.nama_komponen)} (per grup)`
+                                                : nilai(k.nama_komponen),
                                     },
                                     {
                                         header: "Nominal (Rp)",
@@ -729,7 +770,7 @@ export default function Show({
                                     <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[9px] font-bold text-amber-800">
                                         {perencanaan.status === "selesai"
                                             ? "Selesai"
-                                            : daftarAlternatif.length
+                                            : perencanaan.status === "proses"
                                               ? "Dalam Proses"
                                               : "Draft"}
                                     </span>
@@ -772,6 +813,16 @@ export default function Show({
                                     <Calculator size={13} />
                                     Tinjau
                                 </Link>
+                                {isAdmin && daftarDraft.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={ajukanSemua}
+                                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--brand)] px-3 py-2 text-[10px] font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-50)]"
+                                    >
+                                        <Send size={13} />
+                                        Ajukan Semua Draft ({daftarDraft.length})
+                                    </button>
+                                )}
                                 {bisaKelolaAlternatif && (
                                     <Link
                                         href={urlBuatAlternatif}
@@ -1052,7 +1103,6 @@ export default function Show({
                                 >
                                     <option value="IDR">IDR</option>
                                     <option value="SAR">SAR</option>
-                                    <option value="USD">USD</option>
                                 </select>
                             </label>
 

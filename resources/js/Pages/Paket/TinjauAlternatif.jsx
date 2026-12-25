@@ -202,7 +202,7 @@ export default function TinjauAlternatif({ perencanaan }) {
             );
 
             return komponenAlt
-                ? `${komponenAlt.nominal}|${komponenAlt.mata_uang}`
+                ? `${komponenAlt.nominal}|${komponenAlt.mata_uang}|${komponenAlt.satuan}`
                 : "tidak-ada";
         });
 
@@ -439,6 +439,7 @@ export default function TinjauAlternatif({ perencanaan }) {
                                                             >
                                                                 <span className="min-w-0 text-slate-600">
                                                                     {komponen.nama_komponen}
+                                                                    {komponen.satuan === "per_grup" ? " (per grup)" : ""}
                                                                 </span>
                                                                 <span className="shrink-0 font-semibold text-slate-700">
                                                                     {angka(

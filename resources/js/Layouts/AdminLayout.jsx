@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
     LayoutDashboard,
@@ -174,12 +174,50 @@ const formatTanggal = (value) => {
    LAYOUT
 ===================================================== */
 
+// Pesan singkat setelah aksi. Penolakan tetap tampil sampai ditutup.
+function PesanAksi({ pesan }) {
+    const [tutup, setTutup] = useState(false);
+    const gagal = pesan?.gagal;
+    const teks = gagal || pesan?.sukses;
+
+    useEffect(() => {
+        setTutup(false);
+
+        if (!teks || gagal) return undefined;
+
+        const timer = setTimeout(() => setTutup(true), 6000);
+        return () => clearTimeout(timer);
+    }, [pesan]);
+
+    if (!teks || tutup) return null;
+
+    return (
+        <div
+            role={gagal ? "alert" : "status"}
+            className={`fixed bottom-5 right-5 z-[120] flex max-w-sm items-start gap-3 rounded-lg px-4 py-3 text-sm text-white ${
+                gagal ? "bg-rose-700" : "bg-slate-900"
+            }`}
+        >
+            <span className="leading-relaxed">{teks}</span>
+            <button
+                type="button"
+                onClick={() => setTutup(true)}
+                aria-label="Tutup pesan"
+                className="mt-0.5 shrink-0 opacity-70 hover:opacity-100"
+            >
+                <X size={16} />
+            </button>
+        </div>
+    );
+}
+
 export default function AdminLayout({ children }) {
     const {
         auth,
         url,
         notifikasi = [],
         jumlahNotifikasiBelumDibaca = 0,
+        pesan,
     } = usePage().props;
 
     const user = auth?.user;
@@ -576,6 +614,8 @@ export default function AdminLayout({ children }) {
                     {children}
                 </main>
             </div>
+
+            <PesanAksi pesan={pesan} />
         </div>
     );
 }
